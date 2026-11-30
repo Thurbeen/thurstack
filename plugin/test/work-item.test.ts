@@ -487,6 +487,91 @@ describe("WorkItem write-back", () => {
   });
 });
 
+describe("WorkItem write-back that fails", () => {
+  const paged = stageTask(
+    "refine",
+    {},
+    {
+      phase: "Briefed",
+      brief: { generation: 1 },
+      declared: [{ kind: "Page", id: "p1", severity: "critical", text: "export down" }],
+    },
+  );
+  const source = workSource({ paging: { adapter: "fake", target: "oncall" } });
+  const page = `page/${ITEM}-refine/p1`;
+  const receipt = (outcome: J) => ({ intent: { at: NOW - 10 }, receipt: { at: NOW - 9, outcome } });
+  const failed = receipt({ failed: { why: "target unknown" } });
+  const pass = (effects: J, sent: string[] = Object.keys(effects)) =>
+    reconcile(
+      request(
+        workItem(
+          {},
+          running(0, { refine: { task: { name: paged.metadata.name } } }, { effects, sent }),
+        ),
+        seen(source, [paged]),
+      ),
+    );
+  const attention = (plan: J) => plan.status.conditions.find((c: J) => c.type === "NeedsAttention");
+  const pages = (plan: J) =>
+    (plan.effects ?? []).map((e: J) => e.key).filter((key: string) => key.includes("page/"));
+
+  it("plans a failed write again under a new key, with the same request", () => {
+    const first = pass({});
+    const second = pass({ [page]: failed });
+    expect(pages(first)).toEqual([page]);
+    expect(pages(second)).toEqual([`retry/2/${page}`]);
+    expect(second.effects.find((e: J) => e.key === `retry/2/${page}`).request.page.key).toBe(page);
+    expect(attention(second).status).toBe("False");
+  });
+
+  it("stops after three attempts and raises WriteBackFailed with the key and the reason", () => {
+    const plan = pass({ [page]: failed, [`retry/2/${page}`]: failed, [`retry/3/${page}`]: failed });
+    expect(pages(plan)).toEqual([]);
+    expect(attention(plan)).toMatchObject({
+      status: "True",
+      reason: "WriteBackFailed",
+      message: `${page}: target unknown`,
+    });
+  });
+
+  it("does not repeat a write whose answer was lost, and says so", () => {
+    const plan = pass({ [page]: receipt({ unknown: { why: "LostAnswer" } }) });
+    expect(pages(plan)).toEqual([]);
+    expect(attention(plan)).toMatchObject({
+      reason: "WriteBackFailed",
+      message: `${page}: LostAnswer`,
+    });
+  });
+
+  it("does not plan a key again once the host has rotated it out", () => {
+    expect(pages(pass({}, [page]))).toEqual([]);
+  });
+
+  it("posts the ticket comment again when the last post failed", () => {
+    const first = pass({});
+    const comment = first.effects.find((e: J) => e.key === "comment/1");
+    const again = reconcile(
+      request(
+        workItem(
+          {},
+          running(
+            0,
+            { refine: { task: { name: paged.metadata.name } } },
+            {
+              comment: first.status.comment,
+              effects: { [page]: receipt({ done: {} }), "comment/1": failed },
+              sent: [page, "comment/1"],
+            },
+          ),
+        ),
+        seen(source, [paged]),
+      ),
+    );
+    expect(again.effects).toEqual([{ key: "retry/2/comment/1", request: comment.request }]);
+    expect(again.status.comment).toEqual(first.status.comment);
+  });
+});
+
 describe("WorkItem retirement", () => {
   it("deletes itself when its source is gone", () => {
     const plan = reconcile(request(workItem({}, running(0)), seen(null, [])));
@@ -668,5 +753,43 @@ describe("answers from the ticket", () => {
     };
     const plan = reconcile(request(me, seen(workSource(), [asking], { comments })));
     expect(plan.appends).toHaveLength(1);
+  });
+});
+
+describe("WorkItem write-back with ids that look alike", () => {
+  it("plans one effect per key when two declared ids would collide", () => {
+    const finding = (id: string) => ({
+      kind: "Finding",
+      id,
+      title: id,
+      text: "t",
+      severity: "low",
+    });
+    const task = stageTask(
+      "refine",
+      {},
+      {
+        phase: "Briefed",
+        brief: { generation: 1 },
+        declared: [finding("a"), finding("a#2"), finding("retry/2/a"), finding("a")],
+      },
+    );
+    const failed = { receipt: { at: NOW, outcome: { failed: { why: "x" } } } };
+    const plan = reconcile(
+      request(
+        workItem(
+          {},
+          running(
+            0,
+            { refine: { task: { name: task.metadata.name } } },
+            { effects: { [`finding/${ITEM}-refine/a`]: failed } },
+          ),
+        ),
+        seen(workSource(), [task]),
+      ),
+    );
+    const keys = plan.effects.map((e: J) => e.key).filter((key: string) => key.includes("finding"));
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys).toContain(`retry/2/finding/${ITEM}-refine/a`);
   });
 });

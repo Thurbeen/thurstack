@@ -49,7 +49,10 @@ when the last ticket closes.
 | `pollMs` | `300000` | How often the tracker is listed; at least 60000. |
 
 Status: `tickets` (each with its type, its `WorkItem` or the filter that excluded it),
-`listedAt`, and the condition `Listed`.
+`listedAt`, `unknown` (why the last listing failed), `morePending` (tickets wait for the next
+pass's creates), `emptyBefore` (the last listing was empty while WorkItems exist), and the
+conditions `Listed` and `NeedsAttention` (`EmptyListing`, `InvalidSpec` when `playbooks` is
+empty, `VerbRefused`), both on every pass.
 
 Code: `plugin/src/work-source.ts`. Tests: `plugin/test/work-source.test.ts`.
 

@@ -1,6 +1,16 @@
 import { LABEL_WORK_SOURCE, shortHash, slug } from "./names.ts";
 import type { Ticket } from "./ports/tracker.ts";
-import { condition, isDeleting, read, type J } from "./protocol.ts";
+import {
+  condition,
+  isDeleting,
+  needsAttention,
+  read,
+  refusedVerb,
+  withConditions,
+  type Condition,
+  type J,
+  type Trouble,
+} from "./protocol.ts";
 
 export const DEFAULT_POLL_MS = 300_000;
 const MORE_TO_CREATE_MS = 5_000;
@@ -60,23 +70,34 @@ export function reconcile(req: J): J {
     ...(old.listedAt ? { listedAt: old.listedAt } : {}),
     ...(old.unknown ? { unknown: old.unknown } : {}),
     ...(old.morePending ? { morePending: true } : {}),
+    ...(old.emptyBefore ? { emptyBefore: true } : {}),
     conditions: old.conditions ?? [],
   };
   const plan: J = { status, notBefore: now + pollMs };
-  if (!items.ok) {
-    status.conditions = [
-      condition(old.conditions, "Listed", false, "StoreUnknown", items.why, now),
-    ];
+  const conclude = (listed?: Condition) => {
+    status.conditions = withConditions(old.conditions, [
+      ...(listed ? [listed] : []),
+      needsAttention(
+        old.conditions,
+        [
+          !items.ok && { reason: "StoreUnknown", message: items.why },
+          status.emptyBefore && EMPTY_LISTING,
+          noPlaybook(me.spec),
+          refusedVerb(me),
+        ],
+        now,
+      ),
+    ]);
     return plan;
+  };
+  if (!items.ok) {
+    return conclude(condition(old.conditions, "Listed", false, "StoreUnknown", items.why, now));
   }
-  if (!observations.tickets) return plan;
+  if (!observations.tickets) return conclude();
   const listing = read<{ tickets: Ticket[] }>(observations.tickets);
   if (!listing.ok) {
     status.unknown = { why: listing.why, at: now };
-    status.conditions = [
-      condition(old.conditions, "Listed", false, "TrackerUnknown", listing.why, now),
-    ];
-    return plan;
+    return conclude(condition(old.conditions, "Listed", false, "TrackerUnknown", listing.why, now));
   }
 
   const roots = items.value.filter((item) => !item.spec?.parent);
@@ -95,12 +116,13 @@ export function reconcile(req: J): J {
     if (!existing.has(item)) creates.push(newItem(me, ticket, playbook, item));
   }
   const listedItems = new Set(Object.values(tickets).map((t) => t.item));
-  const empty = listing.value.tickets.length === 0 && roots.length > 0;
+  const live = roots.filter((item) => !isDeleting(item));
+  const empty = listing.value.tickets.length === 0 && live.length > 0;
   const emptied = empty && !old.emptyBefore;
   const deletes = emptied
     ? []
-    : roots
-        .filter((item) => !isDeleting(item) && !listedItems.has(item.metadata.name))
+    : live
+        .filter((item) => !listedItems.has(item.metadata.name))
         .map((item) => ({ kind: "WorkItem", name: item.metadata.name, uid: item.metadata.uid }));
 
   status.tickets = emptied ? (old.tickets ?? {}) : tickets;
@@ -109,15 +131,11 @@ export function reconcile(req: J): J {
   delete status.morePending;
   if (creates.length > MAX_CREATES) status.morePending = true;
   if (emptied) status.emptyBefore = true;
-  status.conditions = [
-    condition(
-      old.conditions,
-      "NeedsAttention",
-      emptied,
-      emptied ? "EmptyListing" : "None",
-      emptied ? "the tracker listed no ticket; a second empty listing retires the WorkItems" : "",
-      now,
-    ),
+  else delete status.emptyBefore;
+  if (creates.length) plan.creates = creates.slice(0, MAX_CREATES);
+  if (creates.length > MAX_CREATES) plan.notBefore = now + MORE_TO_CREATE_MS;
+  if (deletes.length) plan.deletes = deletes;
+  return conclude(
     condition(
       old.conditions,
       "Listed",
@@ -126,11 +144,17 @@ export function reconcile(req: J): J {
       `${Object.keys(tickets).length} tickets`,
       now,
     ),
-  ];
-  if (creates.length) plan.creates = creates.slice(0, MAX_CREATES);
-  if (creates.length > MAX_CREATES) plan.notBefore = now + MORE_TO_CREATE_MS;
-  if (deletes.length) plan.deletes = deletes;
-  return plan;
+  );
+}
+
+const EMPTY_LISTING: Trouble = {
+  reason: "EmptyListing",
+  message: "the tracker listed no ticket; a second empty listing retires the WorkItems",
+};
+
+function noPlaybook(spec: J): Trouble | null {
+  if (Object.keys(spec.playbooks ?? {}).length) return null;
+  return { reason: "InvalidSpec", message: "playbooks is empty, so every ticket is excluded" };
 }
 
 function playbookFor(spec: J, ticket: Ticket): string | null {

@@ -187,6 +187,20 @@ describe.skipIf(!FLEET)("the plugin under a real fleet", { timeout: 120_000 }, (
     expect(() => applySource(fleet, { review: { engine: "nope" } })).toThrow(/JSON Schema/);
   });
 
+  it("lists a repository named twice once, and says so", () => {
+    const fleet = new Fleet();
+    const repository = { project: "acme/app", url: "https://forge.test/acme/app.git" };
+    applySource(fleet, { repositories: [repository, { ...repository, targetBranches: ["main"] }] });
+    fleet.listChanges([change(1)]);
+    fleet.run("reconcile");
+    expect(fleet.list("Review")).toHaveLength(1);
+    expect(attention(fleet.get("reviewsource", "app"))).toMatchObject({
+      status: "True",
+      reason: "InvalidSpec",
+      message: "repositories names acme/app twice; the first entry is used",
+    });
+  });
+
   it("reviews a change a person opened, follows its pushes and retires with it", () => {
     const fleet = new Fleet();
     fleet.listChanges([change(1), change(2, { workerMark: "uid-someone" })]);
@@ -266,6 +280,10 @@ describe.skipIf(!FLEET)("the plugin under a real fleet", { timeout: 120_000 }, (
     expect(fleet.reviewTasks()[0].spec.brief).toContain(`pull/7 at head ${HEAD1}`);
   });
 });
+
+function attention(object: J): J {
+  return object.status.conditions.find((c: J) => c.type === "NeedsAttention");
+}
 
 function writeFake(fleet: Fleet, name: string, data: unknown) {
   writeFileSync(join(fleet.fakes, name), JSON.stringify(data));
@@ -466,6 +484,51 @@ describe.skipIf(!FLEET)("the delivery loop under a real fleet", { timeout: 300_0
 });
 
 describe.skipIf(!FLEET)("the monitor kinds under a real fleet", { timeout: 300_000 }, () => {
+  it("tries a Page that failed twice more, then asks for a person", () => {
+    const fleet = new Fleet();
+    writeFake(fleet, "alerts.json", {
+      alerts: [{ key: "app-5xx", title: "app 5xx above 2%", severity: "high", text: "5xx at 4%" }],
+    });
+    fleet.apply({
+      apiVersion: "fleet/v1alpha1",
+      kind: "TaskConfig",
+      metadata: { name: "operate" },
+      spec: { harness: "claude-code" },
+    });
+    fleet.apply({
+      apiVersion: "fleet/v1alpha1",
+      kind: "MonitorSource",
+      metadata: { name: "prod" },
+      spec: {
+        scopes: [{ name: "app" }],
+        alerts: { adapter: "fake" },
+        paging: { adapter: "fake", target: "app-oncall" },
+        tasks: { default: { taskConfig: "operate" } },
+      },
+    });
+    fleet.run("reconcile");
+    const triage = briefed(fleet, "triage");
+    writeFileSync(join(fleet.fakes, "pages.json"), "not JSON");
+    fleet.run(
+      "declare",
+      triage.metadata.name,
+      "--json",
+      JSON.stringify({ kind: "Page", id: "p1", severity: "critical", text: "checkout down" }),
+    );
+    const item = () => fleet.list("WorkItem")[0];
+    sweepUntil(
+      fleet,
+      "the failed page to need a person",
+      () => attention(item()).reason === "WriteBackFailed",
+    );
+    const page = `page/${triage.metadata.name}/p1`;
+    expect(attention(item()).message).toContain(`${page}: Unreadable`);
+    expect(Object.keys(item().status.effects).sort()).toEqual(
+      expect.arrayContaining([page, `retry/2/${page}`, `retry/3/${page}`]),
+    );
+    expect(Object.keys(item().status.effects)).not.toContain(`retry/4/${page}`);
+  });
+
   it("schedules a sweep, turns one alert into one alert Task, and pages a declared Page", () => {
     const fleet = new Fleet();
     writeFake(fleet, "alerts.json", {

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { MAX_ATTEMPTS, attemptKey, deliveredAt, nextAttempt } from "./attempts.ts";
 import type { ItemSource } from "./item-source.ts";
 import { mark, type TicketComment } from "./ports/tracker.ts";
 import { isDeleting, read, type J } from "./protocol.ts";
@@ -38,8 +39,8 @@ export function openQuestions(tasks: J[]): Declared[] {
 
 export function postedQuestions(tasks: J[], effects: J): (Declared & { postedAt: number })[] {
   return openQuestions(tasks).flatMap((d) => {
-    const receipt = effects?.[d.key("question")]?.receipt;
-    return receipt?.outcome?.done ? [{ ...d, postedAt: Number(receipt.at ?? 0) }] : [];
+    const postedAt = deliveredAt(effects, d.key("question"));
+    return postedAt === null ? [] : [{ ...d, postedAt }];
   });
 }
 
@@ -56,11 +57,13 @@ export type WriteBackInput = {
 
 export function writeBack(input: WriteBackInput) {
   const { source, ticket } = input;
-  const done = new Set([...input.sent, ...Object.keys(input.effects ?? {})]);
   const effects: Effect[] = [];
   const notes = [...input.notes];
   const plan = (key: string, request: J) => {
-    if (!done.has(key)) effects.push({ key, request });
+    const attempt = nextAttempt(key, input.effects, input.sent);
+    if (attempt && !effects.some((effect) => effect.key === attempt)) {
+      effects.push({ key: attempt, request });
+    }
   };
   const tracker = ticket && source.tracker ? source.tracker : undefined;
 
@@ -174,14 +177,21 @@ export function statusComment(
 ): { effect: Effect; comment: CommentState } | null {
   const body = renderStatus(item, status);
   const digest = createHash("sha256").update(body).digest("hex").slice(0, 16);
-  if (previous?.digest === digest) return null;
+  const request = { body, marker: item };
   const n = previous?.n ?? 0;
-  const last = effects?.[`comment/${n}`];
-  if (last && !last.receipt) return null;
-  return {
-    effect: { key: `comment/${n + 1}`, request: { body, marker: item } },
-    comment: { n: n + 1, digest },
-  };
+  const posted = `comment/${n}`;
+  if (previous?.digest === digest) {
+    const again = nextAttempt(posted, effects, [posted]);
+    return again ? { effect: { key: again, request }, comment: previous } : null;
+  }
+  if (inFlight(effects, posted)) return null;
+  return { effect: { key: `comment/${n + 1}`, request }, comment: { n: n + 1, digest } };
+}
+
+function inFlight(effects: J, key: string): boolean {
+  return Array.from({ length: MAX_ATTEMPTS }, (_, n) => effects?.[attemptKey(key, n + 1)]).some(
+    (entry) => entry && !entry.receipt,
+  );
 }
 
 function renderStatus(item: string, status: J): string {

@@ -1,8 +1,16 @@
 import { exclusion } from "./filters.ts";
 import { LABEL_REVIEW_SOURCE, LABEL_SOURCE, changeKey, reviewName } from "./names.ts";
 import type { OpenChange } from "./ports/forge-listing.ts";
-import { condition, isDeleting, read, type J } from "./protocol.ts";
-import { sourceSpec, type Repository, type SourceSpec } from "./source-spec.ts";
+import {
+  condition,
+  isDeleting,
+  needsAttention,
+  read,
+  refusedVerb,
+  type J,
+  type Trouble,
+} from "./protocol.ts";
+import { repeatedProjects, sourceSpec, type Repository, type SourceSpec } from "./source-spec.ts";
 
 const BUILD_FOLLOW_MS = 10_000;
 const MORE_TO_CREATE_MS = 5_000;
@@ -66,7 +74,10 @@ export function reconcile(req: J): J {
         observedGeneration: me.metadata.generation,
         repositories: old.repositories ?? {},
         changes: old.changes ?? {},
-        conditions: [condition(old.conditions, "NeedsAttention", true, "StoreUnknown", why, now)],
+        conditions: [
+          condition(old.conditions, "Listed", false, "StoreUnknown", why, now),
+          needsAttention(old.conditions, [{ reason: "StoreUnknown", message: why }], now),
+        ],
       },
       notBefore: now + spec.pollMs,
     };
@@ -116,12 +127,16 @@ export function reconcile(req: J): J {
           `${count} open changes`,
           now,
         ),
-        condition(
+        needsAttention(
           old.conditions,
-          "NeedsAttention",
-          count > MAX_CHANGES,
-          count > MAX_CHANGES ? "TooMany" : "None",
-          count > MAX_CHANGES ? `${count} open changes, ${MAX_CHANGES} kept` : "",
+          [
+            count > MAX_CHANGES && {
+              reason: "TooMany",
+              message: `${count} open changes, ${MAX_CHANGES} kept`,
+            },
+            repeatedRepository(me.spec),
+            refusedVerb(me),
+          ],
           now,
         ),
       ],
@@ -136,6 +151,15 @@ export function reconcile(req: J): J {
   };
   if (creates.length) plan.creates = creates.slice(0, MAX_CREATES);
   return plan;
+}
+
+function repeatedRepository(spec: J): Trouble | null {
+  const repeated = repeatedProjects(spec);
+  if (!repeated.length) return null;
+  return {
+    reason: "InvalidSpec",
+    message: `repositories names ${repeated.join(", ")} twice; the first entry is used`,
+  };
 }
 
 function mergeListings(spec: SourceSpec, old: J, observations: J, now: number) {
