@@ -220,7 +220,8 @@ function api(state: State): number {
   if (path && /^repos\/[^/]+\/[^/]+\/rules\/branches\/[^/]+$/.test(path)) return print([]);
   const commit = path && /^repos\/[^/]+\/[^/]+\/commits\/([^/]+)\/check-runs$/.exec(path);
   if (commit) {
-    const sha = git(["-C", origin, "rev-parse", commit[1]!]);
+    const sha = remoteCommit(commit[1]!);
+    if (!sha) return fail(`gh: No commit found for SHA: ${commit[1]} (HTTP 422)`);
     const conclusion = checksBlocked ? "failure" : runCheckAt(sha) ? "success" : "failure";
     return print({
       total_count: 1,
@@ -315,6 +316,17 @@ function matchesHead(change: Change): boolean {
 
 function head(change: Change): string {
   return remoteHead(change.branch) ?? "";
+}
+
+function remoteCommit(ref: string): string | undefined {
+  const found = spawnSync(
+    "git",
+    ["-C", origin, "rev-parse", "--verify", "--quiet", `${ref}^{commit}`],
+    {
+      encoding: "utf8",
+    },
+  );
+  return found.status === 0 ? found.stdout.trim() : undefined;
 }
 
 function remoteHead(branch: string): string | undefined {

@@ -167,6 +167,9 @@ describe("the stand-in forge", { timeout: 60_000 }, () => {
       ),
     ).toEqual([]);
     expect(gh("pr", "ready").status).toBe(0);
+    const unknown = gh("api", `repos/{owner}/{repo}/commits/${"0".repeat(40)}/check-runs`);
+    expect(unknown.status).not.toBe(0);
+    expect(unknown.stderr).toContain("No commit found");
     const admin = gh("pr", "merge", "1", "--squash", "--admin", "--match-head-commit", head);
     expect(admin.status).not.toBe(0);
     expect(admin.stderr).toContain("--admin");
