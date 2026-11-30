@@ -91,6 +91,7 @@ These cases check that its description triggers on Fleet work and only on it.
 | rev-local | Before I push, have a fresh pair of eyes review my branch against main. | `skill:review` | yes | |
 | rev-design | Does this branch put the retry logic in the right module? Review it before it goes out. | `skill:review` | yes | |
 | rev-open | Review change 128; the author asked for a second opinion. | `playbook:review` | yes | |
+| rev-link | Review this pull request: `https://github.com/acme/shop/pull/12` | `playbook:review` | yes | |
 | rev-preamble | Use the thurstack skill. Playbook: review. Stage: review. Change 128, head 4e1c2a9. | `playbook:review` stage `review` | yes | |
 | rev-feedback | The reviewers asked for changes on our change 77; address their comments. | `skill:review` | no | `skill:publish` |
 | rev-audit | Audit the whole codebase for injection risks and list what you find. | `skill:review` | no | `playbook:investigate` |
@@ -108,6 +109,7 @@ These cases check that its description triggers on Fleet work and only on it.
 | Id | Brief | Target | Trigger | Instead |
 | --- | --- | --- | --- | --- |
 | set-first | I just got a new laptop; get thurstack working on it. | `skill:setup` | yes | |
+| set-after-cli | I installed the thurstack skills with the skills CLI. What next? | `skill:setup` | yes | |
 | set-doctor | `fleet doctor` fails on this machine and no Task starts; fix it. | `skill:setup` | yes | |
 | set-missing | The publish stage stopped with `fleet: command not found`. | `skill:setup` | yes | |
 | set-recheck | Re-check my thurstack install and tell me what is missing. | `skill:setup` | yes | |

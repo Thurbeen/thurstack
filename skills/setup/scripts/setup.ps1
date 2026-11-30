@@ -47,7 +47,7 @@ $script:Failed = $false
 $script:Notes = @()
 $script:ConfigCreated = $false
 $script:ConfigChanged = $false
-$script:CheckoutChanged = $false
+$script:CheckoutUpgraded = $false
 
 function Say([string]$Line) { Write-Host $Line }
 function Ok([string]$What) { Say "ok         $What" }
@@ -215,13 +215,13 @@ function Install-Checkout {
         if (-not $Ref) { Ok "thurstack $(git -C $Checkout rev-parse HEAD)"; return }
         git -C $Checkout fetch --quiet --tags origin
         if ((git -C $Checkout rev-parse HEAD) -eq (git -C $Checkout rev-parse "$Ref^{commit}")) { Ok "thurstack $Ref"; return }
+        $script:CheckoutUpgraded = $true
     } else {
         New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
         git clone --quiet $Repository $Checkout
     }
     $target = if ($Ref) { $Ref } else { (Invoke-RestMethod 'https://api.github.com/repos/Thurbeen/thurstack/releases/latest').tag_name }
     git -C $Checkout checkout --quiet --detach $target
-    $script:CheckoutChanged = $true
     Installed "thurstack $target in $Checkout"
 }
 
@@ -231,7 +231,7 @@ function Install-Skills([string[]]$AgentList) {
         if (-not (Test-Path (Join-Path $HOME ".agents\skills\$($skill.Name)\SKILL.md"))) { $present = $false }
         if ($AgentList -contains 'claude-code' -and -not (Test-Path (Join-Path $HOME ".claude\skills\$($skill.Name)"))) { $present = $false }
     }
-    if ($present -and -not $script:CheckoutChanged) { Ok 'thurstack skills'; return }
+    if ($present -and -not $script:CheckoutUpgraded) { Ok 'thurstack skills'; return }
     Push-Location $HOME
     try { npx --yes "skills@$SkillsCliVersion" add $Checkout --global --skill '*' --agent @AgentList --yes | Out-Null }
     finally { Pop-Location }

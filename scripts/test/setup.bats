@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 
 setup() {
-  SETUP_SCRIPT="$BATS_TEST_DIRNAME/../setup.sh"
+  SETUP_SCRIPT="$BATS_TEST_DIRNAME/../../skills/setup/scripts/setup.sh"
   export STUB="$BATS_TEST_DIRNAME/stub.sh"
   export HOME="$BATS_TEST_TMPDIR/home"
   export STUB_CALLS="$BATS_TEST_TMPDIR/calls"
@@ -73,6 +73,28 @@ snapshot() {
   [ -n "$(calls_matching '^curl .*api.github.com/repos/Thurbeen/thurstack/releases/latest')" ]
   [ -n "$(calls_matching '^git -C .*/thurstack/checkout checkout .*v4.5.6')" ]
   [ -n "$(calls_matching "^npx .*skills@[0-9.]+ add $HOME/.local/share/thurstack/checkout --global --skill \\* --agent .*claude-code.* --yes")" ]
+}
+
+@test "keeps the skills the skills CLI already installed" {
+  for skill in thurstack setup publish; do
+    mkdir -p "$HOME/.agents/skills/$skill" "$HOME/.claude/skills"
+    printf -- '---\nname: %s\n---\n' "$skill" >"$HOME/.agents/skills/$skill/SKILL.md"
+    ln -s "$HOME/.agents/skills/$skill" "$HOME/.claude/skills/$skill"
+  done
+  run_setup --yes
+  [ "$status" -eq 0 ]
+  [ -n "$(calls_matching '^git clone')" ]
+  [ -z "$(calls_matching '^npx')" ]
+  [[ "$output" =~ ok\ +thurstack\ skills ]]
+}
+
+@test "a new --ref upgrades the skills from the checkout" {
+  run_setup --yes
+  : >"$STUB_CALLS"
+  run_setup --yes --ref v5.0.0
+  [ "$status" -eq 0 ]
+  [ -n "$(calls_matching '^git -C .*/thurstack/checkout checkout .*v5.0.0')" ]
+  [ -n "$(calls_matching "^npx .*skills@[0-9.]+ add $HOME/.local/share/thurstack/checkout --global")" ]
 }
 
 @test "a re-run changes nothing and asks nothing" {

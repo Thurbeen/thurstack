@@ -140,7 +140,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: First run
         run: |
-          $null | pwsh -NoProfile -File scripts/setup.ps1 -Yes -Service:$false -Ref $env:HEAD_SHA
+          $null | pwsh -NoProfile -File skills/setup/scripts/setup.ps1 -Yes -Service:$false -Ref $env:HEAD_SHA
           if ($LASTEXITCODE) { exit 1 }
           if (-not (Test-Path "$HOME/.agents/skills/setup/SKILL.md")) { throw 'the setup skill is not installed' }
           if (-not (Select-String -Quiet '^\[plugins\.thurstack\]' "$env:APPDATA/fleet/config.toml")) { throw 'the plugin is not registered' }
@@ -150,7 +150,7 @@ jobs:
         run: |
           $files = "$env:APPDATA/fleet/config.toml", "$env:APPDATA/thurstack/setup.toml"
           $before = $files | ForEach-Object { Get-Content -Raw $_ }
-          $log = $null | pwsh -NoProfile -File scripts/setup.ps1 *>&1 | Out-String
+          $log = $null | pwsh -NoProfile -File skills/setup/scripts/setup.ps1 *>&1 | Out-String
           $status = $LASTEXITCODE
           Write-Output $log
           if ($status) { exit 1 }

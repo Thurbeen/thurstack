@@ -1,9 +1,9 @@
 ---
 name: setup
 description: >-
-  Brings a machine to a working thurstack, or repairs one: Fleet and its runtimes, the forge
-  CLIs and their logins, the review engine, the skills for each coding agent, the Fleet plugin
-  and its service. Use on the first use of thurstack on a machine, when `fleet doctor` fails,
+  Brings a machine to a working thurstack after the skills CLI installed the skills, or repairs
+  one: Fleet and its runtimes, the forge CLIs and their logins, the review engine, the Fleet
+  plugin and its service, and the skills themselves when one is missing or out of date. Use on the first use of thurstack on a machine, when `fleet doctor` fails,
   when a program thurstack needs is not found (fleet, runtime-mux, node, git, jq, the forge CLI,
   the review engine), or when asked to install, set up, repair or re-check thurstack.
 license: MIT
@@ -11,9 +11,11 @@ license: MIT
 
 # setup
 
-One script does the work: `scripts/setup.sh` on Linux and macOS, `scripts/setup.ps1` on
-Windows. It detects first and installs only what is missing, so running it again is always
-safe (`idempotent-steps`). This file says when to run it, how, and what to do with its output.
+The skills CLI already installed the skills; this skill does the rest. One script does the
+work, shipped in this skill's folder: `scripts/setup.sh` on Linux and macOS, `scripts/setup.ps1`
+on Windows. It detects first and installs only what is missing, so running it again is always
+safe (`idempotent-steps`). It reinstalls the skills only to repair a missing one or to upgrade
+them with `--ref`. This file says when to run it, how, and what to do with its output.
 
 ## 1. When
 
@@ -29,10 +31,10 @@ A project never needs it: setup writes nothing into a repository.
 
 ## 2. Find the script
 
-1. The checkout setup made last time: `~/.local/share/thurstack/checkout/scripts/setup.sh`, or
-   `%LOCALAPPDATA%\thurstack\checkout\scripts\setup.ps1` on Windows.
-2. Otherwise the thurstack repository itself, at the URL the person installed the skills
-   from. The README's first command fetches the script from it.
+It sits next to this file, in the `scripts/` folder of the folder this `SKILL.md` was read
+from: usually `~/.agents/skills/setup/scripts/setup.sh`, and `setup.ps1` beside it on Windows.
+When that folder has no `scripts/`, the skills are out of date: run the skills CLI's
+`update --global` and read this file again.
 
 ## 3. Settle the choices in one question
 
@@ -51,8 +53,11 @@ records them per machine in `~/.config/thurstack/setup.toml` and never asks agai
 ## 4. Run it
 
 ```sh
-sh ~/.local/share/thurstack/checkout/scripts/setup.sh --yes   # plus the answers as flags
+sh ~/.agents/skills/setup/scripts/setup.sh --yes   # plus the answers as flags
 ```
+
+On Windows: `pwsh -NoProfile -File ~/.agents/skills/setup/scripts/setup.ps1 -Yes`, with the
+answers as parameters (`-Agents a,b -Forges x -Thurbox` ...).
 
 - Never pass `--sudo` or `--edit-config` on your own. Run without them first. When the script
   needs root for a system package, it prints the exact command and stops that step; when it

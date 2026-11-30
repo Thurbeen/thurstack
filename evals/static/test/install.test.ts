@@ -6,6 +6,7 @@ import {
   readdirSync,
   readFileSync,
   realpathSync,
+  statSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -24,6 +25,26 @@ const documentedAgents = [
 ];
 const perAgentDirectories = [".cursor", ".gemini", ".copilot", ".config/opencode", ".codex"];
 const skillNames = readdirSync(join(repositoryRoot, "skills"));
+const pinnedSkillsCli = JSON.parse(readFileSync(join(repositoryRoot, "package.json"), "utf8"))
+  .devDependencies.skills;
+const documentedInstall = [
+  `npx skills@${pinnedSkillsCli} add Thurbeen/thurstack --global --skill '*'`,
+  `  --agent ${documentedAgents.join(" ")} --yes`,
+].join(" \\\n");
+const userFacingDocs = [
+  "README.md",
+  ...readdirSync(join(repositoryRoot, "docs")).map((file) => `docs/${file}`),
+  ...readdirSync(join(repositoryRoot, "evals"), { recursive: true, encoding: "utf8" })
+    .filter((file) => file.endsWith(".md"))
+    .map((file) => `evals/${file}`),
+  ...skillNames.map((name) => `skills/${name}/SKILL.md`),
+];
+const pipedInstaller = /\b(curl|wget|irm|iwr)\b[^\n|]*\|\s*(sh|bash|iex)\b/;
+const externalSkill = /thurview-pr-review|Thurbeen\/publish|skills add Thurbeen\/thurview/i;
+
+function read(file: string): string {
+  return readFileSync(join(repositoryRoot, file), "utf8");
+}
 
 describe("global install with the skills CLI", () => {
   const home = mkdtempSync(join(tmpdir(), "thurstack-home-"));
@@ -54,8 +75,38 @@ describe("global install with the skills CLI", () => {
     expect(realpathSync(linked)).toBe(realpathSync(join(home, ".agents/skills", name)));
   });
 
+  it.each(["setup.sh", "setup.ps1"])("ships %s inside the installed setup skill", (script) => {
+    expect(read(`skills/setup/scripts/${script}`)).toBe(
+      readFileSync(join(home, ".agents/skills/setup/scripts", script), "utf8"),
+    );
+  });
+
+  it("keeps setup.sh executable in the installed setup skill", () => {
+    const mode = statSync(join(home, ".agents/skills/setup/scripts/setup.sh")).mode;
+    expect(mode & 0o111).toBe(0o111);
+  });
+
   it("makes no per-agent copy for the agents that read ~/.agents/skills", () => {
     const created = perAgentDirectories.filter((directory) => existsSync(join(home, directory)));
     expect(created).toEqual([]);
+  });
+});
+
+describe("the documented entry point", () => {
+  it("starts the README with the global skills CLI install", () => {
+    const firstBlock = /```sh\n([\s\S]*?)\n```/.exec(read("README.md"))?.[1];
+    expect(firstBlock).toBe(documentedInstall);
+  });
+
+  it("documents the same command in the install guide", () => {
+    expect(read("docs/install.md")).toContain(documentedInstall);
+  });
+
+  it.each(userFacingDocs)("%s pipes no download into a shell", (file) => {
+    expect(read(file)).not.toMatch(pipedInstaller);
+  });
+
+  it.each(userFacingDocs)("%s depends on no external skill repository", (file) => {
+    expect(read(file)).not.toMatch(externalSkill);
   });
 });
