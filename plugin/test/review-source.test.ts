@@ -235,7 +235,7 @@ describe("ReviewSource reconcile", () => {
   });
 });
 
-describe("ReviewSource carried over from fleet-reviewer", () => {
+describe("ReviewSource filters on the account, deleted authors and head age", () => {
   const DAY = 86_400_000;
   const withToken = (filters: J, status: J = {}) =>
     source(

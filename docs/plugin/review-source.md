@@ -109,43 +109,6 @@ A forge app's installation token cannot read its own login, and it expires after
   merges or closes. Its forge CLI must get a fresh token for each call, through a wrapper earlier
   on the session's `PATH`.
 
-## Coming from fleet-reviewer
-
-thurstack replaces [fleet-reviewer](https://github.com/Thurbeen/fleet-reviewer). The two plugins
-serve kinds of the same names, so they cannot be registered together: delete every fleet-reviewer
-`ReviewSource`, wait until `fleet list review` is empty, remove `[plugins.fleet-reviewer]`, then
-[register thurstack](README.md#registration) and apply each source again with these fields:
-
-| fleet-reviewer | thurstack |
-| --- | --- |
-| `forge.kind` | `forge.listing` |
-| `forge.host`, `forge.apiUrl`, `forge.tokenEnv`, `forge.login` | the same |
-| `repositories[]` | the same; `url` is required |
-| `filters.drafts`, `filters.bots`, `filters.requestedReviewer`, `filters.staleAfterDays` | the same; set `staleAfterDays: 14` to keep the old default |
-| `filters.ownChanges`, `filters.deletedAuthors` | the same; set both to `false` to keep the old default |
-| `filters.excludeAuthors`, `filters.onlyAuthors` | `filters.authors.exclude`, `filters.authors.only` |
-| `filters.requireLabels`, `filters.excludeLabels` | `filters.labels.require`, `filters.labels.exclude`; set `exclude: ["review:stop"]` to keep the old default |
-| `review.taskConfig` | `taskConfig` |
-| `review.template` | dropped: every review Task runs the thurstack review skill |
-| `review.output` | `review.post`: `post` is `true`, `report` is `false` |
-| `review.approveAt`, `review.guidance` | the same |
-| `dispatch.by` | the same |
-| `dispatch.maxActive` | `capacity.maxActive`; set `5` to keep the old default |
-| `suspend`, `pollMs` | the same |
-
-These behave differently, by thurstack's own design:
-
-- The review Task runs the thurstack review skill and records
-  `verdict`, `confidence` and `findings`. Its brief does not quote the change's title or author.
-- A filter decides only whether a change gets a Review. A Review that exists runs until its change
-  merges or closes; a label added later does not stop it. A person stops one by deleting its Task.
-- A Review retires as soon as its change merges or closes; it is not kept for
-  `retention.reviewMs`.
-- A Review is named `review-<project>-<number>-<hash>` and labelled `thurstack.dev/source`.
-
-These are not carried over: `forge.maxCallsPerMinute` (an Unknown listing is retried after
-`pollMs`), `review.page`, and `retention.reviewMs`.
-
 ## Decisions
 
 - **New filters keep the earlier behaviour by default.** `ownChanges` and `deletedAuthors` admit,
