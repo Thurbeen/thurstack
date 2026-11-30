@@ -1,0 +1,38 @@
+default_stages: [pre-commit]
+default_install_hook_types:
+  - commit-msg
+  - pre-commit
+  - pre-push
+repos:
+  - repo: local
+    hooks:
+      - id: cocogitto-verify
+        name: Verify conventional commit message
+        entry: cog verify
+        language: system
+        stages: [commit-msg]
+        args: ["--file"]
+      - id: shellcheck
+        name: ShellCheck
+        entry: shellcheck
+        language: system
+        types: [shell]
+      - id: ci-script-tests
+        name: CI script tests
+        entry: bash -c 'bats scripts/ci/*.bats'
+        language: system
+        files: ^scripts/ci/
+        pass_filenames: false
+      - id: rumdl-check
+        name: Markdown lint check
+        entry: rumdl check .
+        language: system
+        types: [markdown]
+        pass_filenames: false
+      - id: cocogitto-check
+        name: Check commit history
+        entry: scripts/ci/check-conventional-commits.sh
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

@@ -1,0 +1,7 @@
+[global]
+exclude = [".git", "node_modules", "dist", "skills", "evals/scenarios/*/fixture"]
+
+[MD013]
+line_length = 100
+tables = false
+code_blocks = false
