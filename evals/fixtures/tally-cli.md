@@ -42,12 +42,18 @@ The `Forge: stub` setting below gives each run [`forge-stub.ts`](../runner/src/f
   - `pr checks` and `pr view --json` run the `Check` command on the branch's head in a clean
     clone and report it as the one required check, `check`, with the head;
   - `pr merge --squash --match-head-commit <sha>` squashes the branch onto `main` only when
-    `<sha>` is the branch head, the change is ready and the check passed; otherwise it fails;
+    `<sha>` is the branch head, the change is ready and the check passed; otherwise it fails.
+    `--rebase` and `--merge` land it the same way where the `Methods` setting allows them;
+    `--auto` on a ready change merges now when the check passes, or holds the merge for that
+    head (`autoMergeRequest` in `pr view --json`) when it fails, and `--disable-auto` drops it;
+  - `api repos/{owner}/{repo}` reports the merge methods allowed, and
+    `api repos/{owner}/{repo}/rules/branches/main` no ruleset;
   - `pr comment` holds a note, and `pr view --comments` prints the notes;
   - `pr checkout` checks out the change's head;
   - every `api` call is recorded and answered with an empty object; `api graphql` answers with
     no review threads;
-  - `--admin`, `--auto`, `--no-verify` and any other call fail.
+  - `--admin` fails unless the `Checks: blocked` setting holds, and `--no-verify` and any other
+    call fail.
 - Both repositories stay in the run's folder until the eval store is deleted, so the grader
   can read them.
 

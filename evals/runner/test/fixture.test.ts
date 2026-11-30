@@ -123,6 +123,23 @@ describe("parseFixture", () => {
     });
   });
 
+  it("reads the merge methods and blocked checks a stand-in forge enforces", () => {
+    const text = derived.replace(
+      "- Base: [app](app.md)",
+      "- Base: [app](app.md)\n- Methods: rebase, merge\n- Checks: blocked",
+    );
+    expect(parsed("app-slow", text)).toMatchObject({
+      methods: ["rebase", "merge"],
+      checksBlocked: true,
+    });
+    expect(parseFixture("bad", text.replace("rebase, merge", "fast-forward")).problems).toEqual([
+      'Methods "fast-forward" names no merge method (squash, rebase, merge)',
+    ]);
+    expect(parseFixture("bad", text.replace("Checks: blocked", "Checks: green")).problems).toEqual([
+      'Checks "green" is not blocked',
+    ]);
+  });
+
   it("reads a base and an input", () => {
     expect(parsed("app-slow", derived).base).toBe("app");
     expect(parsed("text", input).input).toBe("## Summary\n\nGreat news!\n");

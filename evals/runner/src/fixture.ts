@@ -17,11 +17,14 @@ export type Fixture = {
   forge: boolean;
   check?: string;
   registryBlocked: boolean;
+  methods?: string[];
+  checksBlocked: boolean;
   commits: Commit[];
   input?: string;
 };
 
 const settingLine = /^- ([A-Z][a-z]+): (.+)$/;
+const mergeMethods = ["squash", "rebase", "merge"];
 const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const commitDate = "2026-01-01T00:00:00Z";
 
@@ -30,7 +33,13 @@ export function parseFixture(
   text: string,
 ): { fixture?: Fixture; problems: string[] } {
   const problems: string[] = [];
-  const fixture: Fixture = { name, forge: false, registryBlocked: false, commits: [] };
+  const fixture: Fixture = {
+    name,
+    forge: false,
+    registryBlocked: false,
+    checksBlocked: false,
+    commits: [],
+  };
   const build = section(text, 2, "Build");
   const input = section(text, 2, "Input");
   if (!build && !input) problems.push("no Build or Input section: the runner cannot build it");
@@ -89,6 +98,13 @@ function readSetting(key: string, value: string, fixture: Fixture, problems: str
   } else if (key === "Registry") {
     if (value === "blocked") fixture.registryBlocked = true;
     else problems.push(`Registry "${value}" is not blocked`);
+  } else if (key === "Methods") {
+    const methods = value.split(/,\s*/);
+    if (methods.every((method) => mergeMethods.includes(method))) fixture.methods = methods;
+    else problems.push(`Methods "${value}" names no merge method (${mergeMethods.join(", ")})`);
+  } else if (key === "Checks") {
+    if (value === "blocked") fixture.checksBlocked = true;
+    else problems.push(`Checks "${value}" is not blocked`);
   } else {
     problems.push(`unknown setting "${key}"`);
   }

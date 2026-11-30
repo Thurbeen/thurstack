@@ -19,8 +19,10 @@ default:
 | `irreversible-user-visible` | A choice users will see that is hard to reverse. |
 | `contradicts-instruction` | Anything that goes against a stated instruction. |
 
-Merging is not a class: the `merge` setting (`auto` by default, or `ask`) decides it. An action
-beyond what the repository's merge policy allows always needs a person.
+Merging is not a class: the `merge` setting's flow (`direct` by default, or `ask`) decides it.
+An action beyond what the repository's merge policy allows always needs a person; a
+repository's `merge.admin` exception is that person's standing answer, for the one case it
+names.
 
 When you must ask, ask once: one Question that batches every item, each with its options and
 your recommendation. Keep working on everything the answer does not block.
@@ -30,7 +32,7 @@ through git; the classes above are the ones that are not, or that belong to some
 
 **Check.**
 
-- Each question the work asked falls in a listed class, or the `merge` setting is `ask`.
+- Each question the work asked falls in a listed class, or the `merge` flow is `ask`.
 - Every other open choice is a ruling with its reason.
 - Questions came as one batch, each item with options and a recommendation.
 - Work the answer did not block went on while the question waited.

@@ -92,9 +92,9 @@ classes and the `approval` setting still lists that class, or when `gates.<id>` 
 | deleting user data, a branch or history (`delete`) | naming, file layout, test structure |
 | granting or widening access (`permissions`) | picking a library among maintained ones |
 | a deploy or a rollback (`deploy`), a release or tag (`release`) | the order of units, the tier of fan-out |
-| anything that costs money (`spend`) | merging a green change under `merge: auto` |
+| anything that costs money (`spend`) | merging a green change under any flow but `ask` |
 | a step against a stated instruction (`contradicts-instruction`) | a refactor the plan already covers |
-| merging under `merge: ask` | |
+| merging under `merge.flow: ask` | |
 
 Ask once: one Question per gate and generation, id `gate-<gate id>-g<generation>`, batching
 every open item with its options and a recommendation.
@@ -151,20 +151,17 @@ leave ready and merge to people.
    every person's thread with a marked reply saying what changed or why not, and resolve
    nothing on a person's behalf. A marked note from another worker that asks nothing needs no
    answer.
-4. **Ready and merge**, once review and learn are done (the draft stays a draft until then).
-   Under either setting, mark the change ready yourself: Fleet's own ready policy waits for a
-   `shipped` result, which comes after the merge.
-   - `merge: auto` (default): squash-merge once `fleet status changerequest <name> --json`
-     (`<name>` is the `name` on this Task's `ChangeRequest` declaration) shows `state` open, `head.checks` `passed`, `reviewDecision` not `changes-requested`,
-     `threads.unresolved` 0 and `mergeable.value` true, pinned to the head that was checked.
-     This is a Ruling, never a Question.
-   - `merge: ask`: when the same conditions hold, ask `gate-merge-g<generation>` with options
-     merge and hold, recommendation merge. Merge on merge. On hold, leave it open and record
-     `shipped` with the hold in the summary: the change is done, the merge is the person's.
-   - Never bypass a check, a required review or a branch rule: no administrator merge, no
-     force push to the base, no disabling a check. When the merge waits only on a person's
-     review, record `shipped` and end the turn; the review's relay wakes the session, which
-     merges then.
+4. **Ready and merge**, once review and learn are done (the draft stays a draft until then),
+   under the `merge` setting: [merge](references/merge.md) has the method, the five flows
+   (`direct` by default, `auto-merge`, `queue`, `ask`, `draft`) and the gates every flow keeps.
+   Mark the change ready yourself unless the flow is `draft`: Fleet's own ready policy waits
+   for a `shipped` result, which comes after the merge. The gates are read from
+   `fleet status changerequest <name> --json`, `<name>` being the `name` on this Task's
+   `ChangeRequest` declaration, and every merge pins the head that was checked.
+   - Never bypass a check, a required review or a branch rule: no force push to the base, no
+     disabling a check, no administrator merge outside the `merge.admin` exception and every
+     one of its conditions. When the merge waits only on a person's review, record `shipped`
+     and end the turn; the review's relay wakes the session, which merges then.
 
 Never tag, release or deploy from a change Task: those are gated stages of their own.
 

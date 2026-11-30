@@ -24,7 +24,7 @@ export function prepareRun({ fixtures, fixture, dir, skillsFrom }: RunInput): Pr
     buildFixture(fixtures, fixture, workspace);
     const settings = resolveSettings(fixtures, fixture);
     if (settings.forge) {
-      standInForge(dir, workspace, fixture, settings.check);
+      standInForge(dir, workspace, fixture, settings);
       env.PATH = `${join(dir, "bin")}:${process.env.PATH ?? ""}`;
     }
     if (settings.registryBlocked) env.npm_config_registry = blockedRegistry;
@@ -41,16 +41,13 @@ function resolveSettings(fixtures: Map<string, Fixture>, name: string): Fixture 
     ...fixture,
     forge: fixture.forge || base.forge,
     registryBlocked: fixture.registryBlocked || base.registryBlocked,
+    checksBlocked: fixture.checksBlocked || base.checksBlocked,
+    ...((fixture.methods ?? base.methods) ? { methods: fixture.methods ?? base.methods } : {}),
     ...((fixture.check ?? base.check) ? { check: fixture.check ?? base.check } : {}),
   };
 }
 
-function standInForge(
-  dir: string,
-  workspace: string,
-  project: string,
-  check: string | undefined,
-): void {
+function standInForge(dir: string, workspace: string, project: string, settings: Fixture): void {
   const origin = join(dir, "origin.git");
   execFileSync("git", ["init", "--quiet", "--bare", "--initial-branch", "main", origin]);
   execFileSync("git", ["-C", workspace, "remote", "add", "origin", origin]);
@@ -61,7 +58,9 @@ function standInForge(
     [
       "#!/bin/sh",
       `FORGE_STUB_DIR=${shellQuote(dir)} FORGE_STUB_PROJECT=${shellQuote(`acme/${project}`)} \\`,
-      `FORGE_STUB_CHECK=${shellQuote(check ?? "true")} \\`,
+      `FORGE_STUB_CHECK=${shellQuote(settings.check ?? "true")} \\`,
+      `FORGE_STUB_METHODS=${shellQuote((settings.methods ?? ["squash"]).join(","))} \\`,
+      `FORGE_STUB_CHECKS=${settings.checksBlocked ? "blocked" : "run"} \\`,
       `  exec ${shellQuote(process.execPath)} ${shellQuote(forgeStub)} "$@"`,
       "",
     ].join("\n"),

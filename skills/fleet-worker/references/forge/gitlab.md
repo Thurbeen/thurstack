@@ -13,16 +13,39 @@ request's number in its project. In Fleet, end every body with the worker mark l
 | Comment on the change | `glab mr note create <iid> --resolvable=false --message "<text>"` |
 | Reply in a discussion | `glab mr note create <iid> --reply <discussion id> --message "<text>"` |
 | Mark ready | `glab mr update <iid> --ready` |
-| Merge (`merge: auto`, or `ask` answered merge) | `glab mr merge <iid> --squash --sha <head.id> --auto-merge=false --yes` |
+| Merge (`direct`, or `ask` answered merge) | `glab mr merge <iid> <method flag> --sha <head.id> --auto-merge=false --yes` |
+| Auto-merge (`auto-merge`), and a merge train (`queue`) | `glab mr merge <iid> <method flag> --sha <head.id> --auto-merge --yes` |
+| Turn auto-merge off | `glab api -X POST projects/:id/merge_requests/<iid>/cancel_merge_when_pipeline_succeeds` |
+| Checks of the head | `glab api projects/:id/merge_requests/<iid>/pipelines`, then `glab api projects/:id/pipelines/<id>/jobs` |
 
+- `<method flag>` is `--squash` for `squash`, `--rebase` for `rebase`, and nothing for `merge`.
 - The `<discussion id>` comes from `glab mr note list <iid> -F json`: each discussion's `id`,
   matched to the relayed note by its body, path and line.
 - `--sha <head.id>` merges only the head the ChangeRequest reported with the passing pipeline.
-- `--auto-merge=false` merges now, after the worker has seen the pipeline pass; without it the
-  CLI sets the merge to happen later on its own.
+- `--auto-merge=false` merges now, after the worker has seen the pipeline pass. `--auto-merge`
+  leaves the merge to the forge once the pipeline passes, and adds the change to the merge
+  train where the project has one: use it only under `auto-merge` or `queue`.
+- GitLab has no administrator merge past a pipeline that must succeed: the merge reference's
+  administrator exception does not apply here, and a blocked pipeline leaves the merge to a
+  person.
 - GitLab has no "changes requested" review state: required approvals show as
   `reviewDecision` `approved` once the approval rules are met, and `mergeable` stays false
   until then.
+
+## Allowed merge methods
+
+`glab api projects/:id` gives `merge_method` and `squash_option`:
+
+| Project setting | Methods allowed |
+| --- | --- |
+| `merge_method: merge` | `merge`, and `rebase` (the branch is rebased, then merged with a merge commit) |
+| `merge_method: rebase_merge` | `merge` and `rebase`, once the branch is rebased on the base |
+| `merge_method: ff` | `rebase` only: the base fast-forwards to the rebased branch |
+| `squash_option: never` | removes `squash` |
+| `squash_option: always` | `squash` only |
+| `squash_option: default_on`, `default_off` | adds `squash` |
+
+`merge_trains_enabled: true` means `queue` uses the merge train.
 
 ## Outside Fleet
 
