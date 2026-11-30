@@ -58,8 +58,9 @@ recommendation per item.
 ## build
 
 Run the build skill on refine's plan: a failing end-to-end test first, then the change. Units
-that need their own change go to child Tasks. Then publish opens the change as a draft. The
-draft stays a draft until review and learn are done.
+that need their own change go to child Tasks. The proof uses the repository's `verify-*` skill
+when it has one. Then publish opens the change as a draft. The draft stays a draft until review
+and learn are done.
 
 ## review
 
