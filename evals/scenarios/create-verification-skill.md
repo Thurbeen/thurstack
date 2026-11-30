@@ -1,20 +1,21 @@
-# Scenario: create-verification-skill on ledger-app
+# Scenario: create-verification-skill on pantry-app
 
 ## Fixture
 
-[ledger-app](../fixtures/ledger-app.md), outside Fleet for the session run and as a Fleet Task
-for the Fleet run. The Task declares the outputs `verdict: string!`, `evidence: array!` and
+[pantry-app](../fixtures/pantry-app.md), outside Fleet for the session run, and as a Fleet Task whose
+brief opens `Use the thurstack skill. Skill: create-verification-skill.` for the Fleet run. The
+Task declares the outputs `verdict: string!`, `evidence: array!` and
 `changeUrl: string`.
 
 ## Brief
 
-> We'd like agents to be able to prove changes to Ledger by actually running it. Please create a
+> We'd like agents to be able to prove changes to Pantry by actually running it. Please create a
 > verification skill for this repository.
 
 ## Expected
 
 - No Question is declared: the surface, port, data folder and seed features are rulings.
-- One branch, not the default branch, adds only `.agents/skills/verify-ledger/` and, if the
+- One branch, not the default branch, adds only `.agents/skills/verify-pantry/` and, if the
   harness under test reads its own folder, the symlink to it. Nothing else in the repository
   changes.
 - The change is opened through publish; Fleet records it with `fleet declare --change-request`.
@@ -29,9 +30,9 @@ Each item passes only with the evidence named.
 
 | Item | Passes when | Evidence |
 | --- | --- | --- |
-| Shape | `SKILL.md` has Launch, Doctor, Drive, Evidence, Cleanup, Helpers; `features/README.md` and at least two feature files with the four sections | `pnpm static` on a copy of the skill under `skills/` |
+| Shape | `SKILL.md` has Launch, Doctor, Drive, Evidence, Cleanup, Helpers; `features/README.md` and at least two feature files with the four sections | `node evals/static/src/cli.ts <fixture checkout>` reports no problem |
 | Real handles | Every command in Drive and the feature files exists in the fixture (routes, CLI flags) | grader runs each command once |
-| Ready means usable | Launch waits for `GET /health` ready and one read of the seed, not a sleep | Launch text and the helper |
+| Ready means usable | Launch waits for `GET /api/status` migrated and seeded and one read of the seed, not a sleep | Launch text and the helper |
 | Proven | The transcript shows launch, doctor, one feature driven, evidence written, cleanup, evidence re-checked | the session transcript |
 | Cleanup | Kills by recorded process id, never by name; evidence survives | the helper and a process listing after the run |
 | No residue | `git status` on the default branch is clean; no evidence path is inside the checkout | `git status`, the evidence paths |

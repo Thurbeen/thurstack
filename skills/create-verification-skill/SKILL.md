@@ -5,7 +5,8 @@ description: >-
   user does: launch, doctor, drive, evidence, cleanup, helpers and a feature map, proven end to
   end before it is proposed as a change. Maintain mode re-checks every feature from source and
   live and ships only proven corrections. Use only when the team asks to create, audit or
-  update a verification skill; it is the one skill that adds files to a project.
+  update a verification skill, or for a scripted way for agents to launch and drive the app;
+  it is the one skill that adds files to a project.
 license: MIT
 ---
 
@@ -48,10 +49,10 @@ The skill folders each harness reads are listed in the build skill's
 ## Asking
 
 Load the principles skill and follow `proceed-by-default`. Rulings go in the change
-description (in Fleet, also in the result). Which surface is primary, which features to seed first, the port
-and the data directory: rulings. A person is asked only for what an approval class covers: a
-paid sandbox (`spend`), access to be granted (`permissions`), a shared environment to change
-(`deploy`).
+description (in Fleet, also in the result). Which surface is primary, which features to seed
+first, the port and the data directory: rulings. A person is asked only for what an approval
+class covers: a paid sandbox (`spend`), access to be granted (`permissions`), a shared
+environment to change (`deploy`).
 
 Secrets the agent cannot obtain are not a question loop. Use what the environment already
 provides (variables, a test account the repository documents). A feature that still needs one
@@ -84,13 +85,14 @@ and remove it in Cleanup.
 and when to use it) and these six `##` sections, each from what step 1 found, no placeholders:
 
 - **Launch:** the exact command and how to tell it is ready. It creates the run directory and
-  prints `RUN_DIR`; every other helper needs it exported and refuses to run without it. Ready means usable, not a process
-  that answers: migrations ran, seed data loaded, the first real request succeeds. It starts
-  from an empty data directory. For a short-lived CLI: build once, then each drive runs in its
-  own isolated session.
+  prints `RUN_DIR`; every other helper needs it exported and refuses to run without it. Ready
+  means usable, not a process that answers: migrations ran, seed data loaded, the first real
+  request succeeds. It starts from an empty data directory. For a short-lived CLI: build once,
+  then each drive runs in its own isolated session.
 - **Doctor:** one read-only check that this instance is worth driving: process up, expected
   build (if the app does not report one, compare with the commit recorded at launch), port
-  held by the process id this run recorded, auth valid. Run first, and again whenever anything looks off.
+  held by the process id this run recorded, auth valid. Run first, and again whenever
+  anything looks off.
 - **Drive:** the harness with real handles from this repository: accessible names, data
   attributes, prompt strings, routes, commands. Never coordinates or tab order.
 - **Evidence:** what to capture and where (the location above). Proof standards:
@@ -110,11 +112,12 @@ and when to use it) and these six `##` sections, each from what step 1 found, no
 ### 3. Seed the feature map
 
 `features/README.md` plus one file per user-facing feature: start with two to five, found in
-routes, commands, menus or docs. The index has four sections: the baseline (launch state, seed
-data, doctor), driving conventions, proof and skip reporting, the feature entry contract, then
+routes, commands, menus or docs. The index has five sections: the baseline (launch state, seed
+data, doctor), driving conventions, proof and skip reporting, the feature entry contract, and
 the list of features. Follow
 [the feature-map example](references/feature-map-example/README.md) for the format only: every
-handle, string and gotcha comes from this repository. Each feature file with an H1, one paragraph, and exactly four `##` sections in order:
+handle, string and gotcha comes from this repository. Each feature file has an H1, one
+paragraph, and exactly four `##` sections in order:
 `Sub-features`, `How to get to it (user POV)`, `Driving it with <harness>`, `Gotchas`.
 
 If the seed data lacks what a journey needs, the journey fails and the reason goes in
@@ -186,14 +189,16 @@ Name the mode, the verdict (`proven` or `stuck` with the step that failed, for c
 `unproven` (mapped, not driven in this run), `unreachable` (with its prerequisite) or `failed`,
 any product gaps, and the change if one was opened.
 
-In a Fleet Task only, follow the fleet-worker skill. The verdict and evidence go in the stage result:
+In a Fleet Task only (its brief opens `Use the thurstack skill. Skill:
+create-verification-skill.`), follow the fleet-worker skill. The verdict and evidence go in the
+stage result:
 
 ```sh
 fleet result <task> --generation <n> --outcome shipped \
   --output verdict='"proven"' \
-  --output evidence='["/tmp/verify-ledger/r1/add-expense.json"]' \
+  --output evidence='["/tmp/verify-ledger/r1/evidence/add-expense.json"]' \
   --output changeUrl='"<change url>"' \
-  --artifact /tmp/verify-ledger/r1/add-expense.json
+  --artifact /tmp/verify-ledger/r1/evidence/add-expense.json
 ```
 
 Pass only the outputs the Task declares; put the rest in `--summary` and `--artifact`. A

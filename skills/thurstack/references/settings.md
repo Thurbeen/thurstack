@@ -1,6 +1,7 @@
 # Settings
 
-A project that uses thurstack adds no file. Each source below overrides the one before it.
+A project that uses thurstack adds no settings file; the only file thurstack ever adds is a
+verification skill the team asked for. Each source below overrides the one before it.
 
 ```text
 detected from the repository  ─►  Fleet resource spec  ─►  the brief

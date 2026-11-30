@@ -37,7 +37,7 @@ export function checkFeatureFile(text: string): string[] {
 
 function matchesFeatureSection(heading: string, section: string | undefined): boolean {
   return section === "Driving it with <harness>"
-    ? /^Driving it with \S/.test(heading)
+    ? /^Driving it with (?!<)\S/.test(heading)
     : heading === section;
 }
 

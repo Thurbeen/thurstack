@@ -32,6 +32,9 @@ flowchart LR
   alert -->|incident| incident
 ```
 
+A Fleet brief can also name one skill instead of a playbook (`Use the thurstack skill. Skill:
+create-verification-skill.`); that skill runs alone, with no stages or gates.
+
 A solid arrow is a stage whose `playbook:` starts another playbook. A label ending in `?` is a
 gate that is asked only when its approval class applies.
 
@@ -100,6 +103,7 @@ what the answer does not block, then ends its turn; the answer arrives in its in
 
 ## Settings
 
-The project adds no file. Settings are detected from the repository, then taken from the Fleet
+The project adds no settings file; the only file thurstack ever adds is a verification skill
+the team asked for. Settings are detected from the repository, then taken from the Fleet
 resource that started the work, then from the brief; each overrides the one before. The keys
 are listed in [settings](../skills/thurstack/references/settings.md).

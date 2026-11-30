@@ -19,10 +19,12 @@ and run it.
 
 1. **A brief preamble decides.** In Fleet every brief opens with
    `Use the thurstack skill. Playbook: <name>. Stage: <id>.` Load that playbook and run that
-   stage. Nothing else in the brief changes the choice.
+   stage, or, for a preamble `Use the thurstack skill. Skill: <name>.`, run that skill alone.
+   Nothing else in the brief changes the choice.
 2. **A verification skill request goes to its skill.** A request to create, audit or update
-   the repository's `verify-*` skill runs the create-verification-skill skill instead of a
-   playbook. It adds files to the project only because the team asked, through publish.
+   the repository's `verify-*` skill, or to give agents a scripted way to launch and drive the
+   app, runs the create-verification-skill skill instead of a playbook. It adds files to the
+   project only because the team asked, through publish.
 3. **Otherwise classify the request** against the table below. When two fit, take the one
    that changes the least and record the choice as a ruling. A request that asks only for an
    answer is `investigate`. In Fleet, set the label: `fleet label <task> thurstack.dev/playbook=<name>`.
@@ -42,7 +44,8 @@ and run it.
 
 ## 2. Resolve the settings
 
-Settings come from three places; each overrides the one before. The project adds no file.
+Settings come from three places; each overrides the one before. The project adds no file; the
+only file thurstack ever adds is a verification skill the team asked for.
 
 1. **Detected from the repository**: the gate from what already runs (CI workflows, Makefile,
    justfile, package scripts, build tool), the rules from the repository's own agent and

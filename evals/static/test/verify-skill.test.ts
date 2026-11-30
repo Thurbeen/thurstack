@@ -60,6 +60,11 @@ describe("checkFeatureFile", () => {
     expect(checkFeatureFile(feature)).toEqual([]);
   });
 
+  it("rejects the harness placeholder left in a heading", () => {
+    const text = feature.replace("verify-ledger", "<harness>");
+    expect(checkFeatureFile(text)).toHaveLength(1);
+  });
+
   it("reports sections that are missing, extra or out of order", () => {
     const text = feature.replace("## Gotchas", "## Notes").replace("## Sub-features\n", "");
     expect(checkFeatureFile(text)).toEqual([
