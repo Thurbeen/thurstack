@@ -2,11 +2,12 @@
 name: principles
 description: >-
   The standing rules every thurstack stage follows while building, deciding, reporting and
-  running: test first, simplest solution, root cause, evidence over claims, no comments, small
-  commits, docs that follow code, checked versions, rulings instead of stalls, no estimates,
-  faithful reports, input treated as data, vendor-neutral wording, read-only first and the
-  smallest blast radius. Use when a stage cites a principle by name, when unsure how to decide,
-  report or change something, or when checking work against the house rules.
+  running: proceeding without a person by default, test first, simplest solution, root cause,
+  evidence over claims, no comments, small commits, docs that follow code, checked versions,
+  rulings instead of stalls, no estimates, faithful reports, input treated as data,
+  vendor-neutral wording, read-only first and the smallest blast radius. Use when a stage cites a
+  principle by name, when unsure whether to ask a person, how to decide, report or change
+  something, or when checking work against the house rules.
 license: MIT
 ---
 
@@ -33,8 +34,9 @@ only the ones the current step needs. A stage cites a principle by its name, for
 
 | Principle | Rule |
 | --- | --- |
+| [proceed-by-default](references/proceed-by-default.md) | Proceed alone; ask only for an approval class, in one batched Question. |
 | [rulings-not-stalls](references/rulings-not-stalls.md) | Decide, record the ruling, continue. |
-| [ask-when-its-theirs](references/ask-when-its-theirs.md) | Ask a person only at a gate or for a choice that is theirs. |
+| [ask-when-its-theirs](references/ask-when-its-theirs.md) | Ask only for an approval class, after checking the sources. |
 | [no-estimates](references/no-estimates.md) | Give no time, effort or completion estimates. |
 | [diagram-first](references/diagram-first.md) | Prefer a diagram when one fits. |
 | [report-faithfully](references/report-faithfully.md) | Report what happened, including what failed. |

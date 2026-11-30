@@ -51,7 +51,7 @@ skills/<name>/
 
 | Skill                                   | What it holds                                        |
 | --------------------------------------- | ---------------------------------------------------- |
-| [principles](skills/principles/SKILL.md) | The 22 standing rules, one reference file each.      |
+| [principles](skills/principles/SKILL.md) | The 23 standing rules, one reference file each.      |
 
 Skills name ports ("the forge", "the tracker"), never vendors. Vendor names are allowed only in
 `skills/*/references/{forge,harness,engines}/` and `plugin/src/adapters/`.
