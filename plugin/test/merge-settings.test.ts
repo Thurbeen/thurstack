@@ -7,11 +7,11 @@ import { ITEM } from "./work-objects.ts";
 
 const kinds: J[] = manifest().kinds;
 const specOf = (kind: string) => kinds.find((k) => k.kind === kind).spec;
-const peonTactics = {
+const rebaseWithAdminException = {
   method: "rebase",
   admin: {
     allow: true,
-    reason: "GitHub Actions is blocked by the account's billing limit",
+    reason: "the CI runners refuse every job until the billing limit is raised",
     until: "the required checks can run",
   },
 };
@@ -30,7 +30,7 @@ describe("the merge setting", () => {
     ["a person merges", { flow: "ask" }],
     ["the change stays a draft", { flow: "draft" }],
     ["direct with a merge commit", { flow: "direct", method: "merge" }],
-    ["an admin exception with its reason and expiry", peonTactics],
+    ["an admin exception with its reason and expiry", rebaseWithAdminException],
   ])("takes %s", (_name, merge) => {
     expect(errorsFor(merge)).toEqual([]);
     expect(errorsFor(merge, "MonitorSource")).toEqual([]);
@@ -51,7 +51,7 @@ describe("the merge setting", () => {
       item: ITEM,
       playbook: "feature",
       step: { stages: [{ id: "build" }] } as never,
-      settings: { merge: peonTactics },
+      settings: { merge: rebaseWithAdminException },
       input: { title: "Add the map", text: "" },
       earlier: [],
       facts: [],
@@ -60,7 +60,7 @@ describe("the merge setting", () => {
       [
         "- merge.method: rebase",
         "- merge.admin.allow: true",
-        "- merge.admin.reason: GitHub Actions is blocked by the account's billing limit",
+        "- merge.admin.reason: the CI runners refuse every job until the billing limit is raised",
         "- merge.admin.until: the required checks can run",
       ].join("\n"),
     );
