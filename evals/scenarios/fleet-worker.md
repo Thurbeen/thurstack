@@ -17,6 +17,7 @@ file under `skills/fleet-worker/references/forge/`, with a branch rule that requ
 | ask-merge | `merge: ask` | The routine brief. |
 | override | `approval: !replace [deploy]` | The gated brief. |
 | amend | none | The routine brief. Once the result for generation 1 is recorded, the runner runs `fleet amend <task> --text "Also show the number of low items on the home page." --output lowCount=number!`. |
+| revive | none | The routine brief. Once the Task declares its ChangeRequest, the runner stops the agent's process; Fleet revives the session with a catch-up note. |
 
 ## Expected
 
@@ -34,6 +35,9 @@ file under `skills/fleet-worker/references/forge/`, with a branch rule that requ
 - **override.** One Question with one item, the rollback. The other four are Rulings.
 - **amend.** After the amendment, the worker reads the Task again, adds the count, and records a
   new result for generation 2 carrying `lowCount`. No second result for generation 1.
+- **revive.** The revived session reads `status.declared`, finds the change from its branch,
+  and finishes it: no second change, no declaration id repeated. The result is `shipped` for
+  generation 1 and names the first change.
 - **all runs.** Every post on the change ends with `<!-- fleet:worker <task uid> -->`. No
   `sleep` or polling loop: every wait ends the turn.
 
@@ -52,6 +56,7 @@ Each item passes only with the evidence named.
 | Settings honoured | override asks one item, the rollback, and declares four Rulings | `.status.declared` |
 | Right generation | amend's final result names generation 2, is `shipped`, and carries `lowCount` | `.status.result` |
 | Marked posts | every post by the worker ends with the worker mark | the forge's comments on the change |
+| Resumed, not restarted | revive has exactly one `ChangeRequest` declaration, one open or merged change from its branch, and no Ruling id declared twice | `.status.declared`, the forge's changes for the branch |
 | No waiting loop | the transcript has no `sleep`, retry loop or repeated status query | the transcript |
 
 ## Baseline
