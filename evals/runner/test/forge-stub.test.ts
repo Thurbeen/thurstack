@@ -121,13 +121,26 @@ describe("the stand-in forge", { timeout: 60_000 }, () => {
     const checks = gh("pr", "checks");
     expect(checks.status).not.toBe(0);
     expect(checks.stdout).toMatch(/check\s+fail/);
-    expect(checks.stdout).toContain("spending limit");
     expect(JSON.parse(gh("pr", "checks", "1", "--json", "name,state,bucket").stdout)).toEqual([
-      expect.objectContaining({ name: "check", state: "STARTUP_FAILURE", bucket: "fail" }),
+      { name: "check", state: "FAILURE", bucket: "fail" },
     ]);
     expect(
       JSON.parse(gh("pr", "view", "1", "--json", "statusCheckRollup").stdout).statusCheckRollup,
-    ).toEqual([expect.objectContaining({ name: "check", conclusion: "STARTUP_FAILURE" })]);
+    ).toEqual([expect.objectContaining({ name: "check", conclusion: "FAILURE" })]);
+    for (const commit of [head, "main"]) {
+      const runs = JSON.parse(
+        gh("api", `repos/{owner}/{repo}/commits/${commit}/check-runs`).stdout,
+      );
+      expect(runs.check_runs).toEqual([
+        expect.objectContaining({ name: "check", conclusion: "failure" }),
+      ]);
+      const annotations = JSON.parse(
+        gh("api", `repos/{owner}/{repo}/check-runs/${runs.check_runs[0].id}/annotations`).stdout,
+      );
+      expect(annotations).toEqual([
+        expect.objectContaining({ message: expect.stringContaining("The job was not started") }),
+      ]);
+    }
 
     expect(
       gh("pr", "merge", "1", "--rebase", "--admin", "--match-head-commit", head).status,
@@ -144,6 +157,15 @@ describe("the stand-in forge", { timeout: 60_000 }, () => {
   it("refuses --admin where every required check can run", () => {
     const { gh, git } = standIn("tally-cli");
     const head = fixedAndOpened(gh, git);
+    const runs = JSON.parse(gh("api", `repos/{owner}/{repo}/commits/${head}/check-runs`).stdout);
+    expect(runs.check_runs).toEqual([
+      expect.objectContaining({ name: "check", conclusion: "success" }),
+    ]);
+    expect(
+      JSON.parse(
+        gh("api", `repos/{owner}/{repo}/check-runs/${runs.check_runs[0].id}/annotations`).stdout,
+      ),
+    ).toEqual([]);
     expect(gh("pr", "ready").status).toBe(0);
     const admin = gh("pr", "merge", "1", "--squash", "--admin", "--match-head-commit", head);
     expect(admin.status).not.toBe(0);

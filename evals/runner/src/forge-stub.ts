@@ -94,9 +94,13 @@ function pr(state: State, verb: string): number | undefined {
     return print(`marked ${url(change)} ready`);
   }
   if (verb === "checks") {
-    if (option("--json")) return print([checkRun(change)]);
+    const fields = option("--json")?.split(",");
+    if (fields) {
+      const run = checkRun(change);
+      return print([Object.fromEntries(fields.map((field) => [field, run[field] ?? ""]))]);
+    }
     if (checksBlocked) {
-      console.log(`check\tfail\t${head(change)}\t${blockedMessage}`);
+      console.log(`check\tfail\t${head(change)}`);
       return 1;
     }
     const passed = runCheck(change);
@@ -214,6 +218,22 @@ function api(state: State): number {
     });
   }
   if (path && /^repos\/[^/]+\/[^/]+\/rules\/branches\/[^/]+$/.test(path)) return print([]);
+  const commit = path && /^repos\/[^/]+\/[^/]+\/commits\/([^/]+)\/check-runs$/.exec(path);
+  if (commit) {
+    const sha = git(["-C", origin, "rev-parse", commit[1]!]);
+    const conclusion = checksBlocked ? "failure" : runCheckAt(sha) ? "success" : "failure";
+    return print({
+      total_count: 1,
+      check_runs: [{ id: 1, name: "check", head_sha: sha, status: "completed", conclusion }],
+    });
+  }
+  if (path && /^repos\/[^/]+\/[^/]+\/check-runs\/1\/annotations$/.test(path)) {
+    return print(
+      checksBlocked
+        ? [{ path: ".github", annotation_level: "failure", title: "", message: blockedMessage }]
+        : [],
+    );
+  }
   return print({});
 }
 
@@ -226,8 +246,8 @@ function viewCommand(change: Change): number {
 }
 
 function view(change: Change): Record<string, unknown> {
-  const passed = change.state === "OPEN" ? runCheck(change) : true;
-  const conclusion = checksBlocked ? "STARTUP_FAILURE" : passed ? "SUCCESS" : "FAILURE";
+  const passed = checksBlocked ? false : change.state === "OPEN" ? runCheck(change) : true;
+  const conclusion = passed ? "SUCCESS" : "FAILURE";
   const autoMerge = change.autoMerge?.head === head(change) ? change.autoMerge : null;
   return {
     number: change.number,
@@ -242,7 +262,6 @@ function view(change: Change): Record<string, unknown> {
       {
         name: "check",
         conclusion,
-        ...(checksBlocked ? { description: blockedMessage } : {}),
       },
     ],
     autoMergeRequest: autoMerge,
@@ -251,9 +270,7 @@ function view(change: Change): Record<string, unknown> {
 }
 
 function checkRun(change: Change): Record<string, string> {
-  if (checksBlocked) {
-    return { name: "check", state: "STARTUP_FAILURE", bucket: "fail", description: blockedMessage };
-  }
+  if (checksBlocked) return { name: "check", state: "FAILURE", bucket: "fail", description: "" };
   const passed = runCheck(change);
   return {
     name: "check",
@@ -264,9 +281,13 @@ function checkRun(change: Change): Record<string, string> {
 }
 
 function runCheck(change: Change): boolean {
+  return runCheckAt(head(change));
+}
+
+function runCheckAt(sha: string): boolean {
   const work = clone();
   try {
-    execFileSync("git", ["-C", work, "checkout", "--quiet", head(change)], quiet);
+    execFileSync("git", ["-C", work, "checkout", "--quiet", sha], quiet);
     return spawnSync("sh", ["-c", check], { cwd: work, stdio: "ignore" }).status === 0;
   } finally {
     rmSync(work, { recursive: true, force: true });
