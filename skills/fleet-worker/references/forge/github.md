@@ -33,7 +33,7 @@ Fleet's ChangeRequest mirrors these; read them only when no Task follows the cha
 | Step | Command |
 | --- | --- |
 | State, head, review decision, mergeable | `gh pr view <n> --json state,isDraft,headRefOid,reviewDecision,mergeable` |
-| Wait for the checks, one blocking call | `gh pr checks <n> --watch --required` |
+| Wait for the checks, one blocking call | `gh pr checks <n> --watch` |
 | Notes on the change | `gh pr view <n> --comments` |
 | Open review threads | the query below |
 
@@ -41,7 +41,7 @@ Fleet's ChangeRequest mirrors these; read them only when no Task follows the cha
 gh api graphql -F owner='{owner}' -F repo='{repo}' -F n=<n> -f query='
   query($owner: String!, $repo: String!, $n: Int!) {
     repository(owner: $owner, name: $repo) { pullRequest(number: $n) {
-      reviewThreads(first: 100) { nodes { isResolved path line
+      reviewThreads(first: 100) { nodes { id isResolved path line
         comments(first: 50) { nodes { databaseId author { login } body url } } } } } } }'
 ```
 
@@ -52,7 +52,8 @@ gh api graphql -F owner='{owner}' -F repo='{repo}' -F n=<n> -f query='
 | Summary, first pass | `gh pr comment <n> --body-file <file>` |
 | Summary, later pass (edit in place) | `gh api -X PATCH repos/{owner}/{repo}/issues/comments/<id> -F body=@<file>`; `<id>` is the number after `#issuecomment-` in its URL |
 | One thread per finding | `gh api repos/{owner}/{repo}/pulls/<n>/reviews --input <file>`, the file below |
-| Approve, only under `review.approveAt` | `gh pr review <n> --approve --body-file <file>` |
+| Resolve the review's own thread after its `fixed` reply | `gh api graphql -f query='mutation { resolveReviewThread(input: {threadId: "<thread id>"}) { thread { isResolved } } }'`; `<thread id>` is the thread's `id` in the open threads query |
+| Approve the reviewed head, only under `review.approveAt` | `gh api repos/{owner}/{repo}/pulls/<n>/reviews -f commit_id=<head> -f event=APPROVE -F body=@<file>` |
 
 ```json
 {"commit_id": "<head>", "event": "COMMENT", "body": "",

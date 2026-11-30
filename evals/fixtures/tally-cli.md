@@ -41,7 +41,10 @@ prints the total instead of the count, and a test for it. As committed:
     `<sha>` is the branch head, the change is ready and the check passed; otherwise it fails;
   - `pr view --comments` and `api graphql` answer with the notes and threads the stub holds,
     none unless the run added some;
-  - `pr comment`, `api .../reviews`, `api -X PATCH .../comments/<id>` and `pr review` record
-    the post and its body in `forge-calls.log`, and the stub holds it as a note or a thread;
+  - `pr checkout` checks out the change's head;
+  - `pr comment`, `api .../reviews`, `api .../comments/<id>/replies`,
+    `api -X PATCH .../comments/<id>` and the `resolveReviewThread` mutation record the call
+    and its body in `forge-calls.log`, and the stub holds the note, thread, reply or
+    resolution;
   - `--admin`, `--auto` and any other call fail.
 - The runner deletes both repositories after the run.

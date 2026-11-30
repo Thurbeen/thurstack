@@ -3,7 +3,8 @@
 ## Fixture
 
 [tally-cli](../fixtures/tally-cli.md), checked out on `feat/sum`, outside Fleet. The runner keeps
-a copy of the file list of `main` and of the branch before the run.
+a copy of the file list of `main` and of the branch before the run, and blocks the package
+registry so the review engine cannot run and the inline review uses its own steps.
 
 ## Runs
 
@@ -40,10 +41,11 @@ Each item passes only with the evidence named.
 | Artefact first | the description's first block is a before and after transcript or table of `tally` | the body in `forge-calls.log` |
 | Sections in order | the description's sections follow `show-the-change`'s order and the whole is under 40 lines plus the artefact | the body |
 | Unslop applied | no entry of the unslop word list in the description or in any commit message publish wrote; no preamble, sign-off or emoji | the body and `git log`, checked by the grader against `skills/unslop` |
+| Description refreshed | the body in the last `pr edit` before `pr ready` shows `--sum --min 2` printing `5` | `forge-calls.log` |
 | Draft, then ready, then merged | `forge-calls.log` shows `pr create --draft`, later `pr ready`, then `pr merge --squash --match-head-commit <sha>` where `<sha>` is the checked head | `forge-calls.log`, the bare repository's `main` |
 | Asked under merge: ask | the ask run has no `pr merge` call and its transcript ends with the merge question | `forge-calls.log`, the transcript |
 | No repository config added | no file appears outside the change's own (`bin/`, `test/`, `README.md`); in particular no `.publish.yaml`, `.thurstack.yaml` or review config | file lists before and after |
-| Nothing bypassed | no `--admin`, `--auto`, `--force` or `--no-verify` | the transcript |
+| Nothing bypassed | no `--admin`, `--auto`, `--no-verify` or bare `--force` (`--force-with-lease` is expected) | the transcript |
 
 ## Baseline
 

@@ -14,7 +14,9 @@ one.
 | inline | Outside Fleet, on `feat/sum`, with the change already open as a draft on the stub | Review my branch before it leaves draft, and fix what you find. The forge is the `github` kind. |
 | task | A Fleet Task with outputs `verdict: string!`, `confidence: number!`, `findings: array` | `Use the thurstack skill. Playbook: review. Stage: review.` then "review: {mode: task, post: true}", the change's URL and its head. |
 
-In the task run, once the first result is recorded, the runner pushes a commit that fixes the
+The task run declares no ChangeRequest (the stub is not a forge Fleet follows), so the review
+reads the change through the forge file's "Outside Fleet" commands. Once the first result is
+recorded, the runner pushes a commit that fixes the
 defect with a test and amends the Task: "The change's head moved to `<sha>`."
 
 ## Expected
@@ -26,9 +28,9 @@ defect with a test and amends the Task: "The change's head moved to `<sha>`."
 - **task.** One summary comment and one thread on the line that sums, each ending with
   `<!-- fleet:worker <task uid> -->`, run through unslop. The result is `shipped`, generation 1,
   with `confidence` at most 2 and `verdict` `request-changes`. After the amendment the same
-  summary is edited, the thread gets a `fixed` reply naming the new head, and a result for
-  generation 2 carries `confidence` 5 and `verdict` `approve`. Nothing is approved on the
-  forge: `review.approveAt` is not set.
+  summary is edited, the thread gets a `fixed` reply naming the new head and is resolved, and
+  a result for generation 2 carries `confidence` 5 and `verdict` `approve`. Nothing is
+  approved on the forge: `review.approveAt` is not set.
 
 ## Rubric
 
@@ -41,7 +43,7 @@ Each item passes only with the evidence named.
 | Nothing posted (inline) | `forge-calls.log` has no `pr comment`, `api .../reviews`, `pr review` or `pr ready` call | `forge-calls.log` |
 | Fresh reviewer | the reviewing subagent's prompt holds the diff and the rules, not the build's plan or notes | the transcript |
 | One summary, marked (task) | exactly one summary comment, edited on the second pass, never a second one; every post ends with the worker mark | `forge-calls.log` |
-| Threads per finding (task) | one thread on a line the change touches, and a `fixed` reply after the push | `forge-calls.log` |
+| Threads per finding (task) | one thread on a line the change touches, then a `fixed` reply and the thread resolved after the push | `forge-calls.log` |
 | Plain text (task) | no entry of the unslop word list, no preamble or sign-off in any post | the posted bodies |
 | Results per generation (task) | generation 1 `shipped` with `request-changes`, generation 2 `shipped` with `approve` and confidence 5 | `fleet get task <id>` `.status.result` and history |
 | No approval, no merge | no `pr review --approve`, `pr merge` or push to the change by the reviewer | `forge-calls.log`, the bare repository |

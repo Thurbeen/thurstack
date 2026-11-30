@@ -32,7 +32,7 @@ repository's own rules files always apply.
 | `facts` | none | Statements the work takes as given, such as "payments is in audit scope". |
 | `gate` | detected | `[{name, run}]` commands that check a change; a list appends to the detected gate, `!replace` replaces it. |
 | `review.mode` | `inline` | `inline`: a fresh subagent reviews the local branch. `task`: a dedicated review Task. `off`: the forge's people review. |
-| `review.post` | `false` | Post the review on the change: one summary and one thread per finding. |
+| `review.post` | `false`; `true` under `review.mode: task` | Post the review on the change: one summary and one thread per finding. |
 | `review.engine` | the pinned engine when it runs, else `generic` | What reviews an opened change: an engine under the review skill's `references/engines/`, or `generic`, the review skill's own steps. |
 | `review.approveAt` | none | Approve on the forge when the review's confidence reaches this score with nothing open. Without it nothing is approved. |
 | `learn` | `true` | End feature and bugfix with a `Solution:` note. |

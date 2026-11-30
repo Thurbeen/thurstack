@@ -28,7 +28,7 @@ scope ─► review ─► findings ─► confidence, verdict ─┤
 | `review.mode` | Who reviews | Where findings go |
 | --- | --- | --- |
 | `inline` (default) | A fresh subagent with no build context, on the local branch. | Back to the worker, who fixes them before the change leaves draft. Posted only when `review.post` is true. |
-| `task` | A Task of its own: a review stage with `mode: task`, or one a ReviewSource created for a change people opened. | On the change when `review.post` is true (the ReviewSource sets it), otherwise in the result. |
+| `task` | A Task of its own: a review stage with `mode: task`, or one a ReviewSource created for a change people opened. | On the change, unless `review.post` is set to false (a report-only ReviewSource); then only in the result. |
 | `off` | The forge's people. | Nowhere: the stage records `off` and why. |
 
 The review playbook runs this skill on a change already open, in its own Task.
@@ -40,7 +40,7 @@ The review playbook runs this skill on a change already open, in its own Task.
   since the head last reviewed, unless that head is no longer an ancestor (the branch was
   rewritten): then the whole change again.
 - For an opened change, check out its head first; read its state from
-  `fleet status changerequest <name> --json` in Fleet, else with the forge file's commands
+  `fleet status changerequest <name> --json` when Fleet follows it, else with the forge file's commands
   (the fleet-worker skill's `references/forge/<kind>.md`).
 - Read the repository's rules before the code: its agent guide, contributing guide and the
   documents they point to. Where nothing is written, the code next to the change is the
@@ -72,9 +72,9 @@ merge their findings.
    paths, internal hosts or secrets leaking into the change.
 
 On an opened change, the review engine (`review.engine`, one file per engine under
-[`references/engines/`](references/engines/), with its pinned version) carries these steps and
-posts them. When it cannot run, these steps are the whole review, posted with the forge file's
-commands, and the result says so.
+[`references/engines/`](references/engines/), with its pinned version) checks the findings and
+posts them when the mode posts; inline without `review.post`, it only checks them. When it cannot
+run, these steps are the whole review, and the result says so.
 
 ## 3. Findings
 
@@ -102,11 +102,13 @@ then a new fresh subagent reviews the new diff. Stop when a round finds nothing 
 after three rounds; findings still open then go in the description's `## Risk` and set the
 verdict.
 
-**Post** (`review.post: true`). One summary on the change and one thread per finding on its
-line, through the engine or the forge file's commands. The summary holds the verdict, the
+**Post** (`review.post: true`, the default under `task`). One summary on the change and one
+thread per finding on its line, through the engine or the forge file's commands; nothing else
+is ever posted. The summary holds the verdict, the
 confidence, one line on the architecture and the open findings. Run the unslop skill on every
 post; in Fleet each ends with the worker mark. A later pass edits the summary in place, replies
-`fixed` with the evidence on each thread a push resolved, and never posts a second summary.
+`fixed` with the evidence on each of its own threads a push fixed and resolves that thread,
+and never posts a second summary. The summary names the head it reviewed.
 Approve on the forge only when the Fleet resource or the brief sets `review.approveAt` and the
 confidence reaches it with nothing open. Never merge, close or push to a change under review.
 

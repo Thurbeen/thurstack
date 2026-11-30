@@ -66,8 +66,9 @@ names another way to publish, run that and stop here.
      history; it becomes the squash commit.
    - The description follows the `show-the-change` principle: the before and after artefact
      first, then its sections in order. Take the artefact from the project's `verify-*` skill
-     when its Evidence has an Artefact recipe; otherwise build's artefact. Attach an image with
-     the forge file's attach command; never commit a file only to show it.
+     when its Evidence has an Artefact recipe, else build's artefact; with neither, make it now
+     as that principle's table says. Attach an image with the forge file's attach steps; never
+     commit a file only to show it.
    - Keep what an earlier step put there: figure-it-out's Decisions and verdict, the learn
      step's `Solution:`. Say plainly what was not verified.
    - Run the unslop skill on the description and on every commit message this skill writes or
@@ -84,13 +85,18 @@ names another way to publish, run that and stop here.
    context reviews the local branch against the repository's own rules, and its findings are
    fixed, gated and pushed before the change leaves draft. Nothing is posted unless
    `review.post` is true. When the playbook runs review as its own stage right after this one
-   (feature, bugfix), that stage is this step: do not run it twice. Under `review.mode: task` a
-   review Task posts on the change instead, and its threads arrive as feedback; `off` leaves
-   review to the forge's people.
+   (feature, bugfix), that stage is this step: do not run it twice. Its verdict counts at Land:
+   `request-changes` (a blocking finding still open after its rounds) blocks the merge.
+
+   Under `review.mode: task`, a review Task reviews the open change instead and posts on it:
+   its threads arrive as feedback, and Land waits for its summary to name the checked head with
+   `approve` or `comment`. `off` leaves review to the forge's people.
 
 ## Land
 
 In a playbook with a learn stage, Land is the `merge` gate: it runs after review and learn.
+Under `review.mode: task` the build Task runs Land itself once the review Task has posted, so
+its result still comes after the merge.
 
 8. **Feedback.** In Fleet, notes and checks arrive relayed in the inbox; read
    `fleet status changerequest <name> --json` before acting on one. Outside Fleet, read them
@@ -102,15 +108,19 @@ In a playbook with a learn stage, Land is the `merge` gate: it runs after review
      person's behalf.
 
    The same point raised again after two answers is a stop: report it with both answers.
-9. **Ready and merge**, as the fleet-worker skill's "The change on the forge" says: mark it
-   ready; under `merge: auto` squash-merge once checks pass, no review asks for changes, no
-   thread is open and the forge says it can merge, pinned to the head that was checked; under
-   `merge: ask` ask first. Never bypass a check, a required review or a branch rule. Outside
-   Fleet, read the same conditions with the forge file's commands and wait with its watch
-   command, one blocking call, never a loop of your own. In Fleet, end the turn and let the
-   relay wake you (`wait-in-the-inbox`).
-10. **Report.** Read the change's head once more: it must be the head the gate and the checks
-    ran on, or steps 3 to 9 run again for it.
+9. **Refresh the description.** Fixes since step 5 can change what the artefact shows: rebuild
+   the artefact and `## Verification` from the current head, run unslop again, and update the
+   description with the forge file's edit command.
+10. **Ready and merge**, as the fleet-worker skill's "The change on the forge" says: mark it
+    ready; under `merge: auto` squash-merge once checks pass, no review asks for changes, no
+    thread is open, the review's verdict is not `request-changes` and the forge says it can
+    merge, pinned to the head that was checked; under `merge: ask` ask first. A blocking
+    finding left open makes the result `stuck`, naming it. Never bypass a check, a required
+    review or a branch rule. Outside Fleet, read the same conditions with the forge file's
+    commands and wait with its watch command, one blocking call, never a loop of your own. In
+    Fleet, end the turn and let the relay wake you (`wait-in-the-inbox`).
+11. **Report.** Read the change's head once more: it must be the head the gate and the checks
+    ran on, or steps 3 to 10 run again for it.
 
 ## Outputs
 
