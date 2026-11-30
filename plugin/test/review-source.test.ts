@@ -295,6 +295,80 @@ describe("ReviewSource carried over from fleet-reviewer", () => {
     ]);
   });
 
+  it("uses forge.login as the account without asking the forge", () => {
+    const named = source({
+      forge: { listing: "fake", host: "forge.test", tokenEnv: "T", login: "reviewer" },
+      filters: { ownChanges: false },
+    });
+    const plan = reconcile(
+      request(named, {
+        ...storeAnswers,
+        "list/acme/app": listed([change(1), change(2, { author: "reviewer" })]),
+      }),
+    );
+    expect(excluded(plan)).toEqual([
+      [1, null],
+      [2, "own"],
+    ]);
+  });
+
+  it("keeps the login it read between daily reads", () => {
+    const checked = { account: { login: "reviewer", checkedAt: NOW - 3_600_000 } };
+    const plan = reconcile(
+      request(withToken({ ownChanges: false }, checked), {
+        ...storeAnswers,
+        "list/acme/app": listed([change(1), change(2, { author: "reviewer" })]),
+      }),
+    );
+    expect(plan.status.account).toEqual(checked.account);
+    expect(excluded(plan)).toEqual([
+      [1, null],
+      [2, "own"],
+    ]);
+  });
+
+  it("says when the token's login cannot be read, and asks again only after pollMs", () => {
+    const plan = reconcile(
+      request(withToken({ ownChanges: false }), {
+        ...storeAnswers,
+        whoami: { unknown: { why: "Refused" } },
+        "list/acme/app": listed([change(1)]),
+      }),
+    );
+    const soon = request(withToken({ ownChanges: false }, plan.status), storeAnswers);
+    const later = request(withToken({ ownChanges: false }, plan.status), storeAnswers);
+    later.now = NOW + 300_000;
+
+    expect(plan.status.account).toEqual({ unknown: { why: "Refused", at: NOW } });
+    expect(plan.status.conditions).toContainEqual(
+      expect.objectContaining({
+        type: "NeedsAttention",
+        status: "True",
+        reason: "AccountUnknown",
+        message: "the token's login could not be read: Refused",
+      }),
+    );
+    expect(probes(soon).map((probe) => probe.id)).not.toContain("whoami");
+    expect(probes(later)[0].id).toBe("whoami");
+  });
+
+  it("keeps the changes still waiting for a review when it cuts status to 200", () => {
+    const stale = source({ filters: { staleAfterDays: 14 } });
+    const drafts = Array.from({ length: 150 }, (_, at) => change(100 + at, { draft: true }));
+    const eligible = Array.from({ length: 100 }, (_, at) => change(300 + at));
+    const listing = listed([...drafts, ...eligible]);
+    const dates = Object.fromEntries(
+      eligible.map((c) => [`headAt/acme/app#${c.number}`, { known: { headAt: NOW } }]),
+    );
+    const plan = reconcile(request(stale, { ...storeAnswers, "list/acme/app": listing, ...dates }));
+    const again = source({ filters: { staleAfterDays: 14 } }, plan.status);
+
+    expect(Object.keys(plan.status.changes)).toHaveLength(200);
+    for (const c of eligible) expect(plan.status.changes[`acme/app#${c.number}`]).toBeDefined();
+    const reads = probes(request(again, { ...storeAnswers, "list/acme/app": listing }));
+    expect(reads.filter((probe: J) => probe.request?.op === "readHeadDate")).toEqual([]);
+  });
+
   it("skips a change whose author was deleted when deletedAuthors is off", () => {
     const plan = reconcile(
       request(source({ filters: { deletedAuthors: false } }), {
@@ -313,17 +387,9 @@ describe("ReviewSource carried over from fleet-reviewer", () => {
       type: "plugin",
       request: { op: "readHeadDate", forge: stale.spec.forge, project: "acme/app", head },
     });
-    const reviewRead = (number: number) => ({
-      id: `review/acme/app#${number}`,
-      type: "object",
-      kind: "Review",
-      name: reviewName("forge.test", "acme/app", number),
-    });
     expect(probes(request(stale, { ...storeAnswers, "list/acme/app": listing }))).toEqual([
       readHeadDate(1, HEAD1),
       readHeadDate(2, HEAD2),
-      reviewRead(1),
-      reviewRead(2),
     ]);
     expect(
       probes(
@@ -352,20 +418,35 @@ describe("ReviewSource carried over from fleet-reviewer", () => {
     const again = source({ filters: { staleAfterDays: 14 } }, plan.status);
     expect(probes(request(again, { ...storeAnswers, "list/acme/app": listing }))).toEqual([
       readHeadDate(2, HEAD2),
-      reviewRead(1),
-      reviewRead(2),
+    ]);
+
+    const pushed = listed([change(1, { head: HEAD2 }), change(2, { head: HEAD2 })]);
+    expect(probes(request(again, { ...storeAnswers, "list/acme/app": pushed }))).toEqual([
+      readHeadDate(1, HEAD2),
+      readHeadDate(2, HEAD2),
     ]);
   });
 
-  it("reads at most 200 things about a long listing, all in the third probe round", () => {
-    const stale = source({ filters: { staleAfterDays: 14 } });
-    const many = listed(Array.from({ length: 250 }, (_, at) => change(at + 1)));
-    const third = probes(request(stale, { ...storeAnswers, "list/acme/app": many }));
-    const answered = Object.fromEntries(third.map((probe: J) => [probe.id, { known: null }]));
-    expect(third).toHaveLength(200);
-    expect(probes(request(stale, { ...storeAnswers, "list/acme/app": many, ...answered }))).toEqual(
-      [],
+  it("reads at most 100 Reviews and 100 head dates a pass, within three probe rounds", () => {
+    const numbers = Array.from({ length: 250 }, (_, at) => at + 1);
+    const waiting = Object.fromEntries(
+      numbers.map((number) => [`acme/app#${number}`, { project: "acme/app", number }]),
     );
+    const stale = source({ filters: { staleAfterDays: 14 } }, { changes: waiting });
+    const many = listed(numbers.map((number) => change(number, { head: HEAD2 })));
+    const second = probes(request(stale, storeAnswers));
+    const reads = Object.fromEntries(second.map((probe: J) => [probe.id, { known: null }]));
+    const third = probes(request(stale, { ...storeAnswers, ...reads, "list/acme/app": many }));
+    const dates = Object.fromEntries(third.map((probe: J) => [probe.id, { known: null }]));
+
+    expect(second.map((probe: J) => probe.kind ?? probe.request.op)).toEqual([
+      "listOpenChanges",
+      ...Array(100).fill("Review"),
+    ]);
+    expect(third.map((probe: J) => probe.request.op)).toEqual(Array(100).fill("readHeadDate"));
+    expect(
+      probes(request(stale, { ...storeAnswers, ...reads, ...dates, "list/acme/app": many })),
+    ).toEqual([]);
   });
 
   it("lists, reads and creates nothing while suspended", () => {
@@ -398,6 +479,38 @@ describe("ReviewSource carried over from fleet-reviewer", () => {
       reason: "OtherSource",
       message: "acme/app#1",
     });
+  });
+  it("keeps the Overlap answer between listings and does not look again soon for it", () => {
+    const theirs = review({ source: "other" }, {}, { name: NAME_1 });
+    const first = reconcile(
+      request(source(), {
+        ...storeAnswers,
+        "list/acme/app": listed([change(1)]),
+        "review/acme/app#1": { known: theirs },
+      }),
+    );
+    const between = reconcileWithReads(request(source({}, first.status), storeAnswers));
+
+    expect(between.status.conditions.find((c: J) => c.type === "Overlap")).toMatchObject({
+      status: "True",
+      message: "acme/app#1",
+    });
+    expect(between.notBefore).toBe(NOW + 300_000);
+  });
+
+  it("reads the Reviews of waiting changes from status, never of drafts or excluded ones", () => {
+    const status = {
+      changes: {
+        "acme/app#1": { project: "acme/app", number: 1, excluded: "draft" },
+        "acme/app#2": { project: "acme/app", number: 2, elsewhere: true },
+        "acme/app#3": { project: "acme/app", number: 3 },
+      },
+      repositories: { "acme/app": { listedAt: NOW } },
+    };
+    expect(probes(request(source({}, status), storeAnswers)).map((probe) => probe.id)).toEqual([
+      "review/acme/app#3",
+      "review/acme/app#2",
+    ]);
   });
 });
 

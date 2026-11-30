@@ -7,6 +7,7 @@ export function reviewBrief(url: string, head: string, review: ReviewSettings): 
   const settings = [
     "review.mode: task",
     `review.post: ${review.post}`,
+    ...(review.engine ? [`review.engine: ${review.engine}`] : []),
     ...(review.approveAt ? [`review.approveAt: ${review.approveAt}`] : []),
   ];
   return [

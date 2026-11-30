@@ -51,7 +51,7 @@ source skips it; `filters.workerChanges: true` reviews it anyway.
 | `filters.authors` | none | `exclude` these authors, or review `only` these. |
 | `filters.labels` | none | `require` every label listed, `exclude` any label listed. |
 | `review.post` | `true` | The `review.post` setting the review Task gets. `false` makes a report-only source. |
-| `review.engine` | none | Ignored. Review Tasks run the thurstack review skill and name no engine. The field stays in the schema so that sources applied earlier still read. |
+| `review.engine` | none | `generic` puts `review.engine: generic` in the brief, so the review runs the review skill's own steps and no other review tool. Any other value is ignored, and the review skill picks its engine. |
 | `review.approveAt` | none | The `review.approveAt` setting, 1 to 5. Without it nothing is approved. |
 | `review.guidance` | none | Text the brief ends with, under "Repository guidance from the operator", at most 4000 characters. |
 | `taskConfig` | Fleet's default | The TaskConfig the review Tasks run with: harness, place, credentials. |
@@ -67,10 +67,10 @@ source skips it; `filters.workerChanges: true` reviews it anyway.
 | --- | --- |
 | `phase` | `Listing`, or `Suspended`. |
 | `observedGeneration` | The spec generation the last pass read. |
-| `account` | The login `filters.ownChanges` compares with: `forge.login`, or the one read, with `checkedAt`. |
+| `account` | The login `filters.ownChanges` compares with: `forge.login`, or the one read, with `checkedAt`. When the read fails, `unknown` holds why and when, and the plugin asks again after `pollMs`. |
 | `repositories.<project>` | `listedAt`, the last complete listing; `unknown` (`why`, `at`) when the last try failed. |
-| `changes.<project>#<number>` | An open change: `project`, `number`, `url`, `head`, `base`, `headAt` once known, the filter that `excluded` it, and its `review`. The first 200. |
-| `conditions` | `Listed` (every repository has a complete listing), `Overlap` (a change already has a Review another source created; it is reviewed once, under that source's settings. Before it creates a Review, the source reads that name, up to 100 a pass; the rest wait for the next pass, 5 seconds later) and `NeedsAttention` (`TooMany` past 200 open changes, `InvalidSpec`, `VerbRefused`, `StoreUnknown`). |
+| `changes.<project>#<number>` | An open change: `project`, `number`, `url`, `head`, `base`, `headAt` once known, the filter that `excluded` it, its `review`, and `elsewhere` when another source's Review has it. Past 200, the changes still waiting for a Review are kept first. |
+| `conditions` | `Listed` (every repository has a complete listing), `Overlap` (a change already has a Review another source created; it is reviewed once, under that source's settings. Before it creates a Review, the source reads that name on the next pass, 5 seconds later, for up to 100 changes the filters admit, never a draft or an excluded change, and creates up to 20 a pass) and `NeedsAttention` (`TooMany` past 200 open changes, `AccountUnknown` when the token's login cannot be read, `InvalidSpec`, `VerbRefused`, `StoreUnknown`). |
 
 The filter that excluded a change is one of `draft`, `bot`, `deleted`, `worker`, `account` (the
 login is Unknown), `own`, `head-date` (the head's date is Unknown), `stale`, `author`, `label`,
@@ -134,7 +134,7 @@ serve kinds of the same names, so they cannot be registered together: delete eve
 
 These behave differently, by thurstack's own design:
 
-- The review Task runs the thurstack review skill, with no other review tool, and records
+- The review Task runs the thurstack review skill and records
   `verdict`, `confidence` and `findings`. Its brief does not quote the change's title or author.
 - A filter decides only whether a change gets a Review. A Review that exists runs until its change
   merges or closes; a label added later does not stop it. A person stops one by deleting its Task.

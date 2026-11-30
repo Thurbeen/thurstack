@@ -102,6 +102,19 @@ class Fleet {
     this.run("reconcile");
   }
 
+  passBeforeNextListing(kind: string) {
+    const dir = join(this.root, "data/objects", kind);
+    for (const file of readdirSync(dir)) {
+      const object = JSON.parse(readFileSync(join(dir, file), "utf8"));
+      if (object.status?.notBefore == null || object.status.notBefore > Date.now() + 60_000) {
+        continue;
+      }
+      object.status.notBefore = 0;
+      writeFileSync(join(dir, file), JSON.stringify(object));
+    }
+    this.run("reconcile");
+  }
+
   letSessionsRest() {
     const path = join(this.root, "fake/state.json");
     if (!existsSync(path)) return;
@@ -203,6 +216,7 @@ describe.skipIf(!FLEET)("the plugin under a real fleet", { timeout: 120_000 }, (
     applySource(fleet, { repositories: [repository, { ...repository, targetBranches: ["main"] }] });
     fleet.listChanges([change(1)]);
     fleet.run("reconcile");
+    fleet.passBeforeNextListing("ReviewSource");
     expect(fleet.list("Review")).toHaveLength(1);
     expect(attention(fleet.get("reviewsource", "app"))).toMatchObject({
       status: "True",
@@ -325,6 +339,7 @@ describe.skipIf(!FLEET)("the plugin under a real fleet", { timeout: 120_000 }, (
     expect(fleet.reviewTasks()).toHaveLength(1);
     expect(reviewTask.spec.dispatch).toBe(false);
     expect(reviewTask.spec.brief).toContain("Check every migration twice.");
+    expect(reviewTask.spec.brief).toContain("- review.engine: generic");
     expect(fleet.list("Review")[0].status.phase).toBe("Queued");
   });
 
@@ -339,6 +354,7 @@ describe.skipIf(!FLEET)("the plugin under a real fleet", { timeout: 120_000 }, (
 
     applySource(fleet, { suspend: false });
     fleet.sweep();
+    fleet.passBeforeNextListing("ReviewSource");
     expect(fleet.list("Review")).toHaveLength(1);
   });
 
@@ -358,6 +374,20 @@ describe.skipIf(!FLEET)("the plugin under a real fleet", { timeout: 120_000 }, (
       .status.conditions.find((c: J) => c.type === "Overlap");
     expect(overlap).toMatchObject({ status: "True", reason: "OtherSource", message: "acme/app#1" });
     expect(attention(fleet.get("reviewsource", "other")).status).toBe("False");
+  });
+
+  it("reviews every eligible change behind 120 drafts without waiting for the next listing", () => {
+    const fleet = new Fleet();
+    const drafts = Array.from({ length: 120 }, (_, at) => change(100 + at, { draft: true }));
+    const eligible = Array.from({ length: 25 }, (_, at) => change(300 + at));
+    fleet.listChanges([...drafts, ...eligible]);
+    applySource(fleet, { capacity: { maxActive: 1 } });
+    fleet.run("reconcile");
+    for (let pass = 0; pass < 6; pass++) fleet.passBeforeNextListing("ReviewSource");
+
+    expect(fleet.list("Review")).toHaveLength(25);
+    const source = fleet.get("reviewsource", "app");
+    expect(source.status.notBefore - Date.now()).toBeGreaterThan(60_000);
   });
 });
 

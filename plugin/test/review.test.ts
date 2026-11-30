@@ -120,6 +120,12 @@ describe("Review reconcile", () => {
     expect(plan.creates[0].spec.brief).not.toContain("guidance");
   });
 
+  it("keeps a source that asks for the generic engine off any other review tool", () => {
+    const src = source({ review: { engine: "generic" } }, listing());
+    const brief = reconcile(request(review(), observed(src, null))).creates[0].spec.brief;
+    expect(brief).toContain("- review.engine: generic");
+  });
+
   it("ends the brief with the operator's repository guidance", () => {
     const src = source({ review: { guidance: "Check every migration twice." } }, listing());
     const brief = reconcile(request(review(), observed(src, null))).creates[0].spec.brief;

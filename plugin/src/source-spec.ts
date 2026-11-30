@@ -20,6 +20,7 @@ export type Filters = {
 
 export type ReviewSettings = {
   post: boolean;
+  engine?: "generic";
   approveAt?: number;
   guidance?: string;
 };
@@ -68,6 +69,7 @@ export function sourceSpec(raw: J): SourceSpec {
     },
     review: {
       post: raw?.review?.post ?? true,
+      ...(raw?.review?.engine === "generic" ? { engine: "generic" as const } : {}),
       approveAt: raw?.review?.approveAt,
       guidance: raw?.review?.guidance,
     },
