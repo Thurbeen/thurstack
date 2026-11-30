@@ -1,0 +1,113 @@
+[
+  {
+    "apiVersion": "fleet/v1alpha1",
+    "kind": "ReviewSource",
+    "metadata": {
+      "name": "app",
+      "uid": "u2-fde0e869630d01d9",
+      "generation": 1,
+      "resourceVersion": 87,
+      "creationTimestamp": 1796038674369
+    },
+    "spec": {
+      "forge": {
+        "host": "forge.test",
+        "listing": "fake"
+      },
+      "repositories": [
+        {
+          "project": "acme/app",
+          "url": "https://forge.test/acme/app.git"
+        }
+      ],
+      "review": {
+        "approveAt": 5,
+        "engine": "thurview"
+      },
+      "taskConfig": "review"
+    },
+    "status": {
+      "changes": {},
+      "conditions": [
+        {
+          "lastTransitionTime": 1796038674725,
+          "message": "0 open changes",
+          "reason": "Complete",
+          "status": "True",
+          "type": "Listed"
+        },
+        {
+          "lastTransitionTime": 1796038674725,
+          "message": "",
+          "reason": "None",
+          "status": "False",
+          "type": "NeedsAttention"
+        }
+      ],
+      "host": {
+        "generation": 1,
+        "observedAt": 1796038697725,
+        "verbs": []
+      },
+      "notBefore": 1796038997725,
+      "observedGeneration": 1,
+      "phase": "Listing",
+      "repositories": {
+        "acme/app": {
+          "listedAt": 1796038697725
+        }
+      }
+    }
+  },
+  {
+    "apiVersion": "fleet/v1alpha1",
+    "kind": "ReviewSource",
+    "metadata": {
+      "name": "app",
+      "uid": "u2-1d5446f30dd91d69",
+      "generation": 1,
+      "resourceVersion": 40,
+      "creationTimestamp": 1796038699954
+    },
+    "spec": {
+      "forge": {
+        "host": "forge.test",
+        "listing": "fake"
+      },
+      "repositories": [],
+      "review": {
+        "approveAt": 5,
+        "engine": "thurview"
+      },
+      "taskConfig": "review"
+    },
+    "status": {
+      "changes": {},
+      "conditions": [
+        {
+          "lastTransitionTime": 1796038700666,
+          "message": "0 open changes",
+          "reason": "Complete",
+          "status": "True",
+          "type": "Listed"
+        },
+        {
+          "lastTransitionTime": 1796038700666,
+          "message": "",
+          "reason": "None",
+          "status": "False",
+          "type": "NeedsAttention"
+        }
+      ],
+      "host": {
+        "generation": 1,
+        "observedAt": 1796038705567,
+        "verbs": []
+      },
+      "notBefore": 1796039005567,
+      "observedGeneration": 1,
+      "phase": "Listing",
+      "repositories": {}
+    }
+  }
+]

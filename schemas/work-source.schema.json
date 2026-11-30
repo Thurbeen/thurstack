@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WorkSource",
+  "description": "A WorkSource of the thurstack Fleet plugin, as fleet apply takes it.",
+  "type": "object",
+  "required": ["apiVersion", "kind", "metadata", "spec"],
+  "properties": {
+    "apiVersion": { "const": "fleet/v1alpha1" },
+    "kind": { "const": "WorkSource" },
+    "metadata": { "type": "object", "required": ["name"] },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tracker", "workspace", "playbooks"],
+      "properties": {
+        "tracker": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["adapter", "project"],
+          "properties": {
+            "adapter": { "enum": ["fake"] },
+            "apiUrl": { "type": "string", "pattern": "^https?://\\S+$" },
+            "tokenEnv": { "type": "string", "pattern": "^[A-Z_][A-Z0-9_]{0,127}$" },
+            "project": { "type": "string", "minLength": 1 }
+          }
+        },
+        "intake": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "labels": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "types": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1 },
+              "minItems": 1
+            }
+          }
+        },
+        "workspace": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "playbooks": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^(skill:)?[a-z0-9]+(-[a-z0-9]+)*$"
+          }
+        },
+        "tasks": {
+          "type": "object",
+          "propertyNames": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [],
+            "properties": {
+              "taskConfig": {
+                "type": "string",
+                "pattern": "^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$"
+              },
+              "host": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "settings": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "approval": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "release",
+                  "deploy",
+                  "delete",
+                  "archive",
+                  "spend",
+                  "permissions",
+                  "irreversible-user-visible",
+                  "contradicts-instruction"
+                ]
+              }
+            },
+            "merge": { "enum": ["auto", "ask"] },
+            "gates": {
+              "type": "object",
+              "propertyNames": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+              "additionalProperties": { "enum": ["auto", "person", "off"] }
+            },
+            "stages": {
+              "type": "object",
+              "propertyNames": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+              "additionalProperties": { "enum": ["inline", "task", "off"] }
+            },
+            "review": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [],
+              "properties": {
+                "mode": { "enum": ["inline", "task", "off"] },
+                "post": { "type": "boolean" },
+                "engine": { "enum": ["generic", "thurview"] },
+                "approveAt": { "type": "integer", "minimum": 1, "maximum": 5 },
+                "source": { "type": "string", "pattern": "^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$" }
+              }
+            },
+            "learn": { "type": "boolean" },
+            "facts": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "gate": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["name", "run"],
+                "properties": {
+                  "name": { "type": "string", "minLength": 1 },
+                  "run": { "type": "string", "minLength": 1 }
+                }
+              }
+            }
+          },
+          "if": {
+            "required": ["review"],
+            "properties": {
+              "review": { "required": ["mode"], "properties": { "mode": { "const": "task" } } }
+            }
+          },
+          "then": { "properties": { "review": { "required": ["source"] } } }
+        },
+        "capacity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": { "maxActive": { "type": "integer", "minimum": 1, "maximum": 50 } }
+        },
+        "route": { "type": "string", "minLength": 1 },
+        "paging": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["adapter", "target"],
+          "properties": {
+            "adapter": { "enum": ["fake"] },
+            "apiUrl": { "type": "string", "pattern": "^https?://\\S+$" },
+            "tokenEnv": { "type": "string", "pattern": "^[A-Z_][A-Z0-9_]{0,127}$" },
+            "target": { "type": "string", "minLength": 1 },
+            "severities": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1 },
+              "minItems": 1
+            }
+          }
+        },
+        "ready": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["policy"],
+          "properties": { "policy": { "type": ["string", "null"] } }
+        },
+        "release": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "platform": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["adapter"],
+              "properties": {
+                "adapter": { "enum": ["fake"] },
+                "apiUrl": { "type": "string", "pattern": "^https?://\\S+$" },
+                "tokenEnv": { "type": "string", "pattern": "^[A-Z_][A-Z0-9_]{0,127}$" }
+              }
+            },
+            "environments": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "soakMs": { "type": "integer", "minimum": 60000 },
+            "rounds": { "type": "integer", "minimum": 1, "maximum": 24 },
+            "pollMs": { "type": "integer", "minimum": 60000 }
+          }
+        },
+        "pollMs": { "type": "integer", "minimum": 60000 }
+      }
+    },
+    "status": {
+      "type": "object",
+      "required": ["phase"],
+      "properties": { "phase": { "enum": ["Listing"] } }
+    }
+  }
+}

@@ -1,0 +1,80 @@
+[
+  {
+    "apiVersion": "fleet/v1alpha1",
+    "kind": "WorkSource",
+    "metadata": {
+      "name": "app",
+      "uid": "u2-4f91831af920eac7",
+      "generation": 1,
+      "resourceVersion": 209,
+      "creationTimestamp": 1796038708869
+    },
+    "spec": {
+      "intake": {
+        "labels": ["thurstack"]
+      },
+      "playbooks": {
+        "bug": "bugfix",
+        "default": "feature"
+      },
+      "release": {
+        "environments": ["prod"],
+        "platform": {
+          "adapter": "fake"
+        },
+        "rounds": 2,
+        "soakMs": 60000
+      },
+      "settings": {
+        "merge": "auto",
+        "review": {
+          "mode": "inline"
+        }
+      },
+      "tasks": {
+        "default": {
+          "taskConfig": "work"
+        }
+      },
+      "tracker": {
+        "adapter": "fake",
+        "project": "acme/app"
+      },
+      "workspace": ["git+https://forge.test/acme/app.git#main"]
+    },
+    "status": {
+      "conditions": [
+        {
+          "lastTransitionTime": 1796038709152,
+          "message": "",
+          "reason": "None",
+          "status": "False",
+          "type": "NeedsAttention"
+        },
+        {
+          "lastTransitionTime": 1796038709152,
+          "message": "1 tickets",
+          "reason": "Complete",
+          "status": "True",
+          "type": "Listed"
+        }
+      ],
+      "host": {
+        "generation": 1,
+        "observedAt": 1796038755649,
+        "verbs": []
+      },
+      "listedAt": 1796038755649,
+      "notBefore": 1796039055649,
+      "observedGeneration": 1,
+      "phase": "Listing",
+      "tickets": {
+        "acme/app#1": {
+          "item": "wi-acme-app-1-1d0acab0",
+          "type": "feature",
+          "url": "https://tracker.test/acme/app/1"
+        }
+      }
+    }
+  }
+]

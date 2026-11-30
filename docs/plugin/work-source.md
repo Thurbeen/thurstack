@@ -48,11 +48,17 @@ when the last ticket closes.
 | `route` | none | The Gateway route for the stage Tasks' Questions (label `gateway.fleet.dev/route`). |
 | `pollMs` | `300000` | How often the tracker is listed; at least 60000. |
 
-Status: `tickets` (each with its type, its `WorkItem` or the filter that excluded it),
-`listedAt`, `unknown` (why the last listing failed), `morePending` (tickets wait for the next
-pass's creates), `emptyBefore` (the last listing was empty while WorkItems exist), and the
-conditions `Listed` and `NeedsAttention` (`EmptyListing`, `InvalidSpec` when `playbooks` is
-empty, `VerbRefused`), both on every pass.
+## Status
+
+| Field | Meaning |
+| --- | --- |
+| `phase` | Always `Listing`. |
+| `observedGeneration` | The spec generation the last pass read. |
+| `tickets.<key>` | A listed ticket: `url`, `type`, its `item` or the filter that `excluded` it. |
+| `listedAt`, `unknown` | The last complete listing; why and when the last try failed. |
+| `morePending` | Tickets wait for the next pass's 20 creates. |
+| `emptyBefore` | The last listing was empty while WorkItems exist. |
+| `conditions` | `Listed` and `NeedsAttention` (`StoreUnknown`, `EmptyListing`, `InvalidSpec` when `playbooks` is empty, `VerbRefused`), both on every pass. |
 
 Code: `plugin/src/work-source.ts`. Tests: `plugin/test/work-source.test.ts`.
 

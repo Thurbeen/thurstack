@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WorkItem",
+  "description": "A WorkItem of the thurstack Fleet plugin, as fleet apply takes it.",
+  "type": "object",
+  "required": ["apiVersion", "kind", "metadata", "spec"],
+  "properties": {
+    "apiVersion": { "const": "fleet/v1alpha1" },
+    "kind": { "const": "WorkItem" },
+    "metadata": { "type": "object", "required": ["name"] },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "input", "workspace"],
+      "properties": {
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "name"],
+          "properties": {
+            "kind": { "enum": ["WorkSource", "MonitorSource"] },
+            "name": { "type": "string", "pattern": "^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$" }
+          }
+        },
+        "playbook": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "skill": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["title", "text"],
+          "properties": {
+            "title": { "type": "string" },
+            "text": { "type": "string" },
+            "url": { "type": "string", "minLength": 1 }
+          }
+        },
+        "ticket": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["key", "url"],
+          "properties": {
+            "key": { "type": "string", "minLength": 1 },
+            "url": { "type": "string", "minLength": 1 }
+          }
+        },
+        "workspace": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "parent": { "type": "string", "pattern": "^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$" },
+        "depth": { "type": "integer", "minimum": 0, "maximum": 4 },
+        "change": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url"],
+          "properties": {
+            "url": { "type": "string", "minLength": 1 },
+            "changeRequest": { "type": "string", "minLength": 1 }
+          }
+        },
+        "handoff": { "type": "object" }
+      },
+      "oneOf": [{ "required": ["playbook"] }, { "required": ["skill"] }]
+    },
+    "status": {
+      "type": "object",
+      "required": ["phase"],
+      "properties": {
+        "phase": {
+          "enum": [
+            "Reading",
+            "Queued",
+            "Running",
+            "Asking",
+            "Blocked",
+            "Waiting",
+            "Merging",
+            "Rollout",
+            "Soaking",
+            "Done",
+            "Ended"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,67 @@
+[
+  {
+    "apiVersion": "fleet/v1alpha1",
+    "kind": "Review",
+    "metadata": {
+      "name": "review-acme-app-7-4a2eded7",
+      "uid": "u25-61ff30fc6bf6533c",
+      "generation": 1,
+      "resourceVersion": 43,
+      "labels": {
+        "fleet.dev/plugin": "thurstack",
+        "thurstack.dev/source": "app"
+      },
+      "finalizers": ["fleet.dev/plugin/thurstack"],
+      "creationTimestamp": 1796038704260
+    },
+    "spec": {
+      "build": "build-7",
+      "change": {
+        "host": "forge.test",
+        "number": 7,
+        "project": "acme/app",
+        "url": "https://forge.test/acme/app/pull/7"
+      },
+      "changeRequest": "cr-fe0fd6b2bd6c",
+      "source": "app",
+      "workspace": []
+    },
+    "status": {
+      "conditions": [
+        {
+          "lastTransitionTime": 1796038704262,
+          "message": "",
+          "reason": "NotYet",
+          "status": "False",
+          "type": "Reviewed"
+        },
+        {
+          "lastTransitionTime": 1796038704262,
+          "message": "",
+          "reason": "None",
+          "status": "False",
+          "type": "NeedsAttention"
+        }
+      ],
+      "head": "1111111111111111111111111111111111111111",
+      "host": {
+        "generation": 1,
+        "observedAt": 1796038706948,
+        "verbs": [
+          {
+            "ok": "applied"
+          }
+        ]
+      },
+      "notBefore": 1796038766948,
+      "observedGeneration": 1,
+      "phase": "Reviewing",
+      "reviewed": null,
+      "task": {
+        "head": "1111111111111111111111111111111111111111",
+        "name": "review-acme-app-7-4a2eded7",
+        "uid": "u28-bf0c931a837a5e09"
+      }
+    }
+  }
+]

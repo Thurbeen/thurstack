@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Review",
+  "description": "A Review of the thurstack Fleet plugin, as fleet apply takes it.",
+  "type": "object",
+  "required": ["apiVersion", "kind", "metadata", "spec"],
+  "properties": {
+    "apiVersion": { "const": "fleet/v1alpha1" },
+    "kind": { "const": "Review" },
+    "metadata": { "type": "object", "required": ["name"] },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "change", "workspace"],
+      "properties": {
+        "source": { "type": "string", "minLength": 1 },
+        "change": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["host", "project", "number", "url"],
+          "properties": {
+            "host": { "type": "string", "minLength": 1 },
+            "project": { "type": "string", "minLength": 1 },
+            "number": { "type": "integer", "minimum": 1 },
+            "url": { "type": "string", "minLength": 1 }
+          }
+        },
+        "workspace": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "changeRequest": { "type": "string", "minLength": 1 },
+        "build": { "type": "string", "minLength": 1 }
+      }
+    },
+    "status": {
+      "type": "object",
+      "required": ["phase"],
+      "properties": {
+        "phase": { "enum": ["Queued", "Reviewing", "Reviewed", "Cancelled", "Retiring"] }
+      }
+    }
+  }
+}

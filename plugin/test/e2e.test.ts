@@ -12,6 +12,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { LABEL_REVIEW_SOURCE, LABEL_SOURCE } from "../src/names.ts";
 import type { J } from "../src/protocol.ts";
+import { documentedObjects } from "./documented.ts";
 import { HEAD1, HEAD2, change } from "./objects.ts";
 
 const FLEET = process.env.FLEET_BIN;
@@ -185,6 +186,15 @@ describe.skipIf(!FLEET)("the plugin under a real fleet", { timeout: 120_000 }, (
       },
     ]);
     expect(() => applySource(fleet, { review: { engine: "nope" } })).toThrow(/JSON Schema/);
+  });
+
+  it("stores every example of docs/plugin", () => {
+    const fleet = new Fleet();
+    const examples = documentedObjects(PLUGIN_KINDS);
+    for (const { object } of examples) fleet.apply(object);
+    expect(examples.map(({ object }) => fleet.get(object.kind, object.metadata.name).kind)).toEqual(
+      examples.map(({ object }) => object.kind),
+    );
   });
 
   it("lists a repository named twice once, and says so", () => {

@@ -1,0 +1,157 @@
+[
+  {
+    "apiVersion": "fleet/v1alpha1",
+    "kind": "ReviewSource",
+    "metadata": { "name": "every-field", "uid": "u1-every-field", "generation": 1 },
+    "spec": {
+      "forge": {
+        "listing": "gitlab",
+        "host": "forge.example:8443",
+        "apiUrl": "https://forge.example:8443/api/v4",
+        "tokenEnv": "FORGE_TOKEN"
+      },
+      "repositories": [
+        {
+          "project": "acme/group/app",
+          "url": "https://forge.example/acme/group/app.git",
+          "targetBranches": ["main"]
+        }
+      ],
+      "filters": {
+        "drafts": true,
+        "bots": true,
+        "workerChanges": true,
+        "requestedReviewer": "reviewer",
+        "authors": { "exclude": ["bot"], "only": ["alice"] },
+        "labels": { "require": ["ready"], "exclude": ["no-review"] }
+      },
+      "review": { "post": false, "engine": "generic", "approveAt": 1 },
+      "taskConfig": "review",
+      "capacity": { "maxActive": 50 },
+      "route": "eng",
+      "pollMs": 60000
+    },
+    "status": { "phase": "Listing" }
+  },
+  {
+    "apiVersion": "fleet/v1alpha1",
+    "kind": "WorkSource",
+    "metadata": { "name": "every-field", "uid": "u2-every-field", "generation": 1 },
+    "spec": {
+      "tracker": {
+        "adapter": "fake",
+        "project": "acme/app",
+        "apiUrl": "http://tracker.example",
+        "tokenEnv": "TRACKER_TOKEN"
+      },
+      "intake": { "labels": ["thurstack"], "types": ["bug"] },
+      "workspace": [
+        "git+https://forge.example/acme/app.git#main",
+        "git+https://forge.example/acme/lib.git"
+      ],
+      "playbooks": { "default": "feature", "bug": "bugfix", "spike": "skill:figure-it-out" },
+      "tasks": {
+        "default": { "taskConfig": "work", "host": "local/work" },
+        "release": { "taskConfig": "operate" }
+      },
+      "settings": {
+        "approval": [
+          "release",
+          "deploy",
+          "delete",
+          "archive",
+          "spend",
+          "permissions",
+          "irreversible-user-visible",
+          "contradicts-instruction"
+        ],
+        "merge": "ask",
+        "gates": { "scope": "person", "merge": "auto", "plan": "off" },
+        "stages": { "review": "task", "learn": "inline", "refine": "off" },
+        "review": {
+          "mode": "task",
+          "post": true,
+          "engine": "thurview",
+          "approveAt": 5,
+          "source": "app"
+        },
+        "learn": true,
+        "facts": ["The default branch is main."],
+        "gate": [{ "name": "lint", "run": "pnpm lint" }]
+      },
+      "capacity": { "maxActive": 1 },
+      "route": "eng",
+      "paging": { "adapter": "fake", "target": "oncall", "severities": ["critical"] },
+      "ready": { "policy": null },
+      "release": {
+        "platform": { "adapter": "fake" },
+        "environments": ["prod"],
+        "soakMs": 60000,
+        "rounds": 24,
+        "pollMs": 60000
+      },
+      "pollMs": 60000
+    },
+    "status": { "phase": "Listing" }
+  },
+  {
+    "apiVersion": "fleet/v1alpha1",
+    "kind": "MonitorSource",
+    "metadata": { "name": "every-field", "uid": "u3-every-field", "generation": 1 },
+    "spec": {
+      "scopes": [
+        { "name": "app", "objectives": ["99.9% of requests succeed"] },
+        { "name": "worker" }
+      ],
+      "sweep": { "everyMs": 60000 },
+      "alerts": {
+        "adapter": "fake",
+        "apiUrl": "https://alerts.example",
+        "tokenEnv": "ALERTS_TOKEN",
+        "pollMs": 10000
+      },
+      "platform": { "adapter": "fake", "pollMs": 60000 },
+      "tracker": { "adapter": "fake", "project": "acme/ops" },
+      "tasks": { "default": { "taskConfig": "operate", "host": "local/read-only" } },
+      "settings": { "merge": "auto" },
+      "capacity": { "maxActive": 2 },
+      "route": "ops",
+      "paging": { "adapter": "fake", "target": "oncall" },
+      "release": { "soakMs": 60000, "rounds": 1 },
+      "workspace": []
+    },
+    "status": { "phase": "Watching" }
+  },
+  {
+    "apiVersion": "fleet/v1alpha1",
+    "kind": "ReviewSource",
+    "metadata": { "name": "smallest", "uid": "u4-smallest", "generation": 1 },
+    "spec": { "forge": { "listing": "github", "host": "github.com" }, "repositories": [] }
+  },
+  {
+    "apiVersion": "fleet/v1alpha1",
+    "kind": "MonitorSource",
+    "metadata": { "name": "smallest", "uid": "u5-smallest", "generation": 1 },
+    "spec": { "scopes": [{ "name": "app" }] }
+  },
+  {
+    "apiVersion": "fleet/v1alpha1",
+    "kind": "WorkItem",
+    "metadata": {
+      "name": "one-skill",
+      "uid": "u6-one-skill",
+      "generation": 1,
+      "finalizers": ["fleet.dev/plugin/thurstack"]
+    },
+    "spec": {
+      "source": { "kind": "MonitorSource", "name": "every-field" },
+      "skill": "figure-it-out",
+      "input": { "title": "", "text": "" },
+      "workspace": [],
+      "parent": "sweep-prod-1",
+      "depth": 4,
+      "change": { "url": "https://forge.example/acme/app/pull/1", "changeRequest": "cr-1" },
+      "handoff": { "verdict": "degraded" }
+    }
+  }
+]

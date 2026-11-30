@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ReviewSource",
+  "description": "A ReviewSource of the thurstack Fleet plugin, as fleet apply takes it.",
+  "type": "object",
+  "required": ["apiVersion", "kind", "metadata", "spec"],
+  "properties": {
+    "apiVersion": { "const": "fleet/v1alpha1" },
+    "kind": { "const": "ReviewSource" },
+    "metadata": { "type": "object", "required": ["name"] },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["forge", "repositories"],
+      "properties": {
+        "forge": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["listing", "host"],
+          "properties": {
+            "listing": { "enum": ["fake", "github", "gitlab"] },
+            "host": {
+              "type": "string",
+              "pattern": "^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?$"
+            },
+            "apiUrl": { "type": "string", "pattern": "^https?://\\S+$" },
+            "tokenEnv": { "type": "string", "pattern": "^[A-Z_][A-Z0-9_]{0,127}$" }
+          }
+        },
+        "repositories": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["project", "url"],
+            "properties": {
+              "project": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+$" },
+              "url": { "type": "string", "minLength": 1 },
+              "targetBranches": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        },
+        "filters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "drafts": { "type": "boolean" },
+            "bots": { "type": "boolean" },
+            "workerChanges": { "type": "boolean" },
+            "requestedReviewer": { "type": "string", "minLength": 1 },
+            "authors": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [],
+              "properties": {
+                "exclude": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": { "type": "string", "minLength": 1 }
+                },
+                "only": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": { "type": "string", "minLength": 1 },
+                  "minItems": 1
+                }
+              }
+            },
+            "labels": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [],
+              "properties": {
+                "require": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": { "type": "string", "minLength": 1 }
+                },
+                "exclude": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": { "type": "string", "minLength": 1 }
+                }
+              }
+            }
+          }
+        },
+        "review": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "post": { "type": "boolean" },
+            "engine": { "enum": ["generic", "thurview"] },
+            "approveAt": { "type": "integer", "minimum": 1, "maximum": 5 }
+          }
+        },
+        "taskConfig": { "type": "string", "pattern": "^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$" },
+        "capacity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": { "maxActive": { "type": "integer", "minimum": 1, "maximum": 50 } }
+        },
+        "route": { "type": "string", "minLength": 1 },
+        "pollMs": { "type": "integer", "minimum": 60000 }
+      }
+    },
+    "status": {
+      "type": "object",
+      "required": ["phase"],
+      "properties": { "phase": { "enum": ["Listing"] } }
+    }
+  }
+}

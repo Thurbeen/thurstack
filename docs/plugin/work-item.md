@@ -4,6 +4,39 @@ One piece of work run through one playbook, a Task per stage. Created by a
 [WorkSource](work-source.md) or [MonitorSource](monitor-source.md), or by another `WorkItem` for a chained playbook. Its spec is fixed
 (`immutableSpec`) and it holds a finalizer.
 
+## Spec
+
+Written by the source or the parent item, never changed.
+
+| Field | Meaning |
+| --- | --- |
+| `source` | `kind` (`WorkSource` or `MonitorSource`) and `name` of the source whose settings it runs under. |
+| `playbook` or `skill` | The playbook to run, or one skill to run in one Task. Exactly one. |
+| `input` | `title`, `text` and optional `url` of the request, quoted as data in every brief. |
+| `ticket` | `key` and `url` of the tracker ticket, when there is one. |
+| `workspace` | The workspace URLs of every stage Task. |
+| `parent`, `depth` | For a chained item: the item that waits for it, and how deep the chain is (4 at most). |
+| `change` | The change it follows: `url` and the `changeRequest` name. |
+| `handoff` | The parent's outputs so far. |
+
+## Status
+
+| Field | Meaning |
+| --- | --- |
+| `phase`, `reason`, `endedAt` | See Phases; why and when it ended. |
+| `observedGeneration` | The spec generation the last pass read. |
+| `playbook` | The frozen playbook: its stages with their modes resolved. |
+| `step`, `stages.<id>` | The step it is on; per stage, its `task`, or its `child` and `childUid`, the `outcome`, the `outputs`, `skipped`, and `nextRoundAt` while soaking. |
+| `outputs` | Every output so far, the handoff included. |
+| `change` | The change it follows: the spec's, then the last one a stage Task declared. |
+| `rollout` | Where the merged change runs, and when that was checked. |
+| `notes` | The declared Decisions and Rulings, the last 50. |
+| `comment` | The ticket comment: its count `n` and the `digest` of what it says. |
+| `sent` | The last 200 effect keys planned, so a key the manager rotated out is not planned again. |
+| `conditions` | See Phases. |
+
+## How it runs
+
 ```mermaid
 flowchart TD
   P[observe: read the playbook's frontmatter<br/>from the pinned checkout] --> F[freeze it in status]
