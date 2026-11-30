@@ -83,6 +83,8 @@ describe("the GitHub listing", () => {
             user: { login: "bot[bot]", type: "Bot" },
             body: "x\n<!-- fleet:worker u1 -->",
           }),
+          pull(3, { user: null }),
+          pull(4, { user: { login: "ghost", type: "User" } }),
         ]);
       }
     });
@@ -100,6 +102,20 @@ describe("the GitHub listing", () => {
             author: "bot[bot]",
             bot: true,
             workerMark: "u1",
+          }),
+          change(3, {
+            head: "a".repeat(40),
+            labels: ["ready"],
+            requestedReviewers: ["bob"],
+            author: "",
+            deleted: true,
+          }),
+          change(4, {
+            head: "a".repeat(40),
+            labels: ["ready"],
+            requestedReviewers: ["bob"],
+            author: "ghost",
+            deleted: true,
           }),
         ],
       },
@@ -158,6 +174,70 @@ describe("a token on its way to the forge", () => {
   });
 });
 
+describe("the forge account and head dates", () => {
+  const forgeOf = (listing: string, apiUrl: string) => ({
+    listing,
+    host: "forge.test",
+    tokenEnv: "FORGE_TOKEN",
+    apiUrl,
+  });
+  const at = "2026-11-02T10:00:00Z";
+
+  it("reads the login a GitHub token acts as, and a head's commit date", async () => {
+    const paths: string[] = [];
+    const base = await serve((req, res) => {
+      paths.push(String(req.url));
+      if (req.url === "/user") json(res, { login: "reviewer" });
+      else json(res, { commit: { committer: { date: at } } });
+    });
+    const forge = forgeOf("github", base);
+    const env = { FORGE_TOKEN: "t" };
+    expect(await observe({ op: "whoami", forge }, env)).toEqual({ known: { login: "reviewer" } });
+    expect(
+      await observe({ op: "readHeadDate", forge, project: "acme/app", head: "abc" }, env),
+    ).toEqual({ known: { headAt: Date.parse(at) } });
+    expect(paths).toEqual(["/user", "/repos/acme/app/commits/abc"]);
+  });
+
+  it("reads the login a GitLab token acts as, and a head's commit date", async () => {
+    const paths: string[] = [];
+    const base = await serve((req, res) => {
+      paths.push(String(req.url));
+      if (req.url === "/user") json(res, { username: "reviewer" });
+      else json(res, { committed_date: at });
+    });
+    const forge = forgeOf("gitlab", base);
+    const env = { FORGE_TOKEN: "t" };
+    expect(await observe({ op: "whoami", forge }, env)).toEqual({ known: { login: "reviewer" } });
+    expect(
+      await observe({ op: "readHeadDate", forge, project: "acme/app", head: "abc" }, env),
+    ).toEqual({ known: { headAt: Date.parse(at) } });
+    expect(paths).toEqual(["/user", "/projects/acme%2Fapp/repository/commits/abc"]);
+  });
+
+  it("is Unknown when the forge refuses the login, as GitHub does to an App's token", async () => {
+    const base = await serve((_req, res) => {
+      res.writeHead(403);
+      res.end();
+    });
+    expect(
+      await observe({ op: "whoami", forge: forgeOf("github", base) }, { FORGE_TOKEN: "t" }),
+    ).toEqual({ unknown: { why: "Refused" } });
+  });
+
+  it("reads both from the fake forge's directory", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "thurstack-fake-forge-"));
+    writeFileSync(join(dir, "account.json"), JSON.stringify({ login: "reviewer" }));
+    writeFileSync(join(dir, "commits.json"), JSON.stringify({ abc: 42 }));
+    const forge = { listing: "fake", host: "forge.test" };
+    const env = { THURSTACK_FAKE_FORGE_DIR: dir };
+    expect(await observe({ op: "whoami", forge }, env)).toEqual({ known: { login: "reviewer" } });
+    expect(
+      await observe({ op: "readHeadDate", forge, project: "acme/app", head: "abc" }, env),
+    ).toEqual({ known: { headAt: 42 } });
+  });
+});
+
 describe("the GitLab listing", () => {
   it("maps open merge requests", async () => {
     let path = "";
@@ -175,6 +255,17 @@ describe("the GitLab listing", () => {
           reviewers: [{ username: "bob" }],
           description: "",
         },
+        {
+          iid: 4,
+          web_url: "https://forge.test/acme/app/-/merge_requests/4",
+          sha: "b".repeat(40),
+          target_branch: "main",
+          draft: false,
+          author: { username: "ghost" },
+          labels: [],
+          reviewers: [],
+          description: "",
+        },
       ]);
     });
     expect(await observe(list("gitlab", base), { FORGE_TOKEN: "t" })).toEqual({
@@ -185,6 +276,12 @@ describe("the GitLab listing", () => {
             head: "b".repeat(40),
             labels: ["ready"],
             requestedReviewers: ["bob"],
+          }),
+          change(4, {
+            url: "https://forge.test/acme/app/-/merge_requests/4",
+            head: "b".repeat(40),
+            author: "ghost",
+            deleted: true,
           }),
         ],
       },

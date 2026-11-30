@@ -1,5 +1,5 @@
 import type { AlertSource } from "../ports/alerts.ts";
-import type { ListOpenChanges } from "../ports/forge-listing.ts";
+import type { ForgeListing } from "../ports/forge-listing.ts";
 import type { Paging } from "../ports/paging.ts";
 import type { Platform } from "../ports/platform.ts";
 import type { ReviewEngine } from "../ports/review-engine.ts";
@@ -9,7 +9,7 @@ import { fakeForge } from "./fake-forge.ts";
 import { github } from "./github.ts";
 import { gitlab } from "./gitlab.ts";
 
-export const forgeListings: Record<string, ListOpenChanges> = {
+export const forgeListings: Record<string, ForgeListing> = {
   fake: fakeForge,
   github,
   gitlab,

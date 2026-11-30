@@ -102,6 +102,19 @@ class Fleet {
     this.run("reconcile");
   }
 
+  passBeforeNextListing(kind: string) {
+    const dir = join(this.root, "data/objects", kind);
+    for (const file of readdirSync(dir)) {
+      const object = JSON.parse(readFileSync(join(dir, file), "utf8"));
+      if (object.status?.notBefore == null || object.status.notBefore > Date.now() + 60_000) {
+        continue;
+      }
+      object.status.notBefore = 0;
+      writeFileSync(join(dir, file), JSON.stringify(object));
+    }
+    this.run("reconcile");
+  }
+
   letSessionsRest() {
     const path = join(this.root, "fake/state.json");
     if (!existsSync(path)) return;
@@ -168,7 +181,7 @@ function applySource(fleet: Fleet, spec: J = {}) {
       forge: { listing: "fake", host: "forge.test" },
       repositories: [{ project: "acme/app", url: "https://forge.test/acme/app.git" }],
       taskConfig: "review",
-      review: { engine: "thurview", approveAt: 5 },
+      review: { approveAt: 5 },
       ...spec,
     },
   });
@@ -203,6 +216,7 @@ describe.skipIf(!FLEET)("the plugin under a real fleet", { timeout: 120_000 }, (
     applySource(fleet, { repositories: [repository, { ...repository, targetBranches: ["main"] }] });
     fleet.listChanges([change(1)]);
     fleet.run("reconcile");
+    fleet.passBeforeNextListing("ReviewSource");
     expect(fleet.list("Review")).toHaveLength(1);
     expect(attention(fleet.get("reviewsource", "app"))).toMatchObject({
       status: "True",
@@ -225,6 +239,8 @@ describe.skipIf(!FLEET)("the plugin under a real fleet", { timeout: 120_000 }, (
     expect(mine.spec.change.number).toBe(1);
     expect(reviewTask.spec.brief.split("\n")[0]).toBe("Use the thurstack skill. Skill: review.");
     expect(reviewTask.spec.brief).toContain("review.approveAt: 5");
+    expect(reviewTask.spec.brief).toContain("- review.engine: generic");
+    expect(reviewTask.spec.brief).not.toContain("thurview");
     expect(reviewTask.spec.dispatch).toBe(true);
     expect(reviewTask.metadata.labels[LABEL_SOURCE]).toBe("app");
 
@@ -288,6 +304,91 @@ describe.skipIf(!FLEET)("the plugin under a real fleet", { timeout: 120_000 }, (
     expect(fleet.get("task", "build-7").status.result).toBeUndefined();
     expect(fleet.reviewTasks()).toHaveLength(1);
     expect(fleet.reviewTasks()[0].spec.brief).toContain(`pull/7 at head ${HEAD1}`);
+  });
+
+  it("skips own, deleted-author and stale changes, and leaves dispatch to a person", () => {
+    const fleet = new Fleet();
+    const fresh = Date.now();
+    const old = fresh - 30 * 86_400_000;
+    fleet.listChanges([
+      { ...change(1), headAt: fresh },
+      { ...change(2, { author: "Reviewer[bot]" }), headAt: fresh },
+      { ...change(3, { author: "", deleted: true }), headAt: fresh },
+      { ...change(4), headAt: old },
+    ]);
+    applySource(fleet, {
+      forge: { listing: "fake", host: "forge.test", login: "reviewer" },
+      filters: { ownChanges: false, deletedAuthors: false, staleAfterDays: 14 },
+      review: { engine: "generic", guidance: "Check every migration twice." },
+      dispatch: { by: "person" },
+    });
+    fleet.run("reconcile");
+    fleet.sweep();
+    fleet.sweep();
+
+    const status = fleet.get("reviewsource", "app").status;
+    expect(status.account).toEqual({ login: "reviewer" });
+    expect(
+      Object.values<J>(status.changes).map((entry) => [entry.number, entry.excluded ?? null]),
+    ).toEqual([
+      [1, null],
+      [2, "own"],
+      [3, "deleted"],
+      [4, "stale"],
+    ]);
+    const [reviewTask] = fleet.reviewTasks();
+    expect(fleet.reviewTasks()).toHaveLength(1);
+    expect(reviewTask.spec.dispatch).toBe(false);
+    expect(reviewTask.spec.brief).toContain("Check every migration twice.");
+    expect(reviewTask.spec.brief).toContain("- review.engine: generic");
+    expect(fleet.list("Review")[0].status.phase).toBe("Queued");
+  });
+
+  it("lists and creates nothing while suspended", () => {
+    const fleet = new Fleet();
+    applySource(fleet, { suspend: true });
+    fleet.listChanges([change(1)]);
+    fleet.run("reconcile");
+    fleet.sweep();
+    expect(fleet.list("Review")).toEqual([]);
+    expect(fleet.get("reviewsource", "app").status.phase).toBe("Suspended");
+
+    applySource(fleet, { suspend: false });
+    fleet.sweep();
+    fleet.passBeforeNextListing("ReviewSource");
+    expect(fleet.list("Review")).toHaveLength(1);
+  });
+
+  it("reviews a change two sources list once, and says so on the second", () => {
+    const fleet = new Fleet();
+    fleet.listChanges([change(1)]);
+    applySource(fleet);
+    fleet.run("reconcile");
+    const { apiVersion, kind, spec } = fleet.get("reviewsource", "app");
+    fleet.apply({ apiVersion, kind, metadata: { name: "other" }, spec });
+    fleet.sweep();
+    fleet.sweep();
+
+    expect(fleet.list("Review").map((r) => r.spec.source)).toEqual(["app"]);
+    const overlap = fleet
+      .get("reviewsource", "other")
+      .status.conditions.find((c: J) => c.type === "Overlap");
+    expect(overlap).toMatchObject({ status: "True", reason: "OtherSource", message: "acme/app#1" });
+    expect(attention(fleet.get("reviewsource", "other")).status).toBe("False");
+  });
+
+  it("reviews every eligible change behind 120 drafts without waiting for the next listing", () => {
+    const fleet = new Fleet();
+    const drafts = Array.from({ length: 120 }, (_, at) => change(100 + at, { draft: true }));
+    const eligible = Array.from({ length: 25 }, (_, at) => change(300 + at));
+    fleet.listChanges([...drafts, ...eligible]);
+    applySource(fleet, { capacity: { maxActive: 1 } });
+    fleet.run("reconcile");
+    for (let pass = 0; pass < 6; pass++) fleet.passBeforeNextListing("ReviewSource");
+
+    expect(fleet.list("Review")).toHaveLength(25);
+    const source = fleet.get("reviewsource", "app");
+    expect(source.status.notBefore - Date.now()).toBeGreaterThan(60_000);
   });
 });
 

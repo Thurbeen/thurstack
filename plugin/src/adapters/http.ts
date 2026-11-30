@@ -22,6 +22,11 @@ export function bearer(forge: ForgeRef, api: string, env: Env): Observation<Head
   return { known: { authorization: `Bearer ${token}` } };
 }
 
+export async function getOne(url: string, headers: Headers): Promise<Observation<unknown>> {
+  const answer = await get(url, headers);
+  return "unknown" in answer ? answer : { known: answer.known.body };
+}
+
 export async function getPages(
   first: string,
   headers: Headers,
@@ -31,15 +36,9 @@ export async function getPages(
   let url: string | null = first;
   for (let page = 0; url; page++) {
     if (page === MAX_PAGES) return { unknown: { why: `TooMany: more than ${MAX_PAGES} pages` } };
-    let response: Response;
-    try {
-      response = await fetch(url, { headers, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
-    } catch (e) {
-      return { unknown: { why: `Unavailable: ${(e as Error).message}` } };
-    }
-    const refused = refusal(response);
-    if (refused) return { unknown: refused };
-    const body: unknown = await response.json().catch(() => null);
+    const answer = await get(url, headers);
+    if ("unknown" in answer) return answer;
+    const { response, body } = answer.known;
     if (!Array.isArray(body)) return { unknown: { why: "Unreadable: not a list" } };
     items.push(...body);
     url = nextPage(response, url);
@@ -48,6 +47,22 @@ export async function getPages(
     }
   }
   return { known: items };
+}
+
+async function get(
+  url: string,
+  headers: Headers,
+): Promise<Observation<{ response: Response; body: unknown }>> {
+  let response: Response;
+  try {
+    response = await fetch(url, { headers, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  } catch (e) {
+    return { unknown: { why: `Unavailable: ${(e as Error).message}` } };
+  }
+  const refused = refusal(response);
+  if (refused) return { unknown: refused };
+  const body: unknown = await response.json().catch(() => null);
+  return { known: { response, body } };
 }
 
 function refusal(response: Response): Unknown | null {

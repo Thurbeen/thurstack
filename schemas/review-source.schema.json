@@ -24,7 +24,8 @@
               "pattern": "^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?$"
             },
             "apiUrl": { "type": "string", "pattern": "^https?://\\S+$" },
-            "tokenEnv": { "type": "string", "pattern": "^[A-Z_][A-Z0-9_]{0,127}$" }
+            "tokenEnv": { "type": "string", "pattern": "^[A-Z_][A-Z0-9_]{0,127}$" },
+            "login": { "type": "string", "minLength": 1 }
           }
         },
         "repositories": {
@@ -53,6 +54,9 @@
             "drafts": { "type": "boolean" },
             "bots": { "type": "boolean" },
             "workerChanges": { "type": "boolean" },
+            "ownChanges": { "type": "boolean" },
+            "deletedAuthors": { "type": "boolean" },
+            "staleAfterDays": { "type": "integer", "minimum": 1, "maximum": 365 },
             "requestedReviewer": { "type": "string", "minLength": 1 },
             "authors": {
               "type": "object",
@@ -98,7 +102,8 @@
           "properties": {
             "post": { "type": "boolean" },
             "engine": { "enum": ["generic", "thurview"] },
-            "approveAt": { "type": "integer", "minimum": 1, "maximum": 5 }
+            "approveAt": { "type": "integer", "minimum": 1, "maximum": 5 },
+            "guidance": { "type": "string", "minLength": 1, "maxLength": 4000 }
           }
         },
         "taskConfig": { "type": "string", "pattern": "^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$" },
@@ -108,6 +113,13 @@
           "required": [],
           "properties": { "maxActive": { "type": "integer", "minimum": 1, "maximum": 50 } }
         },
+        "dispatch": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": { "by": { "enum": ["policy", "person"] } }
+        },
+        "suspend": { "type": "boolean" },
         "route": { "type": "string", "minLength": 1 },
         "pollMs": { "type": "integer", "minimum": 60000 }
       }
@@ -115,7 +127,7 @@
     "status": {
       "type": "object",
       "required": ["phase"],
-      "properties": { "phase": { "enum": ["Listing"] } }
+      "properties": { "phase": { "enum": ["Listing", "Suspended"] } }
     }
   }
 }

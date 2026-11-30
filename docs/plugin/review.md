@@ -7,11 +7,15 @@ deletes its review Task.
 
 - It creates one Task with the same name, `dispatch: false`, whose brief opens
   `Use the thurstack skill. Skill: review.` and carries `review.mode: task`, `review.post`,
-  `review.engine` and `review.approveAt`. The Task declares the outputs `verdict`, `confidence`
+  `review.approveAt`, and always `review.engine: generic`. It ends with the
+  source's `review.guidance`. The Task declares the outputs `verdict`, `confidence`
   and `findings`. Only the change's URL and head go in the brief: the title and description are
   not quoted.
 - It sets `dispatch: true` once fewer than `capacity.maxActive` of its source's review Tasks run,
-  oldest first.
+  oldest first. Under `dispatch.by: person` it never does; a person dispatches the Task.
+- While its source is suspended it creates, amends and dispatches nothing, and still records
+  results. A listed change's close shows once the source lists again; a build's change still
+  retires it through its ChangeRequest.
 - When the change's head moves, it amends the Task with the new head, fenced with
   `ifGeneration` on the Task's generation, so a repeated pass amends once. The amendment's
   reason is `head <sha>`, which is how a later pass knows the head each generation reviewed.

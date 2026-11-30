@@ -39,6 +39,57 @@ describe("Review probes", () => {
   });
 });
 
+describe("Review dispatched by a person", () => {
+  const byPerson = () => source({ dispatch: { by: "person" } }, listing());
+
+  it("never reads the queue nor patches dispatch, and waits Queued", () => {
+    const waiting = observed(byPerson(), reviewTask({ dispatch: false }));
+    expect(probes(request(review(), waiting))).toEqual([]);
+    const plan = reconcile(request(review(), waiting));
+    expect(plan.patches).toBeUndefined();
+    expect(plan.status.phase).toBe("Queued");
+  });
+
+  it("follows a Task a person dispatched as any other", () => {
+    const plan = reconcile(request(review(), observed(byPerson(), reviewTask())));
+    expect(plan.status.phase).toBe("Reviewing");
+  });
+});
+
+describe("Review under a suspended source", () => {
+  const suspended = (head = HEAD1) => source({ suspend: true }, listing(head));
+
+  it("creates, amends and dispatches nothing", () => {
+    expect(reconcile(request(review(), observed(suspended(), null))).creates).toBeUndefined();
+    const queued = reviewTask({ dispatch: false });
+    const plan = reconcile(
+      request(
+        review({}, { task: { name: "review-1", head: HEAD1 } }),
+        observed(suspended(HEAD2), queued),
+      ),
+    );
+    expect(plan.amends).toBeUndefined();
+    expect(plan.patches).toBeUndefined();
+    expect(probes(request(review(), observed(suspended(), queued)))).toEqual([]);
+  });
+
+  it("still records a result", () => {
+    const st = { task: { name: "review-1", uid: "uid-review-1", head: HEAD1 } };
+    const done = reviewTask(
+      {},
+      {
+        result: {
+          outcome: "shipped",
+          generation: 1,
+          outputs: { verdict: "approve", confidence: 5 },
+        },
+      },
+    );
+    const plan = reconcile(request(review({}, st), observed(suspended(), done)));
+    expect(plan.status.reviewed).toMatchObject({ head: HEAD1, verdict: "approve", confidence: 5 });
+  });
+});
+
 describe("Review reconcile", () => {
   it("creates one suspended Task that runs the review skill in task mode", () => {
     const src = source(
@@ -66,14 +117,11 @@ describe("Review reconcile", () => {
     });
     expect(created.spec.brief.split("\n")[0]).toBe("Use the thurstack skill. Skill: review.");
     expect(created.spec.brief).toContain(`https://forge.test/acme/app/pull/1 at head ${HEAD1}`);
-    for (const line of [
-      "review.mode: task",
-      "review.post: false",
-      "review.engine: thurview",
-      "review.approveAt: 5",
-    ]) {
+    for (const line of ["review.mode: task", "review.post: false", "review.approveAt: 5"]) {
       expect(created.spec.brief).toContain(line);
     }
+    expect(created.spec.brief).toContain("- review.engine: generic");
+    expect(created.spec.brief).not.toContain("thurview");
     expect(plan.status).toMatchObject({
       phase: "Queued",
       head: HEAD1,
@@ -81,11 +129,28 @@ describe("Review reconcile", () => {
     });
   });
 
-  it("posts by default and leaves the engine to the skill", () => {
+  it("posts by default and names the generic engine when the source names none", () => {
     const plan = reconcile(request(review(), observed(source({}, listing()), null)));
     expect(plan.creates[0].spec.brief).toContain("review.post: true");
-    expect(plan.creates[0].spec.brief).not.toContain("review.engine");
+    expect(plan.creates[0].spec.brief).toContain("- review.engine: generic");
     expect(plan.creates[0].spec.configRef).toBeUndefined();
+    expect(plan.creates[0].spec.brief).not.toContain("guidance");
+  });
+
+  it("keeps a source that asks for the generic engine off any other review tool", () => {
+    const src = source({ review: { engine: "generic" } }, listing());
+    const brief = reconcile(request(review(), observed(src, null))).creates[0].spec.brief;
+    expect(brief).toContain("- review.engine: generic");
+  });
+
+  it("ends the brief with the operator's repository guidance", () => {
+    const src = source({ review: { guidance: "Check every migration twice." } }, listing());
+    const brief = reconcile(request(review(), observed(src, null))).creates[0].spec.brief;
+    expect(brief.split("\n").slice(-3)).toEqual([
+      "Repository guidance from the operator:",
+      "",
+      "Check every migration twice.",
+    ]);
   });
 
   it("dispatches its Task when a capacity slot is free and it is first in line", () => {
