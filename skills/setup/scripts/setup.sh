@@ -639,7 +639,9 @@ main() {
   platform
   WORK_DIR=$(mktemp -d)
   resolve_choices
-  for step in system_packages install_checkout install_jq install_node install_forge_clis \
+  system_packages || fail_step system_packages
+  has git && has curl || die 1 "setup needs git and curl, and could not install them; install them, then run setup again"
+  for step in install_checkout install_jq install_node install_forge_clis \
     install_fleet install_herdr install_thurview install_skills configure_fleet forge_logins \
     fleet_service install_vega; do
     "$step" || fail_step "$step"

@@ -143,6 +143,15 @@ snapshot() {
   [[ "$output" == *"--sudo"* ]]
 }
 
+@test "stops with one message when git or curl cannot be installed" {
+  STUB_PACKAGES_FAIL=1 run_setup --yes
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"setup needs git and curl"* ]]
+  [[ "$output" != *"could not look up"* ]]
+  [[ "$output" != *"not found"* ]]
+  [ -z "$(calls_matching '^(curl|git|npm|npx|fleet)')" ]
+}
+
 @test "runs sudo when --sudo allows it" {
   STUB_UID=1000 run_setup --yes --sudo
   [ "$status" -eq 0 ]

@@ -102,6 +102,7 @@ case $name in
   id) echo "${STUB_UID:-0}" ;;
   sudo) exec "$@" ;;
   apt-get | brew | dnf | pacman | apk)
+    [ -z "${STUB_PACKAGES_FAIL:-}" ] || exit 100
     case " $* " in
       *" install "* | *" -S "* | *" add "*)
         packages=$(printf '%s\n' "$@" | grep -v -e '^-' -e '^install$' -e '^add$' || true)

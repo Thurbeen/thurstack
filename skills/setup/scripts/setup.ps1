@@ -383,6 +383,7 @@ Update-SessionPath
 try { $choices = Resolve-Choices } catch { Write-Error "setup: $($_.Exception.Message)" -ErrorAction Continue; exit 2 }
 
 Invoke-Step 'git' { Install-Winget git }
+if (-not (Has git)) { Write-Error 'setup: setup needs git, and could not install it; install it, then run setup again' -ErrorAction Continue; exit 1 }
 Invoke-Step 'checkout' { Install-Checkout }
 Invoke-Step 'jq' { Install-Winget jq }
 Invoke-Step 'node' { Install-Winget node (Get-Floor 'package.json' '"node": *">= *([0-9.]+)"') }

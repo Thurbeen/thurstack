@@ -58,7 +58,9 @@ question                      herdr-core, thurview  repaired if missing  herdr r
 | VEGA | the Task `vega` | VEGA's own installer, from a pinned commit, when chosen |
 
 It ends with `fleet doctor`, and exits non-zero when a step failed or the doctor reports a
-failure. Each line of output starts with `ok`, `installed`, `note` or `failed`.
+failure. When git or curl is still missing after the system packages, it stops there with one
+message, since every later step needs them. Each line of output starts with `ok`, `installed`,
+`note` or `failed`.
 
 ## Versions
 
