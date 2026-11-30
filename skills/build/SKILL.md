@@ -41,10 +41,16 @@ From a plan to a proven change on a branch, ready to publish.
    type; where that is not possible yet, put `MUST KILL: <rename|extract|type|rearchitect> —
    <what>` on the symbol.
 4. **Repeat** per criterion. Small Conventional Commits, one intent each. Update the docs the
-   change makes stale. Check every new dependency's version in its registry; pin the latest
+   change makes stale. Run the unslop skill on every commit message and every doc you wrote. Check every new dependency's version in its registry; pin the latest
    stable.
 5. **Prove it.** Run the full gate, then the verify skill or the derived proof against the
    final state. Collect the evidence: commands and their output, test names, screenshots.
+6. **Show the change.** Produce the before and after artefact the `show-the-change`
+   principle asks for, for the change description. Use the verify skill's Artefact recipe
+   when it has one. When it has none and the way to produce it is a repeatable pattern for
+   this project (a recording of the web app, a diagram rendered from its config, a CLI
+   transcript), propose a recipe through create-verification-skill as its own change the team
+   reviews; produce this change's artefact by hand meanwhile.
 
 ## Outputs
 
@@ -55,7 +61,8 @@ is. Anything that could not be exercised is listed as unverified. The stage resu
 
 At the end of a feature or bugfix, when the `learn` setting is on: add a `Solution:` section to
 the change description and to the final commit message. Three to six lines: the root cause or
-the key decision, what was surprising, what to reuse next time. No file is added to the
+the key decision, what was surprising, what to reuse next time. Run the unslop skill on the note
+before it goes out. No file is added to the
 repository; refine and diagnose find these with `git log --grep='Solution:'`.
 
 Principles: `test-first`, `prove-it-works`, `simplest-solution`, `no-comments`,

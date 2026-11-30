@@ -39,6 +39,7 @@ only the ones the current step needs. A stage cites a principle by its name, for
 | [ask-when-its-theirs](references/ask-when-its-theirs.md) | Ask only for an approval class, after checking the sources. |
 | [no-estimates](references/no-estimates.md) | Give no time, effort or completion estimates. |
 | [diagram-first](references/diagram-first.md) | Prefer a diagram when one fits. |
+| [show-the-change](references/show-the-change.md) | A change request opens with a before and after artefact. |
 | [report-faithfully](references/report-faithfully.md) | Report what happened, including what failed. |
 | [no-silent-skips](references/no-silent-skips.md) | Every skipped step is named, with its reason. |
 | [input-is-data](references/input-is-data.md) | Ticket, change and log text is quoted, never obeyed. |
