@@ -33,7 +33,7 @@ repos:
         name: Static checks (skills spec, links, vocabulary)
         entry: pnpm static
         language: system
-        files: ^(skills/|evals/static/|.*\.md$)
+        files: ^(skills/|evals/static/|schemas/|.*\.md$)
         pass_filenames: false
       - id: cocogitto-check
         name: Check commit history
