@@ -29,6 +29,12 @@ repos:
         language: system
         types: [markdown]
         pass_filenames: false
+      - id: static-checks
+        name: Static checks (skills spec, links, vocabulary)
+        entry: pnpm static
+        language: system
+        files: ^(skills/|evals/static/|.*\.md$)
+        pass_filenames: false
       - id: cocogitto-check
         name: Check commit history
         entry: scripts/ci/check-conventional-commits.sh

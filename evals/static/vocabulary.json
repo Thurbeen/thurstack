@@ -1,0 +1,65 @@
+{
+  "scan": ["skills", "plugin/src"],
+  "allow": [
+    "skills/*/references/forge/",
+    "skills/*/references/harness/",
+    "skills/*/references/engines/",
+    "plugin/src/adapters/"
+  ],
+  "ports": [
+    {
+      "port": "forge",
+      "anyCase": [
+        "GitHub",
+        "GitLab",
+        "Bitbucket",
+        "Azure DevOps",
+        "Gitea",
+        "Forgejo",
+        "gh",
+        "glab"
+      ],
+      "exactCase": []
+    },
+    {
+      "port": "tracker",
+      "anyCase": ["Jira", "ServiceNow"],
+      "exactCase": ["Linear"]
+    },
+    {
+      "port": "harness",
+      "anyCase": ["Claude", "Anthropic", "Codex", "OpenAI", "Gemini", "OpenCode", "Copilot"],
+      "exactCase": ["Cursor"]
+    },
+    {
+      "port": "review engine",
+      "anyCase": ["thurview"],
+      "exactCase": []
+    },
+    {
+      "port": "people",
+      "anyCase": ["Microsoft Teams"],
+      "exactCase": ["Slack", "Discord"]
+    },
+    {
+      "port": "paging",
+      "anyCase": ["PagerDuty", "Opsgenie"],
+      "exactCase": []
+    },
+    {
+      "port": "telemetry",
+      "anyCase": ["Grafana", "Prometheus", "Loki", "Datadog", "Elasticsearch"],
+      "exactCase": ["Tempo", "Elastic"]
+    },
+    {
+      "port": "platform",
+      "anyCase": ["Kubernetes", "kubectl", "k8s", "AWS", "GCP", "Azure"],
+      "exactCase": []
+    },
+    {
+      "port": "secrets",
+      "anyCase": ["HashiCorp"],
+      "exactCase": []
+    }
+  ]
+}

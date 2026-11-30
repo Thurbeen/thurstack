@@ -1,0 +1,14 @@
+# test-first
+
+**Rule.** Before fixing anything, write an end-to-end test that reproduces the problem. Start
+the fix only once that test fails, and fails for the right reason.
+
+**Why.** A test that fails first proves the problem is understood and proves the fix is what
+made it pass. A test written after the fix often passes for reasons unrelated to the change.
+
+**Check.**
+
+- The test exists in the change and exercises the behaviour from the outside.
+- It was run before the fix and its failure message names the problem, not a typo or a missing
+  import.
+- It passes after the fix, with no other test weakened.
