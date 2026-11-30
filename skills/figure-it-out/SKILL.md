@@ -72,7 +72,9 @@ any shipped playbook. [An example](references/playbooks/cut-test-time.md).
 - **Where it lives.** In the scratch space outside the checkout, next to the progress notes.
   It is never committed: the project adds no file.
 
-In Fleet, declare it as a Draft so people can read it; it is not a request for approval:
+In Fleet, declare it as a Draft so people can read it; it is not a request for approval. After
+a restart, the Draft and the Decisions already in `status.declared` are the state: resume at the
+first unit with no Decision (`idempotent-steps`).
 
 ```sh
 fleet declare <task> --json '{"kind":"Draft","id":"playbook-g<generation>","title":"Playbook: <name>","text":"<the file>"}'
@@ -118,7 +120,8 @@ one after another.
 
 Run the done check on the final state of the change, against the real product, not only the
 units' measures. The verdict is `verified` only when every `done_when` item holds with evidence.
-A correction that came back more than once becomes a test, a lint rule or a check in the change.
+A correction that came back more than once becomes a test, a lint rule or a check in the change
+(`lessons-become-checks`).
 
 ## 5. Hand back
 
@@ -154,4 +157,4 @@ A correction that came back more than once becomes a test, a lint rule or a chec
 
 Principles: `proceed-by-default`, `rulings-not-stalls`, `prove-it-works`, `test-first`,
 `simplest-solution`, `smallest-blast-radius`, `fan-out`, `report-faithfully`, `no-silent-skips`,
-`fit-the-budget`.
+`fit-the-budget`, `idempotent-steps`, `lessons-become-checks`.

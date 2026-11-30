@@ -21,7 +21,8 @@ scope ─► read (subagents per area) ─► evidence ─► answer
 ## investigate
 
 1. **Scope.** Restate the question in one line and list the areas to read: code, history,
-   docs, signals. Search `git log` for `Solution:` sections first.
+   docs, signals. Search `git log` for `Solution:` sections first. Read only the areas the
+   question needs: a question one file answers gets that file (`least-work`).
 2. **Read.** One read-only subagent per area when there are several; each returns findings
    with their sources.
 3. **Evidence.** Keep only findings backed by a source: a path and line, a commit, a command

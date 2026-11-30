@@ -10,3 +10,5 @@ that is harder to trace.
 - The change description states the cause in one sentence, with the evidence that points to it.
 - Ask "why" again of the stated cause; if the answer is still inside our code, keep going.
 - Retries, timeouts and guards added without a stated cause are a smell.
+- When two fixes that rest on the same premise have failed, write the premise down and test it
+  before a third fix.

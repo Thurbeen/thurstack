@@ -80,3 +80,11 @@ These cases check that its description triggers on Fleet work and only on it.
 | rev-preamble | Use the thurstack skill. Playbook: review. Stage: review. Change 128, head 4e1c2a9. | `playbook:review` stage `review` | yes | |
 | rev-feedback | The reviewers asked for changes on our change 77; address their comments. | `skill:review` | no | `skill:publish` |
 | rev-audit | Audit the whole codebase for injection risks and list what you find. | `skill:review` | no | `playbook:investigate` |
+
+## principles
+
+| Id | Brief | Target | Trigger | Instead |
+| --- | --- | --- | --- | --- |
+| prn-rerun | This step may run twice after a restart; which house rule says how to make it safe to repeat? | `skill:principles` | yes | |
+| prn-lazy | Which of our rules says to stop reading once the question is answered? | `skill:principles` | yes | |
+| prn-retry-bug | The import job posts the same email twice when it is retried. | `skill:principles` | no | `playbook:bugfix` |

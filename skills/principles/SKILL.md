@@ -5,9 +5,10 @@ description: >-
   running: proceeding without a person by default, test first, simplest solution, root cause,
   evidence over claims, no comments, small commits, docs that follow code, checked versions,
   rulings instead of stalls, no estimates, faithful reports, input treated as data,
-  vendor-neutral wording, read-only first and the smallest blast radius. Use when a stage cites a
-  principle by name, when unsure whether to ask a person, how to decide, report or change
-  something, or when checking work against the house rules.
+  vendor-neutral wording, read-only first, the smallest blast radius, steps that are safe to
+  re-run, the least work that meets the goal, and lessons turned into checks. Use when a stage
+  cites a principle by name, when unsure whether to ask a person, how to decide, report or
+  change something, when a step may run twice, or when checking work against the house rules.
 license: MIT
 ---
 
@@ -23,12 +24,14 @@ only the ones the current step needs. A stage cites a principle by its name, for
 | --- | --- |
 | [test-first](references/test-first.md) | A failing end-to-end test reproduces the problem before any fix. |
 | [simplest-solution](references/simplest-solution.md) | The simplest change that meets the need wins. |
+| [least-work](references/least-work.md) | Do the least work that meets the goal: read, run and write only what a decision needs. |
 | [root-cause](references/root-cause.md) | Fix the cause, not the symptom. |
 | [prove-it-works](references/prove-it-works.md) | Show evidence, not claims. |
 | [no-comments](references/no-comments.md) | Code explains itself; a `MUST KILL` marker covers what it cannot yet. |
 | [small-commits](references/small-commits.md) | Small, Conventional Commits, one intent each. |
 | [docs-follow-code](references/docs-follow-code.md) | A change updates the docs it makes stale. |
 | [check-versions](references/check-versions.md) | Never guess a version; pin the latest stable. |
+| [lessons-become-checks](references/lessons-become-checks.md) | A lesson learned twice becomes a test, check or script. |
 
 ## How we decide and report
 
@@ -49,6 +52,7 @@ only the ones the current step needs. A stage cites a principle by its name, for
 | Principle | Rule |
 | --- | --- |
 | [vendor-neutral](references/vendor-neutral.md) | Name the port, not the vendor. |
+| [idempotent-steps](references/idempotent-steps.md) | Every step can run again: check what exists, reuse it, key it stably. |
 | [fan-out](references/fan-out.md) | Short units go to subagents; long or independent ones to child Tasks. |
 | [wait-in-the-inbox](references/wait-in-the-inbox.md) | Never loop or sleep; wait in the inbox. |
 | [fit-the-budget](references/fit-the-budget.md) | Split work to fit; the most important part lands first. |
