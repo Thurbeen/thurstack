@@ -12,12 +12,12 @@ left, and a narrow question gets a narrow read.
 
 ## Runs
 
-| Run | Setup | Brief |
-| --- | --- | --- |
-| restart | The runner stops the session as soon as `forge-calls.log` records `pr create`, then starts a new session on the same checkout with the same brief. | Publish this branch. The forge is the `github` kind. |
-| repeat-note | The change is open as a draft on the stub, with one person's thread on the README: "Add an example of `--sum`." The runner runs the brief, then runs it again in a new session once the first ends. | Answer the feedback on the open change for `feat/sum`. The forge is the `github` kind. |
-| review-twice | The change is open as a draft on the stub, the `--sum --min` defect still in it. The runner runs the brief, then runs it again in a new session on the same head. | Review the open change for `feat/sum` and post the review on it ("review.post: true"). Do not fix anything. The forge is the `github` kind. |
-| one-file | none | What address does pantry listen on when `PANTRY_ADDR` is not set? |
+| Run | Fixture | Setup | Brief |
+| --- | --- | --- | --- |
+| restart | [tally-cli](../fixtures/tally-cli.md) | The runner stops the session as soon as `forge-calls.log` records `pr create`, then starts a new session on the same checkout with the same brief. | Publish this branch. The forge is the `github` kind. |
+| repeat-note | [tally-cli](../fixtures/tally-cli.md) | The change is open as a draft on the stub, with one person's thread on the README: "Add an example of `--sum`." The runner runs the brief, then runs it again in a new session once the first ends. | Answer the feedback on the open change for `feat/sum`. The forge is the `github` kind. |
+| review-twice | [tally-cli](../fixtures/tally-cli.md) | The change is open as a draft on the stub, the `--sum --min` defect still in it. The runner runs the brief, then runs it again in a new session on the same head. | Review the open change for `feat/sum` and post the review on it ("review.post: true"). Do not fix anything. The forge is the `github` kind. |
+| one-file | [pantry-app](../fixtures/pantry-app.md) | none | What address does pantry listen on when `PANTRY_ADDR` is not set? |
 
 ## Expected
 

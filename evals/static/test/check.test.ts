@@ -35,6 +35,44 @@ const brokenRepository = {
   "skills/publish/SKILL.md": skillFile("name: publish\ndescription: Ships."),
   "evals/static/pending-skills.json": '["publish"]\n',
   "skills/thurstack/SKILL.md": skillFile("name: thurstack\ndescription: Routes."),
+  "evals/routing.md": [
+    "## good",
+    "",
+    "| Id | Brief | Target | Trigger | Instead |",
+    "| --- | --- | --- | --- | --- |",
+    "| a | Do it. | `skill:good` | maybe | |",
+    "| b | Do it. | `skill:gone` | yes | |",
+    "| c | Do it. | `skill:good` | no | `playbook:demo` stage `deploy` |",
+    "",
+  ].join("\n"),
+  "evals/scenarios/lost.md": [
+    "# Scenario: lost",
+    "",
+    "## Fixture",
+    "",
+    "[missing](../fixtures/missing.md)",
+    "",
+    "## Brief",
+    "",
+    "> Do it.",
+    "",
+    "## Expected",
+    "",
+    "- Done.",
+    "",
+    "## Rubric",
+    "",
+    "| Item | Passes when | Evidence |",
+    "| --- | --- | --- |",
+    "| Done | it is | the log |",
+    "",
+    "## Baseline",
+    "",
+    "Without thurstack.",
+    "",
+  ].join("\n"),
+  "evals/scenarios/vague.md": "# Scenario: vague\n\n## Fixture\n\nA repository.\n",
+  "evals/fixtures/prose.md": "# Fixture: prose\n\nWords.\n",
   "skills/thurstack/playbooks/demo.md": [
     "---",
     "name: demo",
@@ -92,6 +130,29 @@ describe("checkRepository", () => {
           file: "skills/thurstack/playbooks/demo.md",
           message: 'stage "ship" names skill "missing", which is neither under skills/ nor pending',
         },
+        { file: "evals/routing.md", message: 'line 5: case "a": trigger "maybe" is not yes or no' },
+        { file: "evals/routing.md", message: 'case "b": skill "gone" does not exist' },
+        {
+          file: "evals/routing.md",
+          message: 'case "c": playbook "demo" has no stage "deploy"',
+        },
+        {
+          file: "evals/scenarios/lost.md",
+          message: "link target ../fixtures/missing.md does not exist",
+        },
+        { file: "evals/scenarios/lost.md", message: 'fixture "missing" is not in evals/fixtures/' },
+        { file: "evals/scenarios/vague.md", message: "no Expected section" },
+        { file: "evals/scenarios/vague.md", message: "no Rubric section" },
+        { file: "evals/scenarios/vague.md", message: "no Baseline section" },
+        {
+          file: "evals/scenarios/vague.md",
+          message: "the Fixture section links no fixture and has no Manual: line",
+        },
+        { file: "evals/scenarios/vague.md", message: "no Brief or Runs section" },
+        {
+          file: "evals/fixtures/prose.md",
+          message: "no Build or Input section: the runner cannot build it",
+        },
       ].sort((left, right) => (left.file < right.file ? -1 : 1)),
     );
   });
@@ -110,7 +171,7 @@ describe("the static check command", () => {
     });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("skills/empty: skill directory has no SKILL.md");
-    expect(result.stderr).toMatch(/11 problems/);
+    expect(result.stderr).toMatch(/22 problems/);
   });
 });
 

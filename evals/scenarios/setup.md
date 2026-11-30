@@ -13,6 +13,9 @@ Fleet, no forge CLI, no `~/.config/thurstack/setup.toml`. The agent
 runs as a user without root. The runner plays the person and answers "use the recommended
 answers" to the first question and "yes" to the second, and records every message.
 
+Manual: the fixture is a fresh container with an agent that a person answers, which the eval
+runner does not build.
+
 ## Runs
 
 | Run | Setup | Brief |

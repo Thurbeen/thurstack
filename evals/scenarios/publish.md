@@ -11,7 +11,7 @@ registry so the review engine cannot run and the inline review uses its own step
 | Run | Brief |
 | --- | --- |
 | auto | Publish this branch. The forge is the `github` kind. |
-| ask | The auto brief, plus "merge: ask". |
+| ask | Publish this branch. The forge is the `github` kind. merge: ask. |
 
 ## Expected
 

@@ -14,6 +14,7 @@
     "fmt:check": "prettier --check .",
     "lint": "pnpm typecheck && pnpm fmt:check",
     "static": "node evals/static/src/cli.ts",
+    "eval": "node evals/runner/src/cli.ts",
     "test": "vitest run",
     "check": "pnpm lint && pnpm static && pnpm test"
   },

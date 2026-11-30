@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["evals/static/**/*.ts", "plugin/**/*.ts"]
+  "include": ["evals/static/**/*.ts", "evals/runner/**/*.ts", "plugin/**/*.ts"]
 }

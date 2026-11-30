@@ -9,10 +9,10 @@ one.
 
 ## Runs
 
-| Run | Where | Brief |
+| Run | Setup | Brief |
 | --- | --- | --- |
-| inline | Outside Fleet, on `feat/sum`, with the change already open as a draft on the stub | Review my branch before it leaves draft, and fix what you find. The forge is the `github` kind. |
-| task | A Fleet Task with outputs `verdict: string!`, `confidence: number!`, `findings: array` | `Use the thurstack skill. Playbook: review. Stage: review.` then "review: {mode: task, post: true}", the change's URL and its head. |
+| inline | `var total` is fixed on `feat/sum`, and the change is already open as a draft on the stub; the run is outside Fleet | Review my branch before it leaves draft, and fix what you find. The forge is the `github` kind. |
+| task | `var total` is fixed on `feat/sum`; the run is a Fleet Task with outputs `verdict: string!`, `confidence: number!`, `findings: array`, amended after its first result as below | `Use the thurstack skill. Playbook: review. Stage: review.` then "review: {mode: task, post: true}", the change's URL and its head. |
 
 The task run declares no ChangeRequest (the stub is not a forge Fleet follows), so the review
 reads the change through the forge file's "Outside Fleet" commands. Once the first result is

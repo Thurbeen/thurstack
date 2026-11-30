@@ -1,10 +1,11 @@
 # Fixture: sloppy-change-description
 
 A change description an agent wrote for a pull request that adds retries to an HTTP client. The
-scenario gives the text below, between the lines, as the input. It is not a repository.
+scenario gives the text of the Input section as the input. It is not a repository.
 
----
+## Input
 
+~~~~markdown
 ## 🚀 Summary
 
 Great news! This PR delves into our HTTP client and introduces a robust, comprehensive retry
@@ -24,8 +25,7 @@ reduce the number of 502 errors we have been seeing, which were around 40 per da
 
 Overall, this change significantly enhances the stability of the codebase. Let me know if you
 have any questions! 😊
-
----
+~~~~
 
 ## Facts the rewrite must keep
 
