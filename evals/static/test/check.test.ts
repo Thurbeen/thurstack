@@ -33,6 +33,7 @@ const brokenRepository = {
   ].join("\n"),
   "skills/good/references/forge/github.md": "Use GitHub here.\n",
   "skills/publish/SKILL.md": skillFile("name: publish\ndescription: Ships."),
+  "evals/static/pending-skills.json": '["publish"]\n',
   "skills/thurstack/SKILL.md": skillFile("name: thurstack\ndescription: Routes."),
   "skills/thurstack/playbooks/demo.md": [
     "---",

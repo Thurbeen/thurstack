@@ -63,6 +63,8 @@ plan!      │                                               │
 refine's outputs pass to build's brief, quoted. `build → publish` is one stage with `then:`
 because it is one deliverable. review and learn run `inline` in the build Task, so the draft
 change leaves draft only after a fresh subagent has reviewed it and the `Solution:` note is in.
+The review stage is publish's own review step, so it runs once, and publish's Land section runs
+the `merge` gate: feedback answered, then ready and squash-merge.
 
 ## The contract
 

@@ -25,7 +25,11 @@ and run it.
    - to create, audit or update the repository's `verify-*` skill, or to give agents a
      scripted way to launch and drive the app: create-verification-skill. It adds files to
      the project only because the team asked, through publish;
-   - to clean up, tighten or de-slop a piece of text: unslop.
+   - to clean up, tighten or de-slop a piece of text: unslop;
+   - to push, publish, ship or land work already committed on a branch, to open a change for
+     it, or to answer the feedback on that change: publish;
+   - to review the local branch before it goes out: review, inline. A change already open on
+     the forge goes to the review playbook instead.
 3. **Otherwise classify the request** against the table below. When two fit, take the one
    that changes the least and record the choice as a ruling. A request that asks only for an
    answer is `investigate`. In Fleet, set the label: `fleet label <task> thurstack.dev/playbook=<name>`.
