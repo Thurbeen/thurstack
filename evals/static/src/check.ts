@@ -3,6 +3,12 @@ import { join, relative, sep } from "node:path";
 import { checkSkillFile } from "./frontmatter.ts";
 import { checkLinks } from "./links.ts";
 import { checkPlaybook, type PlaybookContext } from "./playbook.ts";
+import {
+  checkFeatureFile,
+  checkVerifySkill,
+  featureFile,
+  verifySkillFile,
+} from "./verify-skill.ts";
 import { checkVocabulary, loadVocabulary, type Vocabulary } from "./vocabulary.ts";
 
 export type Problem = { file: string; message: string };
@@ -37,6 +43,8 @@ function checkFile(root: string, file: string, context: Context): Problem[] {
   const messages = [
     ...(isSkillFile(file) ? checkSkillFile(file.split("/")[1] ?? "", text) : []),
     ...(playbookFile.test(file) ? checkPlaybook(file, text, context.playbook) : []),
+    ...(verifySkillFile.test(file) ? checkVerifySkill(root, file, text) : []),
+    ...(featureFile.test(file) ? checkFeatureFile(text) : []),
     ...(file.endsWith(".md") ? checkLinks(root, file, text) : []),
     ...checkVocabulary(file, text, context.vocabulary),
   ];
