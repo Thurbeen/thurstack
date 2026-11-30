@@ -17,6 +17,7 @@ const brokenRepository = {
   ),
   "skills/empty/notes.md": "",
   "docs/notes.md": "We leverage caches.\n",
+  "docs/worker.md": "Run `fleet result t --generation 1 --outcome done`.\n",
   "skills/figure-it-out/SKILL.md": skillFile("name: figure-it-out\ndescription: Plans."),
   "skills/figure-it-out/references/playbooks/speed-up.md": [
     "---",
@@ -74,6 +75,11 @@ describe("checkRepository", () => {
           message: 'line 1: "leverage" is on the unslop word list (plain-words); write "use"',
         },
         {
+          file: "docs/worker.md",
+          message:
+            'line 1: fleet result outcome "done" is not one of shipped, stuck, failed, not-applicable',
+        },
+        {
           file: "skills/figure-it-out/references/playbooks/speed-up.md",
           message: "/group must be equal to one of the allowed values: deliver, operate",
         },
@@ -103,7 +109,7 @@ describe("the static check command", () => {
     });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("skills/empty: skill directory has no SKILL.md");
-    expect(result.stderr).toMatch(/10 problems/);
+    expect(result.stderr).toMatch(/11 problems/);
   });
 });
 

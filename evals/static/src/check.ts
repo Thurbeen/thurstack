@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkFleetCommands } from "./fleet-commands.ts";
 import { checkSkillFile } from "./frontmatter.ts";
 import { checkLinks } from "./links.ts";
 import { checkPlainWords, loadPlainWords, type PlainWord } from "./plain-words.ts";
@@ -66,6 +67,7 @@ function checkFile(root: string, file: string, context: Context): Problem[] {
     ...(file.endsWith(".md") ? checkLinks(root, file, text) : []),
     ...checkVocabulary(file, text, context.vocabulary),
     ...checkPlainWords(file, text, context.plainWords),
+    ...checkFleetCommands(file, text),
   ];
   return messages.map((message) => ({ file, message }));
 }
