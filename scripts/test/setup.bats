@@ -46,7 +46,7 @@ snapshot() {
   run_setup --yes
   [ "$status" -eq 0 ]
   [ -n "$(calls_matching '^apt-get install .*git.*tmux')" ]
-  [ -n "$(calls_matching '^apt-get install .*libatomic1')" ]
+  [ -n "$(calls_matching '^apt-get install -y -qq libatomic1$')" ]
   for program in jq node npm npx gh fleet runtime-mux thurview; do
     [ -x "$HOME/.local/bin/$program" ]
   done
@@ -130,7 +130,7 @@ snapshot() {
   run_setup --yes
   [ "$status" -eq 0 ]
   [ -x "$HOME/.local/bin/gh" ]
-  [ -z "$(calls_matching '^curl' | grep -v -e 'gh_' || true)" ]
+  [ -z "$(calls_matching '^curl' | grep -v -e 'gh_' -e 'cli/cli/releases/latest' || true)" ]
   [[ "$output" =~ installed\ +gh ]]
   [ "$(grep -c 'installed' <<<"$output")" -eq 1 ]
 }
@@ -141,6 +141,15 @@ snapshot() {
   [ -z "$(calls_matching '^sudo')" ]
   [[ "$output" == *"sudo apt-get install"* ]]
   [[ "$output" == *"--sudo"* ]]
+}
+
+@test "stops with one message when git or curl cannot be installed" {
+  STUB_PACKAGES_FAIL=1 run_setup --yes
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"setup needs git and curl"* ]]
+  [[ "$output" != *"could not look up"* ]]
+  [[ "$output" != *"not found"* ]]
+  [ -z "$(calls_matching '^(curl|git|npm|npx|fleet)')" ]
 }
 
 @test "runs sudo when --sudo allows it" {
@@ -236,4 +245,110 @@ snapshot() {
   run_setup
   [ "$status" -eq 0 ]
   [[ "$output" == *"thurstack is set up"* ]]
+}
+
+@test "looks up the latest stable release of each tool at run time" {
+  run_setup --yes --forges github,gitlab --herdr
+  [ "$status" -eq 0 ]
+  [ -n "$(calls_matching '^curl .*https://api.github.com/repos/jqlang/jq/releases/latest')" ]
+  [ -n "$(calls_matching '^curl .*jqlang/jq/releases/download/jq-1.9.0/jq-linux-amd64')" ]
+  [ -n "$(calls_matching '^curl .*cli/cli/releases/download/v2.200.0/gh_2.200.0_linux_amd64.tar.gz')" ]
+  [ -n "$(calls_matching '^curl .*gitlab-org/cli/-/releases/v1.200.0/downloads/glab_1.200.0_linux_amd64.tar.gz')" ]
+  [ -n "$(calls_matching '^curl .*Thurbeen/thurbox/v3.40.0/scripts/install.sh')" ]
+  [ -n "$(calls_matching '^installer VERSION=v3.40.0 ')" ]
+  [ -n "$(calls_matching '^installer VERSION= HC_VERSION=$')" ]
+  [ -n "$(calls_matching '^npm .*thurview@0.50.0')" ]
+  [[ "$output" =~ installed\ +gh\ 2.200.0 ]]
+  [[ "$output" =~ installed\ +node\ 26.20.0 ]]
+}
+
+@test "never picks a pre-release" {
+  run_setup --yes
+  [ "$status" -eq 0 ]
+  [ -n "$(calls_matching '^curl .*https://nodejs.org/dist/index.tab')" ]
+  [ -n "$(calls_matching '^curl .*nodejs.org/dist/v26.20.0/node-v26.20.0-linux-x64.tar.gz')" ]
+  [ -z "$(calls_matching '^curl .*node-v27')" ]
+  [ -z "$(calls_matching '^curl .*api.github.com/repos/[^ ]*/releases$')" ]
+  [ -n "$(calls_matching '^curl .*https://registry.npmjs.org/thurview/latest')" ]
+}
+
+@test "a failed lookup names the way out, and the other tools still install" {
+  STUB_CURL_FAIL=repos/cli/cli/releases/latest run_setup --yes
+  [ "$status" -eq 1 ]
+  [[ "$output" =~ failed\ +gh:\ could\ not\ look\ up ]]
+  [[ "$output" == *"THURSTACK_GH_VERSION="* ]]
+  [[ "$output" == *"GITHUB_TOKEN"* ]]
+  [ ! -e "$HOME/.local/bin/gh" ]
+  [ -x "$HOME/.local/bin/jq" ]
+  [ -x "$HOME/.local/bin/fleet" ]
+}
+
+@test "a failed lookup off GitHub does not suggest a GitHub token" {
+  STUB_CURL_FAIL=index.tab run_setup --yes
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"THURSTACK_NODE_VERSION="* ]]
+  [[ "$output" != *"GITHUB_TOKEN"* ]]
+}
+
+@test "a version set in the environment replaces the lookup" {
+  THURSTACK_GH_VERSION=2.90.0 THURSTACK_NODE_VERSION=v24.30.0 THURSTACK_FLEET_VERSION=3.35.0 \
+    THURSTACK_THURVIEW_VERSION=0.40.0 THURSTACK_SKILLS_VERSION=1.8.0 run_setup --yes
+  [ "$status" -eq 0 ]
+  [ -z "$(calls_matching '^curl .*(cli/cli/releases/latest|index.tab|thurbox/releases/latest|registry.npmjs.org)')" ]
+  [ -n "$(calls_matching '^curl .*gh_2.90.0_linux_amd64.tar.gz')" ]
+  [ -n "$(calls_matching '^curl .*node-v24.30.0-linux-x64.tar.gz')" ]
+  [ -n "$(calls_matching '^installer VERSION=v3.35.0 ')" ]
+  [ -n "$(calls_matching '^npm .*thurview@0.40.0')" ]
+}
+
+@test "an installed tool is left alone, whatever its version, without --upgrade" {
+  preinstall jq gh thurview
+  STUB_VERSION_gh=1.0.0 run_setup --yes
+  [ "$status" -eq 0 ]
+  [ -z "$(calls_matching '^curl .*(jqlang|cli/cli|thurview)')" ]
+  [ -z "$(calls_matching '^npm')" ]
+  [[ "$output" =~ ok\ +gh\ 1.0.0 ]]
+}
+
+@test "--upgrade moves an installed tool to the latest release and keeps a current one" {
+  preinstall jq gh
+  STUB_VERSION_jq=1.9.0 run_setup --yes --upgrade
+  [ "$status" -eq 0 ]
+  [ -n "$(calls_matching '^curl .*gh_2.200.0_linux_amd64.tar.gz')" ]
+  [ -z "$(calls_matching '^curl .*jq-linux-amd64')" ]
+  [[ "$output" =~ ok\ +jq\ 1.9.0 ]]
+  [[ "$output" =~ installed\ +gh\ 2.200.0 ]]
+}
+
+@test "--upgrade moves the checkout to the latest release and upgrades the skills" {
+  STUB_LATEST=v1.0.0 run_setup --yes
+  : >"$STUB_CALLS"
+  STUB_LATEST=v1.1.0 run_setup --yes --upgrade
+  [ "$status" -eq 0 ]
+  [ -n "$(calls_matching '^git -C .*/thurstack/checkout checkout .*v1.1.0')" ]
+  [ -n "$(calls_matching "^npx .*skills@1.9.9 add $HOME/.local/share/thurstack/checkout --global")" ]
+}
+
+@test "a Fleet below the plugin's requires_fleet is upgraded without --upgrade" {
+  preinstall fleet runtime-mux
+  STUB_FLEET_VERSION=3.30.0 run_setup --yes
+  [ "$status" -eq 0 ]
+  [ -n "$(calls_matching '^installer VERSION=v3.40.0 ')" ]
+  [[ "$output" =~ installed\ +fleet\ 3.40.0.*below\ 3.31.12 ]]
+}
+
+@test "a Fleet at the floor is kept" {
+  preinstall fleet runtime-mux
+  STUB_FLEET_VERSION=3.31.12 run_setup --yes
+  [ "$status" -eq 0 ]
+  [ -z "$(calls_matching '^(installer|curl .*thurbox)')" ]
+  [[ "$output" =~ ok\ +fleet\ 3.31.12 ]]
+}
+
+@test "a Node below the checkout's engines floor is upgraded" {
+  preinstall node npm npx
+  STUB_NODE_VERSION=v20.11.0 run_setup --yes
+  [ "$status" -eq 0 ]
+  [ -n "$(calls_matching '^curl .*node-v26.20.0-linux-x64.tar.gz')" ]
+  [[ "$output" =~ installed\ +node\ 26.20.0.*below\ 22.20 ]]
 }

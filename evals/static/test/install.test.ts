@@ -18,10 +18,8 @@ const skillsCli = join(repositoryRoot, "node_modules/.bin/skills");
 const documentedAgents = ["universal", "claude-code"];
 const perAgentDirectories = [".cursor", ".gemini", ".copilot", ".config/opencode", ".codex"];
 const skillNames = readdirSync(join(repositoryRoot, "skills"));
-const pinnedSkillsCli = JSON.parse(readFileSync(join(repositoryRoot, "package.json"), "utf8"))
-  .devDependencies.skills;
 const documentedInstall = [
-  `npx skills@${pinnedSkillsCli} add Thurbeen/thurstack --global --skill '*'`,
+  `npx skills add Thurbeen/thurstack --global --skill '*'`,
   `  --agent ${documentedAgents.join(" ")} --yes`,
 ].join(" \\\n");
 const userFacingDocs = [
@@ -31,6 +29,7 @@ const userFacingDocs = [
   ...skillNames.map((name) => `skills/${name}/SKILL.md`),
 ];
 const pipedInstaller = /\b(curl|wget|irm|iwr)\b[^\n|]*\|\s*(sh|bash|iex)\b/;
+const pinnedTool = /\b(skills|thurview|fleet|node|gh|glab|jq)@v?\d|\b(npx|npm)\b[^\n]*@\d+\.\d+/;
 const externalSkill = /thurview-pr-review|Thurbeen\/publish|skills add Thurbeen\/thurview/i;
 
 function markdownUnder(folder: string): string[] {
@@ -123,6 +122,13 @@ describe("the documented entry point", () => {
   it.each(userFacingDocs)("%s pipes no download into a shell", (file) => {
     expect(read(file)).not.toMatch(pipedInstaller);
   });
+
+  it.each(userFacingDocs.filter((file) => !file.includes("/references/engines/")))(
+    "%s pins no tool version, so it never goes stale",
+    (file) => {
+      expect(read(file)).not.toMatch(pinnedTool);
+    },
+  );
 
   it.each(userFacingDocs)("%s depends on no external skill repository", (file) => {
     expect(read(file)).not.toMatch(externalSkill);

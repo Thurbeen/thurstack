@@ -4,8 +4,8 @@ The review skill drives the thurview CLI on a change that is open on the forge. 
 the review's state on the change itself: one summary it edits in place, one thread per finding,
 and hidden markers that tell it what it already posted.
 
-**Pinned version: `0.43.1`**, checked on the npm registry (`npm view thurview version`). Bump it
-in this file only after checking the registry again.
+The version is pinned in the command below so the flags this file maps stay stable; Renovate
+proposes each new release, and the bump is reviewed against this file.
 
 ```sh
 npx --yes thurview@0.43.1 pr-review --help
