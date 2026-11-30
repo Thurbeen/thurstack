@@ -7,7 +7,7 @@ deletes its review Task.
 
 - It creates one Task with the same name, `dispatch: false`, whose brief opens
   `Use the thurstack skill. Skill: review.` and carries `review.mode: task`, `review.post`,
-  `review.approveAt`, and `review.engine: generic` when the source asks for it. It ends with the
+  `review.approveAt`, and always `review.engine: generic`. It ends with the
   source's `review.guidance`. The Task declares the outputs `verdict`, `confidence`
   and `findings`. Only the change's URL and head go in the brief: the title and description are
   not quoted.

@@ -51,7 +51,7 @@ source skips it; `filters.workerChanges: true` reviews it anyway.
 | `filters.authors` | none | `exclude` these authors, or review `only` these. |
 | `filters.labels` | none | `require` every label listed, `exclude` any label listed. |
 | `review.post` | `true` | The `review.post` setting the review Task gets. `false` makes a report-only source. |
-| `review.engine` | none | `generic` puts `review.engine: generic` in the brief, so the review runs the review skill's own steps and no other review tool. Any other value is ignored, and the review skill picks its engine. |
+| `review.engine` | none | Ignored. The brief always sets `review.engine: generic`, so the review runs the review skill's own steps and no other review tool, whatever the source names. The field stays in the schema so that sources applied earlier still read. |
 | `review.approveAt` | none | The `review.approveAt` setting, 1 to 5. Without it nothing is approved. |
 | `review.guidance` | none | Text the brief ends with, under "Repository guidance from the operator", at most 4000 characters. |
 | `taskConfig` | Fleet's default | The TaskConfig the review Tasks run with: harness, place, credentials. |

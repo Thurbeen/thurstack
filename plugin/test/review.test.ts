@@ -120,7 +120,8 @@ describe("Review reconcile", () => {
     for (const line of ["review.mode: task", "review.post: false", "review.approveAt: 5"]) {
       expect(created.spec.brief).toContain(line);
     }
-    expect(created.spec.brief).not.toMatch(/engine|thurview/);
+    expect(created.spec.brief).toContain("- review.engine: generic");
+    expect(created.spec.brief).not.toContain("thurview");
     expect(plan.status).toMatchObject({
       phase: "Queued",
       head: HEAD1,
@@ -128,10 +129,10 @@ describe("Review reconcile", () => {
     });
   });
 
-  it("posts by default and leaves the engine to the skill", () => {
+  it("posts by default and names the generic engine when the source names none", () => {
     const plan = reconcile(request(review(), observed(source({}, listing()), null)));
     expect(plan.creates[0].spec.brief).toContain("review.post: true");
-    expect(plan.creates[0].spec.brief).not.toContain("review.engine");
+    expect(plan.creates[0].spec.brief).toContain("- review.engine: generic");
     expect(plan.creates[0].spec.configRef).toBeUndefined();
     expect(plan.creates[0].spec.brief).not.toContain("guidance");
   });
