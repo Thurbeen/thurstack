@@ -39,8 +39,9 @@ The skill folders each harness reads are listed in the build skill's
 - The skill goes to `.agents/skills/verify-<app>/`, plus the per-harness symlink that reference
   describes. Helpers live in its `scripts/`.
 - It lands through the normal change flow: create the branch `feat/verify-<app>` before writing
-  anything, commit in small steps, then run the publish skill. It is never committed straight
-  to the default branch.
+  anything, or continue on it and its open change when they exist (`idempotent-steps`), commit
+  in small steps, then run the publish skill. It is never committed straight to the default
+  branch.
 - **Evidence never enters the repository.** Each run gets a run directory outside the
   checkout, by default `${TMPDIR:-/tmp}/verify-<app>/<run-id>/`, laid out as `evidence/`
   (kept), `data/` and `instance.env` (removed by Cleanup). If the app can only write inside the
@@ -215,4 +216,4 @@ Pass only the outputs the Task declares; put the rest in `--summary` and `--arti
 are `stuck`, with the blocker in the summary.
 
 Principles: `proceed-by-default`, `prove-it-works`, `change-through-git`, `read-only-first`,
-`report-faithfully`, `no-silent-skips`, `smallest-blast-radius`, `fan-out`.
+`report-faithfully`, `no-silent-skips`, `smallest-blast-radius`, `fan-out`, `idempotent-steps`.

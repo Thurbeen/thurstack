@@ -53,7 +53,8 @@ and end the turn; in Fleet the plugin amends the same Task for the next round.
 
 ## bugfix
 
-On `degraded`: declare a Finding and start the bugfix playbook, linked to the change.
+On `degraded`: declare a Finding and start the bugfix playbook, linked to the change. A later
+round that finds both already there adds neither (`idempotent-steps`).
 
 ## incident
 

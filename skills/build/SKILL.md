@@ -18,7 +18,8 @@ From a plan to a proven change on a branch, ready to publish.
 
 - **Progress notes** live outside the checkout, in the harness's scratch space, never
   committed: the plan's units, their state, the evidence collected. Update them as units land
-  so a restarted session picks up where it stopped.
+  so a restarted session picks up where it stopped: it reads the notes, the branch and any open
+  change first, and redoes nothing they show done (`idempotent-steps`).
 - **The gate** is what the repository already runs: its CI workflows, Makefile, justfile,
   package scripts or build tool. A setting or the brief can name it instead.
 - **Proof.** If the repository has a project-local skill named `verify-*` in its skill folders
@@ -39,7 +40,8 @@ From a plan to a proven change on a branch, ready to publish.
    - one change set across several repositories stays one unit in one Task with several
      workspaces;
    - without subagents, run the units one after another with the same steps.
-3. **Smallest change** that makes the test pass. No comments in code: rename, extract or add a
+3. **Smallest change** that makes the test pass, reusing an existing helper, script or skill
+   before writing a new one (`least-work`). No comments in code: rename, extract or add a
    type; where that is not possible yet, put `MUST KILL: <rename|extract|type|rearchitect> —
    <what>` on the symbol.
 4. **Repeat** per criterion. Small Conventional Commits, one intent each. Update the docs the
@@ -64,8 +66,10 @@ is. Anything that could not be exercised is listed as unverified. The stage resu
 At the end of a feature or bugfix, when the `learn` setting is on: add a `Solution:` section to
 the change description and to the final commit message. Three to six lines: the root cause or
 the key decision, what was surprising, what to reuse next time. Run the unslop skill on the note
-before it goes out. No file is added to the
+before it goes out. A lesson an earlier `Solution:` note already holds ships as a test or a check
+in this change, not as a second note (`lessons-become-checks`). No file is added to the
 repository; refine and diagnose find these with `git log --grep='Solution:'`.
 
 Principles: `test-first`, `prove-it-works`, `simplest-solution`, `no-comments`,
-`small-commits`, `docs-follow-code`, `check-versions`, `fan-out`, `change-through-git`.
+`small-commits`, `docs-follow-code`, `check-versions`, `fan-out`, `change-through-git`,
+`idempotent-steps`, `least-work`, `lessons-become-checks`.

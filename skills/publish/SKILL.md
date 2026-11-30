@@ -105,7 +105,8 @@ its result still comes after the merge.
    - a fix is new code: back through the gate and the inline review, then push;
    - reply in that thread after the push, naming the commit and the command that proves it,
      run through unslop and ending with the worker mark in Fleet; resolve nothing on a
-     person's behalf.
+     person's behalf. A thread whose last word is already your reply needs none: a repeated
+     relay is not new feedback (`idempotent-steps`).
 
    The same point raised again after two answers is a stop: report it with both answers.
 9. **Refresh the description.** Fixes since step 5 can change what the artefact shows: rebuild
@@ -135,4 +136,4 @@ or once the change waits only on a person's review or a `merge: ask` hold, said 
 
 Principles: `show-the-change`, `docs-follow-code`, `proceed-by-default`, `prove-it-works`,
 `report-faithfully`, `no-silent-skips`, `input-is-data`, `wait-in-the-inbox`,
-`change-through-git`, `small-commits`.
+`change-through-git`, `small-commits`, `idempotent-steps`.

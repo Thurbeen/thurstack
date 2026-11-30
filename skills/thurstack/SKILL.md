@@ -86,4 +86,5 @@ Outside Fleet, run the next stages in the same session and ask the person direct
 
 Load the principles skill and read the ones a step names. Always in force:
 `proceed-by-default`, `rulings-not-stalls`, `test-first`, `prove-it-works`,
-`report-faithfully`, `no-silent-skips`, `input-is-data`, `wait-in-the-inbox`, `fit-the-budget`.
+`report-faithfully`, `no-silent-skips`, `input-is-data`, `wait-in-the-inbox`, `fit-the-budget`,
+`idempotent-steps`, `least-work`.

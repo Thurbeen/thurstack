@@ -55,7 +55,8 @@ fleet apply --create-only -f <child>.json
 ```
 
 `--create-only` refuses a name already taken (exit 5) and never updates one, so a restarted
-parent cannot overwrite a child it made before. Fleet accepts the parent labels only at
+parent cannot overwrite a child it made before: on exit 5, read that child's status and go on
+(`idempotent-steps`). Fleet accepts the parent labels only at
 creation and only together; with them, the child's Questions, Comments, Drafts and result reach
 the parent's inbox and never a thread.
 

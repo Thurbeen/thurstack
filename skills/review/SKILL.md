@@ -42,6 +42,8 @@ The review playbook runs this skill on a change already open, in its own Task.
 - For an opened change, check out its head first; read its state from
   `fleet status changerequest <name> --json` when Fleet follows it, else with the forge file's commands
   (the fleet-worker skill's `references/forge/<kind>.md`).
+- Read the diff, the code it touches and what each trace needs, not the whole repository
+  (`least-work`).
 - Read the repository's rules before the code: its agent guide, contributing guide and the
   documents they point to. Where nothing is written, the code next to the change is the
   standard. Breaking a written rule is a finding; a taste the repository does not share is not.
@@ -106,9 +108,10 @@ verdict.
 thread per finding on its line, through the engine or the forge file's commands; nothing else
 is ever posted. The summary holds the verdict, the
 confidence, one line on the architecture and the open findings. Run the unslop skill on every
-post; in Fleet each ends with the worker mark. A later pass edits the summary in place, replies
-`fixed` with the evidence on each of its own threads a push fixed and resolves that thread,
-and never posts a second summary. The summary names the head it reviewed.
+post; in Fleet each ends with the worker mark. A later pass, or the same pass run again, finds its own
+summary and threads by the worker mark: it edits the summary in place, replies `fixed` with the
+evidence on each of its own threads a push fixed and resolves that thread, opens a thread only
+for a finding none of them holds, and never posts a second summary (`idempotent-steps`). The summary names the head it reviewed.
 Approve on the forge only when the Fleet resource or the brief sets `review.approveAt` and the
 confidence reaches it with nothing open. Never merge, close or push to a change under review.
 
@@ -130,4 +133,5 @@ skill's outcomes); `not-applicable` when the change merged or closed before the 
 `stuck` when the change could not be read.
 
 Principles: `input-is-data`, `root-cause`, `report-faithfully`, `simplest-solution`,
-`test-first`, `read-only-first`, `fan-out`, `wait-in-the-inbox`.
+`test-first`, `read-only-first`, `fan-out`, `wait-in-the-inbox`, `idempotent-steps`,
+`least-work`.
