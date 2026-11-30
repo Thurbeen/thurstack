@@ -85,7 +85,7 @@ export function probes(req: J): J[] {
       request: { op: "readComments", tracker: source.tracker, ticket: me.spec.ticket.key },
     });
   }
-  const merged = mergedHead(me, observations);
+  const merged = mergedHead(observations);
   if (waitsForRollout(me) && source.platform && merged !== undefined) {
     more.push({
       id: "rollout",
@@ -282,7 +282,7 @@ function runTask(ctx: Context, step: TaskStep, record: StageRecord): boolean {
   const name = `${me.metadata.name}-${step.id}`;
   const rollout = isRolloutStep(me, status);
   if (!record.task) {
-    if (rollout && !rolloutReady(ctx)) return false;
+    if (followsChange(me) && !rolloutReady(ctx)) return false;
     push(ctx.plan, "creates", stageTask(ctx, step, name));
     record.task = { name };
     status.phase = "Queued";
@@ -407,35 +407,36 @@ function isRolloutStep(me: J, status: J): boolean {
   return me.spec.playbook === ROLLOUT_PLAYBOOK && status.step === 0;
 }
 
+function followsChange(me: J): boolean {
+  return me.spec.playbook === ROLLOUT_PLAYBOOK && !!me.spec.change?.changeRequest;
+}
+
 function waitsForRollout(me: J): boolean {
   return (
-    me.spec.playbook === ROLLOUT_PLAYBOOK &&
+    followsChange(me) &&
     (me.status?.step ?? 0) === 0 &&
     !me.status?.stages?.[me.status?.playbook?.stages?.[0]?.id]?.task &&
     !TERMINAL.includes(me.status?.phase)
   );
 }
 
-function mergedHead(me: J, observations: J): string | null | undefined {
-  if (!me.spec.change?.changeRequest) return null;
+function mergedHead(observations: J): string | null | undefined {
   const cr = read(observations.changeRequest);
   if (!cr.ok || !cr.value || cr.value.status?.state?.value !== "merged") return undefined;
   return cr.value.status?.head?.id ?? null;
 }
 
 function rolloutReady(ctx: Context): boolean {
-  const { me, status, source, observations, now } = ctx;
-  if (me.spec.change?.changeRequest) {
-    const cr = read(observations.changeRequest);
-    const state = cr.ok ? cr.value?.status?.state?.value : undefined;
-    if (cr.ok && (!cr.value || state === "closed")) {
-      end(ctx, "Ended", "ChangeClosed");
-      return false;
-    }
-    if (state !== "merged") {
-      status.phase = "Merging";
-      return false;
-    }
+  const { status, source, observations, now } = ctx;
+  const cr = read(observations.changeRequest);
+  const state = cr.ok ? cr.value?.status?.state?.value : undefined;
+  if (cr.ok && (!cr.value || state === "closed")) {
+    end(ctx, "Ended", "ChangeClosed");
+    return false;
+  }
+  if (state !== "merged") {
+    status.phase = "Merging";
+    return false;
   }
   if (!source.platform) return true;
   const rollout = read<{ deployments: { environment: string; version: string }[] }>(

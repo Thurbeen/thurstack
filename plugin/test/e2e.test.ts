@@ -462,3 +462,69 @@ describe.skipIf(!FLEET)("the delivery loop under a real fleet", { timeout: 300_0
     expect(status?.body).toContain("CSV before XLSX");
   });
 });
+
+describe.skipIf(!FLEET)("the monitor kinds under a real fleet", { timeout: 300_000 }, () => {
+  it("schedules a sweep, turns one alert into one alert Task, and pages a declared Page", () => {
+    const fleet = new Fleet();
+    writeFake(fleet, "alerts.json", {
+      alerts: [{ key: "app-5xx", title: "app 5xx above 2%", severity: "high", text: "5xx at 4%" }],
+    });
+    fleet.apply({
+      apiVersion: "fleet/v1alpha1",
+      kind: "TaskConfig",
+      metadata: { name: "operate" },
+      spec: { harness: "claude-code" },
+    });
+    fleet.apply({
+      apiVersion: "fleet/v1alpha1",
+      kind: "MonitorSource",
+      metadata: { name: "prod" },
+      spec: {
+        scopes: [{ name: "app", objectives: ["99.9% of requests succeed"] }],
+        sweep: { everyMs: 3_600_000 },
+        alerts: { adapter: "fake" },
+        paging: { adapter: "fake", target: "app-oncall" },
+        tasks: { default: { taskConfig: "operate" } },
+      },
+    });
+    fleet.run("reconcile");
+
+    const sweep = briefed(fleet, "monitor");
+    const triage = briefed(fleet, "triage");
+    expect(sweep.spec.brief.split("\n")[0]).toBe(
+      "Use the thurstack skill. Playbook: health-sweep. Stage: monitor.",
+    );
+    expect(sweep.spec.brief).toContain("99.9% of requests succeed");
+    expect(triage.spec.brief.split("\n")[0]).toBe(
+      "Use the thurstack skill. Playbook: alert. Stage: triage.",
+    );
+    expect(triage.spec.brief).toContain("> 5xx at 4%");
+    const monitor = fleet.get("monitorsource", "prod");
+    expect(monitor.status.nextSweepAt).toBeGreaterThan(Date.now() + 3_000_000);
+
+    fleet.sweep();
+    fleet.sweep();
+    const items = fleet.list("WorkItem").map((item) => item.spec.playbook).sort();
+    expect(items).toEqual(["alert", "health-sweep"]);
+    expect(fleet.get("monitorsource", "prod").status.sweeps.skipped).toBeGreaterThan(0);
+
+    fleet.run(
+      "declare",
+      triage.metadata.name,
+      "--json",
+      JSON.stringify({ kind: "Page", id: "p1", severity: "critical", text: "checkout down" }),
+    );
+    sweepUntil(fleet, "the page", () => {
+      try {
+        return readFake(fleet, "pages.json").pages.length === 1;
+      } catch {
+        return false;
+      }
+    });
+    expect(readFake(fleet, "pages.json").pages[0]).toMatchObject({
+      target: "app-oncall",
+      severity: "critical",
+      text: "checkout down",
+    });
+  });
+});

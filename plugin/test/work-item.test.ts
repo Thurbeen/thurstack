@@ -418,3 +418,42 @@ describe("WorkItem retirement", () => {
     });
   });
 });
+
+describe("WorkItem from a MonitorSource", () => {
+  const monitor = {
+    apiVersion: "fleet/v1alpha1",
+    kind: "MonitorSource",
+    metadata: { name: "prod", uid: "uid-prod" },
+    spec: {
+      scopes: [{ name: "app" }],
+      platform: { adapter: "fake" },
+      tasks: { default: { taskConfig: "operate", host: "local/read-only" } },
+    },
+  };
+  const item = (playbook: string, status: J = {}) =>
+    workItem(
+      { source: { kind: "MonitorSource", name: "prod" }, playbook, input: { title: "t", text: "x" }, workspace: [] },
+      status,
+      { labels: { "thurstack.dev/monitor-source": "prod" } },
+    );
+
+  it("starts a release check at once when no change is to be followed, on the read-only place", () => {
+    const plan = reconcile(
+      request(item("release"), { ...seen(monitor, []), playbook: { known: contract("release") } }),
+    );
+    expect(plan.creates[0].spec).toMatchObject({
+      configRef: { name: "operate" },
+      host: "local/read-only",
+    });
+    expect(plan.creates[0].metadata.labels["thurstack.dev/monitor-source"]).toBe("prod");
+    expect(plan.effects).toBeUndefined();
+    expect(probes(request(item("release", { playbook: frozen("release"), step: 0 }), seen(monitor, [])))).toEqual([]);
+  });
+
+  it("deletes itself a day after it ends", () => {
+    const ended = (endedAt: number) =>
+      item("health-sweep", { phase: "Done", playbook: frozen("health-sweep"), step: 3, endedAt });
+    expect(reconcile(request(ended(NOW - 1000), seen(monitor, []))).delete).toBeUndefined();
+    expect(reconcile(request(ended(NOW - 86_400_000), seen(monitor, []))).delete).toBe(true);
+  });
+});
