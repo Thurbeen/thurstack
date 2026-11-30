@@ -369,6 +369,39 @@ describe("ReviewSource carried over from fleet-reviewer", () => {
     expect(reads.filter((probe: J) => probe.request?.op === "readHeadDate")).toEqual([]);
   });
 
+  describe("with more than 200 stale changes and one fresh change that sorts last", () => {
+    const stale = source({ filters: { staleAfterDays: 14 } });
+    const old = Array.from({ length: 250 }, (_, at) => change(at + 1));
+    const listing = listed([...old, change(999)]);
+    const dates = Object.fromEntries([
+      ...old.map((c) => [`headAt/acme/app#${c.number}`, { known: { headAt: NOW - 30 * DAY } }]),
+      ["headAt/acme/app#999", { known: { headAt: NOW } }],
+    ]);
+    const listedPass = reconcileWithReads(
+      request(stale, { ...storeAnswers, "list/acme/app": listing, ...dates }),
+    );
+    const next = source({ filters: { staleAfterDays: 14 } }, listedPass.status);
+    const attentionOf = (plan: J) =>
+      plan.status.conditions.find((c: J) => c.type === "NeedsAttention");
+
+    it("reads the fresh change's Review on the next pass", () => {
+      expect(probes(request(next, storeAnswers)).map((probe: J) => probe.id)).toContain(
+        "review/acme/app#999",
+      );
+    });
+
+    it("says TooMany on the passes between listings too", () => {
+      const between = reconcileWithReads(request(next, storeAnswers));
+      expect(attentionOf(listedPass)).toMatchObject({ status: "True", reason: "TooMany" });
+      expect(attentionOf(between)).toMatchObject({ status: "True", reason: "TooMany" });
+    });
+
+    it("does not read their head dates again on the next listing", () => {
+      const relisted = probes(request(next, { ...storeAnswers, "list/acme/app": listing }));
+      expect(relisted.filter((probe: J) => probe.request?.op === "readHeadDate")).toEqual([]);
+    });
+  });
+
   it("skips a change whose author was deleted when deletedAuthors is off", () => {
     const plan = reconcile(
       request(source({ filters: { deletedAuthors: false } }), {

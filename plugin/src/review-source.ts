@@ -19,8 +19,14 @@ const MAX_CHANGES = 200;
 const MAX_HEAD_DATE_READS = 100;
 const MAX_REVIEW_READS = 100;
 const ACCOUNT_FRESH_MS = 86_400_000;
+const MAX_HEAD_DATES = 1000;
 
-type RepositoryStatus = { listedAt?: number; unknown?: { why: string; at: number } };
+type RepositoryStatus = {
+  listedAt?: number;
+  open?: number;
+  unknown?: { why: string; at: number };
+};
+type HeadDate = { head: string; at: number };
 type ChangeEntry = {
   project: string;
   number: number;
@@ -135,7 +141,10 @@ function needsWhoami(spec: SourceSpec, status: J, now: number): boolean {
 }
 
 function knownHeadAt(status: J, project: string, change: OpenChange): number | undefined {
-  const previous: ChangeEntry | undefined = status?.changes?.[changeKey(project, change.number)];
+  const key = changeKey(project, change.number);
+  const dated: HeadDate | undefined = status?.headDates?.[key];
+  if (dated?.head === change.head) return dated.at;
+  const previous: ChangeEntry | undefined = status?.changes?.[key];
   return previous?.head === change.head ? previous.headAt : undefined;
 }
 
@@ -173,6 +182,7 @@ export function reconcile(req: J): J {
         observedGeneration: me.metadata.generation,
         repositories: old.repositories ?? {},
         changes: old.changes ?? {},
+        headDates: old.headDates ?? {},
         conditions: [
           condition(old.conditions, "Listed", false, "StoreUnknown", why, now),
           needsAttention(old.conditions, [{ reason: "StoreUnknown", message: why }], now),
@@ -190,6 +200,7 @@ export function reconcile(req: J): J {
         ...(old.account ? { account: old.account } : {}),
         repositories: old.repositories ?? {},
         changes: old.changes ?? {},
+        headDates: old.headDates ?? {},
         conditions: [
           ...(old.conditions ?? []).filter((c: J) => c.type !== "NeedsAttention"),
           needsAttention(old.conditions, [repeatedRepository(me.spec)], now),
@@ -242,7 +253,10 @@ export function reconcile(req: J): J {
     const status = repositories[repo.project];
     return status?.listedAt != null && !isStale(status);
   });
-  const count = Object.keys(changes).length;
+  const count = Math.max(
+    Object.keys(changes).length,
+    spec.repositories.reduce((sum, repo) => sum + (repositories[repo.project]?.open ?? 0), 0),
+  );
   const waitingBuilds = builds.value.some(
     (build) =>
       !isDeleting(build) && !build.status?.result && declaredChangeRequests(build).length === 0,
@@ -256,6 +270,7 @@ export function reconcile(req: J): J {
       changes: keepAtMost(changes, MAX_CHANGES, (entry) =>
         waitsForReview(entry, reviewedBefore, spec),
       ),
+      headDates: headDates(old, repositories, changes, now),
       conditions: [
         condition(
           old.conditions,
@@ -329,7 +344,7 @@ function mergeListings(spec: SourceSpec, old: J, observations: J, moment: Moment
       repositories[repository.project] = { ...previous, unknown: { why: listing.why, at: now } };
       continue;
     }
-    repositories[repository.project] = { listedAt: now };
+    repositories[repository.project] = { listedAt: now, open: listing.value.changes.length };
     for (const key of Object.keys(changes)) {
       if (changes[key]!.project === repository.project) delete changes[key];
     }
@@ -436,11 +451,29 @@ function keepAtMost<T>(
   return Object.fromEntries(keys.map((key) => [key, record[key]!]));
 }
 
-const DATE_EXCLUSIONS = new Set(["head-date", "stale"]);
-
 function waitsForReview(entry: ChangeEntry, reviewed: Set<string>, spec: SourceSpec): boolean {
-  if (entry.excluded && !DATE_EXCLUSIONS.has(entry.excluded)) return false;
+  if (entry.excluded) return false;
   return !reviewed.has(reviewName(spec.forge.host, entry.project, entry.number));
+}
+
+function headDates(
+  old: J,
+  repositories: Record<string, RepositoryStatus>,
+  changes: Record<string, ChangeEntry>,
+  now: number,
+): Record<string, HeadDate> {
+  const kept = (key: string) =>
+    Object.entries(repositories).some(
+      ([project, status]) => status.listedAt !== now && key.startsWith(`${project}#`),
+    );
+  const dates: Record<string, HeadDate> = {};
+  for (const [key, dated] of Object.entries<HeadDate>(old.headDates ?? {})) {
+    if (kept(key)) dates[key] = dated;
+  }
+  for (const [key, entry] of Object.entries(changes)) {
+    if (entry.headAt) dates[key] = { head: entry.head, at: entry.headAt };
+  }
+  return keepAtMost(dates, MAX_HEAD_DATES, () => true);
 }
 
 function unreadAccount(account: J | null): Trouble | null {
