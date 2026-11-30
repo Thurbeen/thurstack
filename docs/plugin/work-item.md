@@ -24,10 +24,11 @@ Written by the source or the parent item, never changed.
 | Field | Meaning |
 | --- | --- |
 | `phase`, `reason`, `endedAt` | See Phases; why and when it ended. |
+| `observedGeneration` | The spec generation the last pass read. |
 | `playbook` | The frozen playbook: its stages with their modes resolved. |
-| `step`, `stages.<id>` | The step it is on; per stage, its `task` or `child`, the `outcome`, the `outputs`, `skipped`, and `nextRoundAt` while soaking. |
+| `step`, `stages.<id>` | The step it is on; per stage, its `task`, or its `child` and `childUid`, the `outcome`, the `outputs`, `skipped`, and `nextRoundAt` while soaking. |
 | `outputs` | Every output so far, the handoff included. |
-| `change` | The last change a stage Task declared. |
+| `change` | The change it follows: the spec's, then the last one a stage Task declared. |
 | `rollout` | Where the merged change runs, and when that was checked. |
 | `notes` | The declared Decisions and Rulings, the last 50. |
 | `comment` | The ticket comment: its count `n` and the `digest` of what it says. |

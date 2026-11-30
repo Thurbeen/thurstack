@@ -61,7 +61,7 @@ source skips it; `filters.workerChanges: true` reviews it anyway.
 | `phase` | Always `Listing`. |
 | `observedGeneration` | The spec generation the last pass read. |
 | `repositories.<project>` | `listedAt`, the last complete listing; `unknown` (`why`, `at`) when the last try failed. |
-| `changes.<project>#<number>` | An open change: `url`, `head`, `base`, the filter that `excluded` it, and its `review`. The first 200. |
+| `changes.<project>#<number>` | An open change: `project`, `number`, `url`, `head`, `base`, the filter that `excluded` it, and its `review`. The first 200. |
 | `conditions` | `Listed` (every repository has a complete listing) and `NeedsAttention` (`TooMany` past 200 open changes, `InvalidSpec`, `VerbRefused`, `StoreUnknown`). |
 
 A repository named twice in `repositories` is listed once, with the first entry's settings, and

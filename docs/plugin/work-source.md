@@ -58,7 +58,7 @@ when the last ticket closes.
 | `listedAt`, `unknown` | The last complete listing; why and when the last try failed. |
 | `morePending` | Tickets wait for the next pass's 20 creates. |
 | `emptyBefore` | The last listing was empty while WorkItems exist. |
-| `conditions` | `Listed` and `NeedsAttention` (`EmptyListing`, `InvalidSpec` when `playbooks` is empty, `VerbRefused`), both on every pass. |
+| `conditions` | `Listed` and `NeedsAttention` (`StoreUnknown`, `EmptyListing`, `InvalidSpec` when `playbooks` is empty, `VerbRefused`), both on every pass. |
 
 Code: `plugin/src/work-source.ts`. Tests: `plugin/test/work-source.test.ts`.
 

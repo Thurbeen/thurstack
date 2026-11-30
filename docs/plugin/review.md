@@ -38,6 +38,7 @@ Written by the ReviewSource, never changed.
 | Field | Meaning |
 | --- | --- |
 | `phase` | See below. |
+| `observedGeneration` | The spec generation the last pass read. |
 | `head` | The change's head, from the listing or the ChangeRequest. |
 | `task` | The review Task: `name`, `uid` once seen, and the `head` its brief named. |
 | `lastResult`, `reviewed` | The latest result, and the latest `shipped` one: `head`, `generation`, `outcome`, `verdict`, `confidence`, `at`. |

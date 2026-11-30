@@ -153,3 +153,61 @@ describe("a pass over each stored object", () => {
     expect(planRefusals(reconciled.plan, object as J, manifest())).toEqual([]);
   });
 });
+
+describe("the restated gate", () => {
+  const item = stored.find((object) => object.kind === "WorkItem")!;
+  const deleting = { ...item, metadata: { ...item.metadata, deletionTimestamp: NOW } };
+  const refused: [string, J, J][] = [
+    ["a reserved status field", { status: { phase: "Done", host: {} } }, item],
+    ["a status the schema refuses", { status: { phase: "Nope" } }, item],
+    ["a field Fleet does not know", { requeue: true }, item],
+    ["nine effects", { effects: Array.from({ length: 9 }, (_, n) => effect(`k${n}`)) }, item],
+    ["one effect key twice", { effects: [effect("k"), effect("k")] }, item],
+    ["removeFinalizer on a live object", { removeFinalizer: true }, item],
+    ["delete on a deleting object", { delete: true }, deleting],
+    ["a create of a foreign kind", { creates: [created("ChangeRequest", "cr-1")] }, item],
+    ["a create named with two dots", { creates: [created("Task", "a..b")] }, item],
+    ["a create with a uid", { creates: [created("Task", "t", { uid: "u1" })] }, item],
+    ["a patch of a Task's brief", { patches: [patch({ brief: "x" })] }, item],
+    ["an amend without ifGeneration", { amends: [{ task: "t", uid: "u", text: "x" }] }, item],
+    ["a declare without a change", { declares: [{ task: "t", uid: "u" }] }, item],
+    ["a delete of itself", { deletes: [target(item)] }, item],
+    ["a notBefore that is no time", { notBefore: -1 }, item],
+  ];
+
+  it.each(refused)("refuses %s", (_what, plan, object) => {
+    expect(planRefusals(plan, object, manifest())).not.toEqual([]);
+  });
+
+  it("admits a plan with every verb in its bounds", () => {
+    const plan = {
+      status: { phase: "Running" },
+      notBefore: NOW,
+      creates: [created("Task", "wi-1-build")],
+      patches: [patch({ dispatch: true })],
+      appends: [{ task: "t", uid: "u", key: "answer-1", text: "x", answers: ["1"] }],
+      amends: [{ task: "t", uid: "u", text: "x", reason: "round 2", ifGeneration: 1 }],
+      declares: [{ task: "t", uid: "u", changeRequest: "https://forge.test/acme/app/pull/1" }],
+      deletes: [{ kind: "Task", name: "t", uid: "u" }],
+      effects: [effect("comment/1")],
+    };
+    expect(planRefusals(plan, item, manifest())).toEqual([]);
+    expect(planRefusals({ removeFinalizer: true }, deleting, manifest())).toEqual([]);
+  });
+});
+
+function effect(key: string): J {
+  return { key, request: { op: "comment" } };
+}
+
+function created(kind: string, name: string, metadata: J = {}): J {
+  return { apiVersion: "fleet/v1alpha1", kind, metadata: { name, ...metadata }, spec: {} };
+}
+
+function patch(spec: J): J {
+  return { kind: "Task", name: "t", uid: "u", spec };
+}
+
+function target(object: J): J {
+  return { kind: object.kind, name: object.metadata.name, uid: object.metadata.uid };
+}

@@ -151,7 +151,8 @@ FLEET_BIN=$(command -v fleet) pnpm test # also the end-to-end tests
   each example of these pages against the schemas; and, for each stored object, live, deleting
   and new, a whole pass whose probes and plan must be ones Fleet's gate admits (the plan
   fields, the reserved status fields, the bounds on creates, effects and verbs, the status
-  schema). `plugin/test/admission.ts` restates those rules from Fleet's gate.
+  schema). `plugin/test/admission.ts` restates those rules from Fleet's gate, except the ones
+  that need the store: a target's `uid`, who created a Task, and a created Task's own spec.
 - `plugin/test/ports.test.ts` runs the fake tracker, platform, alerts and paging adapters
   through `observe` and `perform`.
 - `plugin/test/observe.test.ts` runs each listing adapter: the fake against a directory, the
