@@ -87,10 +87,89 @@ jobs:
         env:
           FLEET_E2E_REQUIRED: "1"
 
+  setup-tests:
+    name: Setup script tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: sudo apt-get update && sudo apt-get install -y bats
+      - run: bats scripts/test/setup.bats
+
+  setup-linux:
+    name: Setup on Ubuntu (${{ matrix.scenario }})
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [fresh, partial]
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Fresh machine, then a re-run that must change and ask nothing
+        if: matrix.scenario == 'fresh'
+        run: |
+          bash scripts/test/setup-e2e.sh fresh --ref "$HEAD_SHA"
+          bash scripts/test/setup-e2e.sh rerun
+      - name: Partly installed machine
+        if: matrix.scenario == 'partial'
+        run: |
+          apt-get update && apt-get install -y git curl ca-certificates jq tmux
+          bash scripts/test/setup-e2e.sh partial "git curl jq tmux" --ref "$HEAD_SHA"
+
+  setup-macos:
+    name: Setup on macOS
+    runs-on: macos-latest
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: bash scripts/test/setup-e2e.sh fresh --ref "$HEAD_SHA"
+      - run: bash scripts/test/setup-e2e.sh rerun
+
+  setup-windows:
+    name: Setup on Windows
+    runs-on: windows-latest
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: First run
+        run: |
+          $null | pwsh -NoProfile -File scripts/setup.ps1 -Yes -Service:$false -Ref $env:HEAD_SHA
+          if ($LASTEXITCODE) { exit 1 }
+          if (-not (Test-Path "$HOME/.agents/skills/setup/SKILL.md")) { throw 'the setup skill is not installed' }
+          if (-not (Select-String -Quiet '^\[plugins\.thurstack\]' "$env:APPDATA/fleet/config.toml")) { throw 'the plugin is not registered' }
+      - name: A re-run changes and asks nothing
+        run: |
+          $files = "$env:APPDATA/fleet/config.toml", "$env:APPDATA/thurstack/setup.toml"
+          $before = $files | ForEach-Object { Get-Content -Raw $_ }
+          $log = $null | pwsh -NoProfile -File scripts/setup.ps1 *>&1 | Out-String
+          $status = $LASTEXITCODE
+          Write-Output $log
+          if ($status) { exit 1 }
+          if ($log -match 'installed|Press Enter') { throw 'the re-run installed or asked something' }
+          if ("$($files | ForEach-Object { Get-Content -Raw $_ })" -ne "$before") { throw 'the re-run changed a file' }
+
   all-checks:
     name: All Checks
     if: always()
-    needs: [conventional-commits, markdown-lint, shellcheck, static-checks, test]
+    needs:
+      [
+        conventional-commits,
+        markdown-lint,
+        shellcheck,
+        static-checks,
+        test,
+        setup-tests,
+        setup-linux,
+        setup-macos,
+        setup-windows,
+      ]
     runs-on: ubuntu-latest
     steps:
       - run: |

@@ -30,6 +30,8 @@ and run it.
      it, or to answer the feedback on that change: publish;
    - to review the local branch before it goes out: review, inline. A change already open on
      the forge goes to the review playbook instead.
+   - to install, set up, repair or re-check thurstack on this machine, or when `fleet doctor`
+     fails or a program a stage needs is missing: setup.
 3. **Otherwise classify the request** against the table below. When two fit, take the one
    that changes the least and record the choice as a ruling. A request that asks only for an
    answer is `investigate`. In Fleet, set the label: `fleet label <task> thurstack.dev/playbook=<name>`.

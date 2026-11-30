@@ -88,3 +88,15 @@ These cases check that its description triggers on Fleet work and only on it.
 | prn-rerun | This step may run twice after a restart; which house rule says how to make it safe to repeat? | `skill:principles` | yes | |
 | prn-lazy | Which of our rules says to stop reading once the question is answered? | `skill:principles` | yes | |
 | prn-retry-bug | The import job posts the same email twice when it is retried. | `skill:principles` | no | `playbook:bugfix` |
+
+## setup
+
+| Id | Brief | Target | Trigger | Instead |
+| --- | --- | --- | --- | --- |
+| set-first | I just got a new laptop; get thurstack working on it. | `skill:setup` | yes | |
+| set-doctor | `fleet doctor` fails on this machine and no Task starts; fix it. | `skill:setup` | yes | |
+| set-missing | The publish stage stopped with `fleet: command not found`. | `skill:setup` | yes | |
+| set-recheck | Re-check my thurstack install and tell me what is missing. | `skill:setup` | yes | |
+| set-installer | Write a one-command installer for our CLI so users can set it up. | `skill:setup` | no | `playbook:feature` |
+| set-bug | Our installer downloads node again on every run, even when it is there. | `skill:setup` | no | `playbook:bugfix` |
+| set-dev-env | Which tools do I need to build this repository, and which versions? | `skill:setup` | no | `playbook:investigate` |
