@@ -37,15 +37,18 @@ The skill folders each harness reads are listed in the build skill's
 
 - The skill goes to `.agents/skills/verify-<app>/`, plus the per-harness symlink that reference
   describes. Helpers live in its `scripts/`.
-- It lands through the normal change flow: a branch, small commits, then the publish skill. It
-  is never committed straight to the default branch.
-- **Evidence never enters the repository.** It goes outside the checkout, by default
-  `${TMPDIR:-/tmp}/verify-<app>/<run-id>/`. If the app can only write inside the checkout, use a
-  path the repository already ignores. The generated skill names the location.
+- It lands through the normal change flow: create the branch `feat/verify-<app>` before writing
+  anything, commit in small steps, then run the publish skill. It is never committed straight
+  to the default branch.
+- **Evidence never enters the repository.** Each run gets a run directory outside the
+  checkout, by default `${TMPDIR:-/tmp}/verify-<app>/<run-id>/`, laid out as `evidence/`
+  (kept), `data/` and `instance.env` (removed by Cleanup). If the app can only write inside the
+  checkout, use a path the repository already ignores. The generated skill names the location.
 
 ## Asking
 
-Follow `proceed-by-default`. Which surface is primary, which features to seed first, the port
+Load the principles skill and follow `proceed-by-default`. Rulings go in the change
+description (in Fleet, also in the result). Which surface is primary, which features to seed first, the port
 and the data directory: rulings. A person is asked only for what an approval class covers: a
 paid sandbox (`spend`), access to be granted (`permissions`), a shared environment to change
 (`deploy`).
@@ -80,16 +83,19 @@ and remove it in Cleanup.
 `SKILL.md` with frontmatter (`name: verify-<app>`, a `description` naming the app, its surface
 and when to use it) and these six `##` sections, each from what step 1 found, no placeholders:
 
-- **Launch:** the exact command and how to tell it is ready. Ready means usable, not a process
+- **Launch:** the exact command and how to tell it is ready. It creates the run directory and
+  prints `RUN_DIR`; every other helper needs it exported and refuses to run without it. Ready means usable, not a process
   that answers: migrations ran, seed data loaded, the first real request succeeds. It starts
   from an empty data directory. For a short-lived CLI: build once, then each drive runs in its
   own isolated session.
 - **Doctor:** one read-only check that this instance is worth driving: process up, expected
-  build, port owned by this run, auth valid. Run first, and again whenever anything looks off.
+  build (if the app does not report one, compare with the commit recorded at launch), port
+  held by the process id this run recorded, auth valid. Run first, and again whenever anything looks off.
 - **Drive:** the harness with real handles from this repository: accessible names, data
   attributes, prompt strings, routes, commands. Never coordinates or tab order.
 - **Evidence:** what to capture and where (the location above). Proof standards:
   - the real user path, not internal setters or test-only endpoints;
+  - each artefact records the feature id and the entry point, one per action taken;
   - the action and the resulting state, not only the final screen;
   - side effects (files written, rows stored, messages sent) next to what is visible;
   - mocks only where a production boundary already isolates the external system;
@@ -97,14 +103,18 @@ and when to use it) and these six `##` sections, each from what step 1 found, no
     never trusted by its name.
 - **Cleanup:** stop what this run started, by the process id or handle it recorded; never by
   process name. Remove instances and scratch state; the evidence survives.
-- **Helpers:** every script is executable, and its exact invocation is shown in the skill.
+- **Helpers:** every script is executable, runs from the repository root as
+  `.agents/skills/verify-<app>/scripts/<name>`, and its exact invocation is shown in the skill.
+  Feature files may shorten it to `scripts/<name>`.
 
 ### 3. Seed the feature map
 
-`features/README.md` plus one file per user-facing feature: start with three to five, found in
-routes, commands, menus or docs. Follow
-[the feature-map example](references/feature-map-example/README.md): an index, then each
-feature file with an H1, one paragraph, and exactly four `##` sections in order:
+`features/README.md` plus one file per user-facing feature: start with two to five, found in
+routes, commands, menus or docs. The index has four sections: the baseline (launch state, seed
+data, doctor), driving conventions, proof and skip reporting, the feature entry contract, then
+the list of features. Follow
+[the feature-map example](references/feature-map-example/README.md) for the format only: every
+handle, string and gotcha comes from this repository. Each feature file with an H1, one paragraph, and exactly four `##` sections in order:
 `Sub-features`, `How to get to it (user POV)`, `Driving it with <harness>`, `Gotchas`.
 
 If the seed data lacks what a journey needs, the journey fails and the reason goes in
@@ -117,7 +127,8 @@ Run the skill's own instructions once, end to end:
 1. Launch from an empty data directory; wait until ready.
 2. Doctor passes.
 3. Drive one mapped feature through its recipe.
-4. Capture its evidence at the named location.
+4. Capture its evidence at the named location: one artefact per action, each with its feature
+   id and entry point.
 5. Cleanup; nothing this run started is still running, no port it took is still held.
 6. The evidence is still at the named location.
 
@@ -128,8 +139,9 @@ local stack for a remote one), list every step the stand-in did that the target 
 
 ### 5. Land it
 
-Commit on a branch and run the publish skill. The change description carries the proof run:
-commands, the evidence paths, the stand-in gaps.
+Commit on the branch and run the publish skill. The change description carries the proof run:
+commands, the evidence paths, the stand-in gaps. If no change request can be opened, the commit
+body carries it instead.
 
 ## Maintain
 
@@ -169,11 +181,12 @@ Keep run notes (features covered, unreachable prerequisites, drift found) outsid
 
 ## Report
 
-Name the mode, the verdict (`proven` for create; `clean`, `changed` or `blocked` for maintain),
-the evidence paths, each feature as `verified`, `unreachable` (with its prerequisite) or `failed`,
+Name the mode, the verdict (`proven` or `stuck` with the step that failed, for create;
+`clean`, `changed` or `blocked` for maintain), the evidence paths, each feature as `verified`,
+`unproven` (mapped, not driven in this run), `unreachable` (with its prerequisite) or `failed`,
 any product gaps, and the change if one was opened.
 
-In a Fleet Task, follow the fleet-worker skill. The verdict and evidence go in the stage result:
+In a Fleet Task only, follow the fleet-worker skill. The verdict and evidence go in the stage result:
 
 ```sh
 fleet result <task> --generation <n> --outcome shipped \
@@ -184,8 +197,8 @@ fleet result <task> --generation <n> --outcome shipped \
 ```
 
 Pass only the outputs the Task declares; put the rest in `--summary` and `--artifact`. A
-`clean` maintain run is `shipped` without a change; `blocked` is `stuck`, with the blocker in
-the summary.
+`clean` maintain run is `shipped` without a change; `blocked` and a create run that is `stuck`
+are `stuck`, with the blocker in the summary.
 
 Principles: `proceed-by-default`, `prove-it-works`, `change-through-git`, `read-only-first`,
 `report-faithfully`, `no-silent-skips`, `smallest-blast-radius`, `fan-out`.

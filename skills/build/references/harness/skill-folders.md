@@ -14,8 +14,9 @@ the part of the product the change touches, and record the choice as a ruling.
 ## Writing a project skill
 
 create-verification-skill writes its `verify-<app>` skill to `.agents/skills/verify-<app>/`.
-When the team uses Claude Code, which reads only `.claude/skills/`, also add a relative symlink
-in the same change:
+When the team uses Claude Code (the repository has `.claude/` or `CLAUDE.md`, or the request
+came from Claude Code), which reads only `.claude/skills/`, also add a relative symlink in the
+same change:
 
 ```sh
 mkdir -p .claude/skills
