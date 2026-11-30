@@ -149,7 +149,7 @@ leave ready and merge to people.
    Under either setting, mark the change ready yourself: Fleet's own ready policy waits for a
    `shipped` result, which comes after the merge.
    - `merge: auto` (default): squash-merge once `fleet status changerequest <name> --json`
-     shows `state` open, `head.checks` `passed`, `reviewDecision` not `changes-requested`,
+     (`<name>` is the `name` on this Task's `ChangeRequest` declaration) shows `state` open, `head.checks` `passed`, `reviewDecision` not `changes-requested`,
      `threads.unresolved` 0 and `mergeable.value` true, pinned to the head that was checked.
      This is a Ruling, never a Question.
    - `merge: ask`: when the same conditions hold, ask `gate-merge-g<generation>` with options
