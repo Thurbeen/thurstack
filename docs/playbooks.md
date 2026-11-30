@@ -55,8 +55,8 @@ refine's outputs pass to build's brief, quoted. `build → publish` is one stage
 because it is one deliverable. review and learn run `inline` in the build Task, so the draft
 change leaves draft only after a fresh subagent has reviewed it and the `Solution:` note is in.
 The review stage is publish's own review step, so it runs once, and publish's Land section runs
-the `merge` gate: feedback answered, then ready and squash-merge. release is a chained playbook:
-the plugin starts it once the change merged, and it follows the change live.
+the `merge` gate: feedback answered, then ready and merge under the `merge` setting. release is
+a chained playbook: the plugin starts it once the change merged, and it follows the change live.
 
 ## The contract
 
@@ -97,8 +97,11 @@ class; otherwise the agent records a ruling and continues.
 | `irreversible-user-visible` | A choice users will see that is hard to reverse. |
 | `contradicts-instruction` | Anything against a stated instruction. |
 
-`merge: auto` (the default) marks a change ready and merges it once its checks and required
-reviews pass, where the repository's merge policy allows it; `merge: ask` makes it a question.
+`merge.flow: direct` (the default) marks a change ready and merges it once its checks and
+required reviews pass, with the method the repository allows; `auto-merge` and `queue` hand the
+merge to the forge, `ask` makes it a question and `draft` leaves it to a person. An
+administrator merge happens only under a repository's opt-in `merge.admin` exception
+([merge](../skills/fleet-worker/references/merge.md)).
 
 In Fleet, a gate is one declared Question whose answer arrives in the Task's inbox
 ([thurstack in Fleet](fleet.md)).

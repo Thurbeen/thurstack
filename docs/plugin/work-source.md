@@ -37,7 +37,7 @@ when the last ticket closes.
 | `workspace` | required | The workspace URLs of every stage Task: one change set across several repositories is one list. |
 | `playbooks` | required | Ticket type to playbook, with `default` for the rest. `skill:<name>` runs that one skill in one Task (`skill:figure-it-out`). A ticket with no match is excluded. |
 | `tasks.<stage>`, `tasks.default` | Fleet's default | `taskConfig` and `host` (the place) of the stage Tasks. |
-| `settings` | none | The settings every brief carries: `approval`, `merge`, `gates`, `stages`, `review` (`mode`, `post`, `engine`, `approveAt`, `source`), `learn`, `facts`, `gate`. See [settings](../../skills/thurstack/references/settings.md). `review.mode: task` needs `review.source`. |
+| `settings` | none | The settings every brief carries: `approval`, `merge` (`flow`, `method`, `admin`), `gates`, `stages`, `review` (`mode`, `post`, `engine`, `approveAt`, `source`), `learn`, `facts`, `gate`. See [settings](../../skills/thurstack/references/settings.md). `review.mode: task` needs `review.source`. |
 | `ready.policy` | Fleet's `[forge]` default | The ready policy set on each stage Task's `spec.forge.draft.policy`; `null` turns mark-ready off. |
 | `release.platform` | none | The platform adapter that says where a merged change runs. Without it the release check starts at the merge. |
 | `release.environments` | any one | The environments the change must reach before the check starts. |

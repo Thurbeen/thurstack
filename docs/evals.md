@@ -105,6 +105,8 @@ section that a brief quotes where it says `{{input}}`:
 - Forge: stub                            bare origin and the gh stand-in
 - Check: `make check`                    the stand-in's required check
 - Registry: blocked                      npm_config_registry points nowhere
+- Methods: rebase                        the merge methods the stand-in allows (squash)
+- Checks: blocked                        the required check never starts; only --admin merges
 
 ### main: feat: keep item history       one commit: <branch>: <message>
 

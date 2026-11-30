@@ -47,9 +47,9 @@ Fleet resource or the brief. It never adds a file to hold it.
 
 ```text
 open                                              review         land
-rebase ─► gate ─► stale docs ─► description ─► draft ─► inline ─► feedback ─► ready ─► squash-merge
-                                artefact first,          fresh             merge: auto, or
-                                unslop                   subagent          a question under ask
+rebase ─► gate ─► stale docs ─► description ─► draft ─► inline ─► feedback ─► ready ─► merge
+                                artefact first,          fresh             merge.flow: direct,
+                                unslop                   subagent          auto-merge, queue, ask, draft
 ```
 
 The description opens with the before and after artefact, from the project's `verify-*`
