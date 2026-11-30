@@ -22,6 +22,29 @@ deletes its review Task.
   no longer has the change. It also retires when its source is gone. A person who deletes the
   review Task cancels the review of that head; the next push starts a new Task.
 
+## Spec
+
+Written by the ReviewSource, never changed.
+
+| Field | Meaning |
+| --- | --- |
+| `source` | Its ReviewSource. |
+| `change` | `host`, `project`, `number` and `url` of the change. |
+| `workspace` | What the review Task clones. |
+| `changeRequest`, `build` | For a build Task's change: the ChangeRequest that carries its state and head, and the build Task. |
+
+## Status
+
+| Field | Meaning |
+| --- | --- |
+| `phase` | See below. |
+| `head` | The change's head, from the listing or the ChangeRequest. |
+| `task` | The review Task: `name`, `uid` once seen, and the `head` its brief named. |
+| `lastResult`, `reviewed` | The latest result, and the latest `shipped` one: `head`, `generation`, `outcome`, `verdict`, `confidence`, `at`. |
+| `seenAt` | When a listing last had the change. |
+| `cancelledHead` | The head whose Task a person deleted. |
+| `conditions` | See below. |
+
 Phases: `Queued`, `Reviewing`, `Reviewed`, `Cancelled`, `Retiring`. Conditions: `Reviewed` (the
 current head has a shipped result), `NeedsAttention` (`TaskNeedsAttention`, `ResultNotShipped`,
 `VerbRefused`, `StoreUnknown`) and, once it retires, `Retiring` with the reason beside them. While its

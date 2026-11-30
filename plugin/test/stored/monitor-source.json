@@ -1,0 +1,73 @@
+[
+  {
+    "apiVersion": "fleet/v1alpha1",
+    "kind": "MonitorSource",
+    "metadata": {
+      "name": "prod",
+      "uid": "u2-c40ae1e2c9f2600a",
+      "generation": 1,
+      "resourceVersion": 70,
+      "creationTimestamp": 1796038759483
+    },
+    "spec": {
+      "alerts": {
+        "adapter": "fake"
+      },
+      "paging": {
+        "adapter": "fake",
+        "target": "app-oncall"
+      },
+      "scopes": [
+        {
+          "name": "app",
+          "objectives": ["99.9% of requests succeed"]
+        }
+      ],
+      "sweep": {
+        "everyMs": 3600000
+      },
+      "tasks": {
+        "default": {
+          "taskConfig": "operate"
+        }
+      }
+    },
+    "status": {
+      "alerts": {
+        "app-5xx": {
+          "item": "alert-prod-80083564-mx373sbz",
+          "seen": true,
+          "since": 1796038759727
+        }
+      },
+      "conditions": [
+        {
+          "lastTransitionTime": 1796038759727,
+          "message": "",
+          "reason": "None",
+          "status": "False",
+          "type": "NeedsAttention"
+        }
+      ],
+      "host": {
+        "generation": 1,
+        "observedAt": 1796038776515,
+        "verbs": []
+      },
+      "nextSweepAt": 1796042376515,
+      "notBefore": 1796038836515,
+      "observedGeneration": 1,
+      "phase": "Watching",
+      "polledAt": {
+        "alerts": 1796038776515
+      },
+      "releases": {},
+      "sweeps": {
+        "seen": 1,
+        "skipped": 4,
+        "started": 1
+      },
+      "versions": {}
+    }
+  }
+]

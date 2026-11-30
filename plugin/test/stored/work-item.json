@@ -1,0 +1,567 @@
+[
+  {
+    "apiVersion": "fleet/v1alpha1",
+    "kind": "WorkItem",
+    "metadata": {
+      "name": "wi-acme-app-1-1d0acab0",
+      "uid": "u5-b15cce28c872009e",
+      "generation": 1,
+      "resourceVersion": 214,
+      "labels": {
+        "fleet.dev/plugin": "thurstack",
+        "thurstack.dev/work-source": "app"
+      },
+      "finalizers": ["fleet.dev/plugin/thurstack"],
+      "creationTimestamp": 1796038710747
+    },
+    "spec": {
+      "depth": 0,
+      "input": {
+        "text": "As CSV, please.",
+        "title": "Export the pantry",
+        "url": "https://tracker.test/acme/app/1"
+      },
+      "playbook": "feature",
+      "source": {
+        "kind": "WorkSource",
+        "name": "app"
+      },
+      "ticket": {
+        "key": "acme/app#1",
+        "url": "https://tracker.test/acme/app/1"
+      },
+      "workspace": ["git+https://forge.test/acme/app.git#main"]
+    },
+    "status": {
+      "change": {
+        "changeRequest": "cr-fe0fd6b2bd6c",
+        "url": "https://forge.test/acme/app/pull/7"
+      },
+      "comment": {
+        "digest": "65b7539094c425c1",
+        "n": 6
+      },
+      "conditions": [
+        {
+          "lastTransitionTime": 1796038756859,
+          "message": "",
+          "reason": "Done",
+          "status": "True",
+          "type": "Done"
+        },
+        {
+          "lastTransitionTime": 1796038710752,
+          "message": "",
+          "reason": "None",
+          "status": "False",
+          "type": "NeedsAttention"
+        },
+        {
+          "lastTransitionTime": 1796038724091,
+          "message": "",
+          "reason": "None",
+          "status": "False",
+          "type": "WaitingOnPerson"
+        }
+      ],
+      "effects": {
+        "comment/1": {
+          "intent": {
+            "at": 1796038710752,
+            "generation": 1
+          },
+          "receipt": {
+            "at": 1796038712251,
+            "outcome": {
+              "done": {
+                "id": "1"
+              }
+            }
+          }
+        },
+        "comment/2": {
+          "intent": {
+            "at": 1796038716668,
+            "generation": 1
+          },
+          "receipt": {
+            "at": 1796038718215,
+            "outcome": {
+              "done": {
+                "edited": true,
+                "id": "1"
+              }
+            }
+          }
+        },
+        "comment/3": {
+          "intent": {
+            "at": 1796038724091,
+            "generation": 1
+          },
+          "receipt": {
+            "at": 1796038725029,
+            "outcome": {
+              "done": {
+                "edited": true,
+                "id": "1"
+              }
+            }
+          }
+        },
+        "comment/4": {
+          "intent": {
+            "at": 1796038727274,
+            "generation": 1
+          },
+          "receipt": {
+            "at": 1796038728188,
+            "outcome": {
+              "done": {
+                "edited": true,
+                "id": "1"
+              }
+            }
+          }
+        },
+        "comment/5": {
+          "intent": {
+            "at": 1796038730207,
+            "generation": 1
+          },
+          "receipt": {
+            "at": 1796038730864,
+            "outcome": {
+              "done": {
+                "edited": true,
+                "id": "1"
+              }
+            }
+          }
+        },
+        "comment/6": {
+          "intent": {
+            "at": 1796038756859,
+            "generation": 1
+          },
+          "receipt": {
+            "at": 1796038757846,
+            "outcome": {
+              "done": {
+                "edited": true,
+                "id": "1"
+              }
+            }
+          }
+        },
+        "question/wi-acme-app-1-1d0acab0-refine/gate-scope-g1": {
+          "intent": {
+            "at": 1796038716668,
+            "generation": 1
+          },
+          "receipt": {
+            "at": 1796038717927,
+            "outcome": {
+              "done": {
+                "id": "2"
+              }
+            }
+          }
+        }
+      },
+      "endedAt": 1796038756859,
+      "host": {
+        "generation": 1,
+        "observedAt": 1796038756859,
+        "verbs": [
+          {
+            "ok": "deleted"
+          },
+          {
+            "ok": "deleted"
+          }
+        ]
+      },
+      "notBefore": 1796039356859,
+      "notes": [
+        {
+          "key": "note/wi-acme-app-1-1d0acab0-refine/r1",
+          "kind": "Ruling",
+          "reason": "simplest",
+          "text": "CSV before XLSX"
+        }
+      ],
+      "observedGeneration": 1,
+      "outputs": {
+        "acceptance": ["GET /export.csv returns the pantry"],
+        "changeUrl": "https://forge.test/acme/app/pull/7",
+        "checks": ["export.csv 200"],
+        "decisions": ["CSV only"],
+        "evidence": ["pnpm test: 41 passed"],
+        "plan": {
+          "steps": ["endpoint", "button"]
+        },
+        "verdict": "healthy"
+      },
+      "phase": "Done",
+      "playbook": {
+        "group": "deliver",
+        "name": "feature",
+        "stages": [
+          {
+            "id": "refine",
+            "mode": "task",
+            "outputs": {
+              "acceptance": "array!",
+              "decisions": "array!",
+              "plan": "object!",
+              "rulings": "array"
+            },
+            "skill": "refine"
+          },
+          {
+            "id": "build",
+            "mode": "task",
+            "outputs": {
+              "changeUrl": "string!",
+              "evidence": "array!"
+            },
+            "skill": "build",
+            "then": "publish"
+          },
+          {
+            "id": "review",
+            "mode": "inline",
+            "outputs": {
+              "confidence": "number",
+              "verdict": "string!"
+            },
+            "skill": "review"
+          },
+          {
+            "id": "learn",
+            "mode": "inline",
+            "outputs": {},
+            "skill": "build#learn",
+            "when": "the learn setting is on"
+          },
+          {
+            "id": "release",
+            "mode": "task",
+            "outputs": {},
+            "playbook": "release"
+          }
+        ]
+      },
+      "sent": [
+        "comment/1",
+        "question/wi-acme-app-1-1d0acab0-refine/gate-scope-g1",
+        "comment/2",
+        "comment/3",
+        "comment/4",
+        "comment/5",
+        "comment/6"
+      ],
+      "stages": {
+        "build": {
+          "outcome": "shipped",
+          "outputs": {
+            "changeUrl": "https://forge.test/acme/app/pull/7",
+            "evidence": ["pnpm test: 41 passed"],
+            "verdict": "approve"
+          },
+          "task": {
+            "name": "wi-acme-app-1-1d0acab0-build",
+            "uid": "u59-3892751584ff3304"
+          }
+        },
+        "refine": {
+          "outcome": "shipped",
+          "outputs": {
+            "acceptance": ["GET /export.csv returns the pantry"],
+            "decisions": ["CSV only"],
+            "plan": {
+              "steps": ["endpoint", "button"]
+            }
+          },
+          "task": {
+            "name": "wi-acme-app-1-1d0acab0-refine",
+            "uid": "u8-4ba0225d85fbe3cb"
+          }
+        },
+        "release": {
+          "child": "wi-acme-app-1-1d0acab0-release",
+          "childUid": "u96-f14ff16de62fb1a8",
+          "outcome": "shipped",
+          "outputs": {
+            "acceptance": ["GET /export.csv returns the pantry"],
+            "changeUrl": "https://forge.test/acme/app/pull/7",
+            "checks": ["export.csv 200"],
+            "decisions": ["CSV only"],
+            "evidence": ["pnpm test: 41 passed"],
+            "plan": {
+              "steps": ["endpoint", "button"]
+            },
+            "verdict": "healthy"
+          }
+        }
+      },
+      "step": 3
+    }
+  },
+  {
+    "apiVersion": "fleet/v1alpha1",
+    "kind": "WorkItem",
+    "metadata": {
+      "name": "wi-acme-app-1-1d0acab0-release",
+      "uid": "u96-f14ff16de62fb1a8",
+      "generation": 1,
+      "resourceVersion": 217,
+      "labels": {
+        "fleet.dev/plugin": "thurstack",
+        "thurstack.dev/parent": "wi-acme-app-1-1d0acab0",
+        "thurstack.dev/work-source": "app"
+      },
+      "finalizers": ["fleet.dev/plugin/thurstack"],
+      "creationTimestamp": 1796038730682
+    },
+    "spec": {
+      "change": {
+        "changeRequest": "cr-fe0fd6b2bd6c",
+        "url": "https://forge.test/acme/app/pull/7"
+      },
+      "depth": 1,
+      "handoff": {
+        "acceptance": ["GET /export.csv returns the pantry"],
+        "changeUrl": "https://forge.test/acme/app/pull/7",
+        "decisions": ["CSV only"],
+        "evidence": ["pnpm test: 41 passed"],
+        "plan": {
+          "steps": ["endpoint", "button"]
+        },
+        "verdict": "approve"
+      },
+      "input": {
+        "text": "As CSV, please.",
+        "title": "Export the pantry",
+        "url": "https://tracker.test/acme/app/1"
+      },
+      "parent": "wi-acme-app-1-1d0acab0",
+      "playbook": "release",
+      "source": {
+        "kind": "WorkSource",
+        "name": "app"
+      },
+      "ticket": {
+        "key": "acme/app#1",
+        "url": "https://tracker.test/acme/app/1"
+      },
+      "workspace": ["git+https://forge.test/acme/app.git#main"]
+    },
+    "status": {
+      "change": {
+        "changeRequest": "cr-fe0fd6b2bd6c",
+        "url": "https://forge.test/acme/app/pull/7"
+      },
+      "comment": {
+        "digest": "a1a6e997af63e0fe",
+        "n": 6
+      },
+      "conditions": [
+        {
+          "lastTransitionTime": 1796038754224,
+          "message": "",
+          "reason": "Done",
+          "status": "True",
+          "type": "Done"
+        },
+        {
+          "lastTransitionTime": 1796038730877,
+          "message": "",
+          "reason": "None",
+          "status": "False",
+          "type": "NeedsAttention"
+        },
+        {
+          "lastTransitionTime": 1796038730877,
+          "message": "",
+          "reason": "None",
+          "status": "False",
+          "type": "WaitingOnPerson"
+        }
+      ],
+      "effects": {
+        "comment/1": {
+          "intent": {
+            "at": 1796038730877,
+            "generation": 1
+          },
+          "receipt": {
+            "at": 1796038732325,
+            "outcome": {
+              "done": {
+                "id": "4"
+              }
+            }
+          }
+        },
+        "comment/2": {
+          "intent": {
+            "at": 1796038734718,
+            "generation": 1
+          },
+          "receipt": {
+            "at": 1796038736078,
+            "outcome": {
+              "done": {
+                "edited": true,
+                "id": "4"
+              }
+            }
+          }
+        },
+        "comment/3": {
+          "intent": {
+            "at": 1796038739017,
+            "generation": 1
+          },
+          "receipt": {
+            "at": 1796038740551,
+            "outcome": {
+              "done": {
+                "edited": true,
+                "id": "4"
+              }
+            }
+          }
+        },
+        "comment/4": {
+          "intent": {
+            "at": 1796038746366,
+            "generation": 1
+          },
+          "receipt": {
+            "at": 1796038747680,
+            "outcome": {
+              "done": {
+                "edited": true,
+                "id": "4"
+              }
+            }
+          }
+        },
+        "comment/5": {
+          "intent": {
+            "at": 1796038754224,
+            "generation": 1
+          },
+          "receipt": {
+            "at": 1796038755279,
+            "outcome": {
+              "done": {
+                "edited": true,
+                "id": "4"
+              }
+            }
+          }
+        },
+        "comment/6": {
+          "intent": {
+            "at": 1796038757852,
+            "generation": 1
+          },
+          "receipt": {
+            "at": 1796038758872,
+            "outcome": {
+              "done": {
+                "edited": true,
+                "id": "4"
+              }
+            }
+          }
+        }
+      },
+      "endedAt": 1796038754224,
+      "host": {
+        "generation": 1,
+        "observedAt": 1796038757852,
+        "verbs": []
+      },
+      "notBefore": 1796039357852,
+      "notes": [],
+      "observedGeneration": 1,
+      "outputs": {
+        "acceptance": ["GET /export.csv returns the pantry"],
+        "changeUrl": "https://forge.test/acme/app/pull/7",
+        "checks": ["export.csv 200"],
+        "decisions": ["CSV only"],
+        "evidence": ["pnpm test: 41 passed"],
+        "plan": {
+          "steps": ["endpoint", "button"]
+        },
+        "verdict": "healthy"
+      },
+      "phase": "Done",
+      "playbook": {
+        "group": "operate",
+        "name": "release",
+        "stages": [
+          {
+            "id": "watch",
+            "mode": "task",
+            "outputs": {
+              "checks": "array!",
+              "findings": "array",
+              "verdict": "string!"
+            },
+            "skill": "monitor"
+          },
+          {
+            "id": "bugfix",
+            "mode": "task",
+            "outputs": {},
+            "playbook": "bugfix",
+            "when": "verdict is degraded"
+          },
+          {
+            "id": "incident",
+            "mode": "task",
+            "outputs": {},
+            "playbook": "incident",
+            "when": "verdict is broken"
+          }
+        ]
+      },
+      "rollout": {
+        "checkedAt": 1796038739017,
+        "deployments": [
+          {
+            "environment": "prod",
+            "version": "v2"
+          }
+        ]
+      },
+      "sent": ["comment/1", "comment/2", "comment/3", "comment/4", "comment/5", "comment/6"],
+      "stages": {
+        "bugfix": {
+          "skipped": "when"
+        },
+        "incident": {
+          "skipped": "when"
+        },
+        "watch": {
+          "outcome": "shipped",
+          "outputs": {
+            "checks": ["export.csv 200"],
+            "verdict": "healthy"
+          },
+          "task": {
+            "name": "wi-acme-app-1-1d0acab0-release-watch",
+            "uid": "u129-ab156b48342e8994"
+          }
+        }
+      },
+      "step": 3
+    }
+  }
+]

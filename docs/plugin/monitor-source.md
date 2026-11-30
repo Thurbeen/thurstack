@@ -20,6 +20,20 @@ check per new version. Applied by a person, for a read-only place.
 }
 ```
 
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `scopes[]` | required | `name` (the service the platform reports) and its `objectives`, quoted in each sweep's brief. |
+| `sweep.everyMs` | no sweep | How often a health sweep starts; at least 60000. |
+| `alerts` | no alerts | `adapter`, optional `apiUrl` and `tokenEnv`, `pollMs` (default 60000, at least 10000). |
+| `platform` | no release checks | `adapter`, optional `apiUrl` and `tokenEnv`, `pollMs` (default 300000, at least 60000). |
+| `tracker` | none | Where a declared Finding is filed: `adapter`, `project`. |
+| `paging` | none | Where a declared Page goes: `adapter`, `target`, `severities` (default `critical`, `high`). |
+| `workspace` | none | The workspace URLs of the Tasks. |
+| `tasks`, `settings`, `capacity`, `route` | as on a [WorkSource](work-source.md) | |
+| `release.soakMs`, `release.rounds` | 1 hour, 3 | The soak window of a release check and its rounds. |
+
+One of `sweep`, `alerts` and `platform` must be set, or nothing is watched (`InvalidSpec`).
+
 - **Sweeps.** The first pass starts a `health-sweep` item, and `status.nextSweepAt` schedules
   the next one `sweep.everyMs` later through `notBefore`. A sweep that comes due while the last
   one still runs is skipped and counted.
@@ -34,10 +48,18 @@ check per new version. Applied by a person, for a read-only place.
 - Findings go to `tracker`, Pages to `paging`, and `tasks`, `settings`, `capacity`, `route` and
   `release.soakMs`/`rounds` work as on a WorkSource.
 
-Status: `nextSweepAt`, `sweeps` (`started`, `skipped`), `alerts` (each firing key and its item),
-`versions`, `releases` (new versions whose item is not seen yet), `polledAt`, and
-`NeedsAttention`: `AlertsUnknown` or `VersionsUnknown` when a port answers Unknown,
-`InvalidSpec` when none of `sweep`, `alerts` and `platform` is set, `VerbRefused`.
+## Status
+
+| Field | Meaning |
+| --- | --- |
+| `phase` | Always `Watching`. |
+| `observedGeneration` | The spec generation the last pass read. |
+| `nextSweepAt`, `sweeps` | When the next sweep starts; how many `started`, were `seen` as items, and were `skipped`. |
+| `alerts.<key>` | A firing alert: its `item`, `since`, and `seen` once the item exists. |
+| `versions.<service>/<environment>` | The version last seen there. |
+| `releases.<item>` | A new version whose item is not seen yet. |
+| `polledAt` | When `alerts` and `versions` were last asked. |
+| `conditions` | `NeedsAttention`: `AlertsUnknown` or `VersionsUnknown` when a port answers Unknown, `InvalidSpec`, `VerbRefused`, `StoreUnknown`. |
 
 Code: `plugin/src/monitor-source.ts`. Tests: `plugin/test/monitor-source.test.ts`.
 

@@ -54,11 +54,18 @@ source skips it; `filters.workerChanges: true` reviews it anyway.
 | `route` | none | The Gateway route for the review Tasks' Questions (label `gateway.fleet.dev/route`). |
 | `pollMs` | `300000` | How often each repository is listed; at least 60000. |
 
-Status: `repositories` (when each was last listed, or why it could not be), `changes` (each
-open change with its head, the filter that excluded it, and its Review), and the conditions
-`Listed` and `NeedsAttention` (`TooMany` past 200 open changes, `InvalidSpec`, `VerbRefused`,
-`StoreUnknown`). A repository named twice in `repositories` is listed once, with the first
-entry's settings, and raises `InvalidSpec`.
+## Status
+
+| Field | Meaning |
+| --- | --- |
+| `phase` | Always `Listing`. |
+| `observedGeneration` | The spec generation the last pass read. |
+| `repositories.<project>` | `listedAt`, the last complete listing; `unknown` (`why`, `at`) when the last try failed. |
+| `changes.<project>#<number>` | An open change: `url`, `head`, `base`, the filter that `excluded` it, and its `review`. The first 200. |
+| `conditions` | `Listed` (every repository has a complete listing) and `NeedsAttention` (`TooMany` past 200 open changes, `InvalidSpec`, `VerbRefused`, `StoreUnknown`). |
+
+A repository named twice in `repositories` is listed once, with the first entry's settings, and
+raises `InvalidSpec`.
 
 Code: `plugin/src/review-source.ts`, with `filters.ts`. Tests:
 `plugin/test/review-source.test.ts`, and `plugin/test/observe.test.ts` for the listing adapters.
