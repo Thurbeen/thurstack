@@ -114,9 +114,14 @@ function answers(input: WriteBackInput): J[] {
   const replies = comments.value.comments
     .filter((comment) => !comment.mine)
     .sort((a, b) => a.at - b.at);
-  return postedQuestions(input.tasks, input.effects).flatMap(({ task, fact, postedAt }) => {
-    const reply = replies.find((comment) => comment.at > postedAt);
+  const used = new Set<string>();
+  const posted = postedQuestions(input.tasks, input.effects).sort(
+    (a, b) => a.postedAt - b.postedAt,
+  );
+  return posted.flatMap(({ task, fact, postedAt }) => {
+    const reply = replies.find((comment) => comment.at > postedAt && !used.has(comment.id));
     if (!reply) return [];
+    used.add(reply.id);
     return [
       {
         task: task.metadata.name,
@@ -171,7 +176,8 @@ export function statusComment(
   const digest = createHash("sha256").update(body).digest("hex").slice(0, 16);
   if (previous?.digest === digest) return null;
   const n = previous?.n ?? 0;
-  if (n > 0 && !effects?.[`comment/${n}`]?.receipt) return null;
+  const last = effects?.[`comment/${n}`];
+  if (last && !last.receipt) return null;
   return {
     effect: { key: `comment/${n + 1}`, request: { body, marker: item } },
     comment: { n: n + 1, digest },

@@ -120,7 +120,8 @@ Applied by a person. Every `pollMs` it lists the open tickets of a tracker proje
 every intake label, and creates one `WorkItem` per ticket, named `wi-<ticket>-<hash>`. The
 ticket's type picks the playbook. When a ticket leaves the listing (closed, or a label removed),
 the source deletes its `WorkItem`, whose finalizer retires its Tasks and posts a last comment.
-An Unknown listing deletes nothing.
+An Unknown listing deletes nothing, and neither does an empty one while WorkItems exist: that
+raises `NeedsAttention` (`EmptyListing`) for a person to check the intake.
 
 ```json
 {
@@ -210,7 +211,8 @@ flowchart TD
   review as soon as the build declares its change. `inline` keeps review in the build Task.
 - **Gates.** The worker declares a gate as a Question. The stage Tasks carry the Question route,
   so the Gateway posts it; with a ticket, the plugin also posts it on the ticket and appends the
-  first reply written after it to the Task's inbox as the answer (`answers: [<id>]`).
+  first reply written after it to the Task's inbox as the answer (`answers: [<id>]`); one
+  reply answers one Question, oldest Question first.
 - **Write-back.** On a ticket, the plugin keeps one comment up to date with the stage states,
   the change and every declared Decision and Ruling, edited in place. A declared Finding is
   filed as a new ticket when the source has a tracker; a Page goes to the paging adapter when
@@ -223,6 +225,8 @@ flowchart TD
   same Task (`reason: round <n>`, fenced with `ifGeneration`), never by a sleeping worker. A
   verdict other than healthy, or the last round, moves on: `bugfix` on degraded, `incident` on
   broken. A closed change ends the item.
+- **Lost creates.** A Task or child recorded but never seen is created again under the same
+  name; only one that was seen and then disappeared ends the item.
 - **Finishing.** `Done` and `Ended` delete the stage Tasks. A person who deletes a stage Task
   ends the item. A WorkSource item stays until its
   ticket leaves the intake; deleting it posts a last comment on the ticket. A MonitorSource item
@@ -263,6 +267,8 @@ Applied by a person for a read-only place.
 - **New versions.** Every `platform.pollMs` (default five minutes) it asks the platform which
   version of each scope runs where. The first answer is the baseline; each later change starts a
   `release` item with the old and new version and the release notes.
+- An alert, version or sweep is claimed only when its item fits in the plan's 20 creates; the
+  rest wait for the next pass, five seconds later. A claimed item never seen is created again.
 - Findings go to `tracker`, Pages to `paging`, and `tasks`, `settings`, `capacity`, `route` and
   `release.soakMs`/`rounds` work as on a WorkSource.
 

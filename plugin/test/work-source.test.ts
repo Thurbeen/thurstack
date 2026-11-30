@@ -88,7 +88,9 @@ describe("WorkSource reconcile", () => {
     expect(kept.creates).toBeUndefined();
     expect(kept.deletes).toBeUndefined();
 
-    const gone = reconcile(request(workSource(), seen([mine, child], { tickets: listed([]) })));
+    const gone = reconcile(
+      request(workSource(), seen([mine, child], { tickets: listed([ticket(2)]) })),
+    );
     expect(gone.deletes).toEqual([{ kind: "WorkItem", name, uid: "uid-1" }]);
   });
 
@@ -122,5 +124,24 @@ describe("WorkSource for one skill", () => {
     );
     expect(plan.creates[0].spec).toMatchObject({ skill: "figure-it-out" });
     expect(plan.creates[0].spec.playbook).toBeUndefined();
+  });
+});
+
+describe("WorkSource safety", () => {
+  it("retires nothing on an empty listing while it has WorkItems", () => {
+    const name = itemName("app", "acme/app#1");
+    const plan = reconcile(
+      request(workSource(), seen([workItem({}, {}, { name })], { tickets: listed([]) })),
+    );
+    expect(plan.deletes).toBeUndefined();
+    expect(plan.status.conditions).toContainEqual(
+      expect.objectContaining({ type: "NeedsAttention", status: "True", reason: "EmptyListing" }),
+    );
+  });
+
+  it("lists again soon while tickets wait to be created", () => {
+    const many = Array.from({ length: 25 }, (_, i) => ticket(i + 1));
+    const plan = reconcile(request(workSource(), seen([], { tickets: listed(many) })));
+    expect(probes(request(workSource({}, plan.status), seen([])))).toHaveLength(1);
   });
 });

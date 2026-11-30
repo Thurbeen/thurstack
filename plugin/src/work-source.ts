@@ -30,7 +30,8 @@ export function probes(req: J): J[] {
   const now = Number(req.now);
   const pollMs = me.spec.pollMs ?? DEFAULT_POLL_MS;
   const lastTry = Math.max(me.status?.listedAt ?? 0, me.status?.unknown?.at ?? 0);
-  if ("tickets" in observations || now - lastTry < pollMs) return [];
+  const due = me.status?.morePending || now - lastTry >= pollMs;
+  if ("tickets" in observations || !due) return [];
   return [
     {
       id: "tickets",
@@ -93,14 +94,26 @@ export function reconcile(req: J): J {
     if (!existing.has(item)) creates.push(newItem(me, ticket, playbook, item));
   }
   const listedItems = new Set(Object.values(tickets).map((t) => t.item));
-  const deletes = roots
-    .filter((item) => !isDeleting(item) && !listedItems.has(item.metadata.name))
-    .map((item) => ({ kind: "WorkItem", name: item.metadata.name, uid: item.metadata.uid }));
+  const emptied = listing.value.tickets.length === 0 && roots.length > 0;
+  const deletes = emptied
+    ? []
+    : roots
+        .filter((item) => !isDeleting(item) && !listedItems.has(item.metadata.name))
+        .map((item) => ({ kind: "WorkItem", name: item.metadata.name, uid: item.metadata.uid }));
 
-  status.tickets = tickets;
+  status.tickets = emptied ? (old.tickets ?? {}) : tickets;
   status.listedAt = now;
   delete status.unknown;
+  if (creates.length > MAX_CREATES) status.morePending = true;
   status.conditions = [
+    condition(
+      old.conditions,
+      "NeedsAttention",
+      emptied,
+      emptied ? "EmptyListing" : "None",
+      emptied ? "the tracker listed no ticket, so no WorkItem was retired" : "",
+      now,
+    ),
     condition(
       old.conditions,
       "Listed",

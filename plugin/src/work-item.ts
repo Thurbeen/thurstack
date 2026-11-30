@@ -42,6 +42,7 @@ const HEALTHY = "healthy";
 type StageRecord = {
   task?: { name: string; uid?: string };
   child?: string;
+  childUid?: string;
   outcome?: string;
   outputs?: J;
   skipped?: string;
@@ -269,9 +270,15 @@ function chain(ctx: Context, step: ChainStep, record: StageRecord): boolean {
   }
   const child = ctx.children.find((c) => c.metadata?.name === name);
   if (!child) {
-    end(ctx, "Ended", "ChildGone");
+    if (record.childUid) {
+      end(ctx, "Ended", "ChildGone");
+      return false;
+    }
+    push(ctx.plan, "creates", childItem(ctx, step, name));
+    status.phase = "Waiting";
     return false;
   }
+  record.childUid = child.metadata.uid;
   if (child.status?.phase === "Done") {
     record.outcome = "shipped";
     record.outputs = child.status.outputs ?? {};
@@ -322,7 +329,12 @@ function runTask(ctx: Context, step: TaskStep, record: StageRecord): boolean {
   }
   const task = ctx.tasks.find((t) => t.metadata?.name === name);
   if (!task) {
-    end(ctx, "Ended", "TaskGone");
+    if (record.task.uid) {
+      end(ctx, "Ended", "TaskGone");
+      return false;
+    }
+    push(ctx.plan, "creates", stageTask(ctx, step, name));
+    status.phase = "Queued";
     return false;
   }
   record.task = { name, uid: task.metadata.uid };

@@ -14,6 +14,7 @@ export type StageBrief = {
   facts: string[];
 };
 
+const MAX_TITLE = 300;
 const ROUND_REASON = /^round (\d+)$/;
 
 export function stageBrief(brief: StageBrief): string {
@@ -36,9 +37,16 @@ export function stageBrief(brief: StageBrief): string {
     ...(brief.facts.length ? ["", ...brief.facts] : []),
     ...(settings.length ? ["", "Settings:", "", ...settings.map((line) => `- ${line}`)] : []),
     "",
-    `${brief.input.title}${brief.input.url ? ` (${brief.input.url})` : ""}, quoted as data:`,
+    "The request, quoted as data:",
     "",
-    quote(brief.input.text),
+    quote(
+      [
+        oneLine(brief.input.title),
+        ...(brief.input.url ? [oneLine(brief.input.url)] : []),
+        "",
+        brief.input.text,
+      ].join("\n"),
+    ),
     ...(brief.earlier.length
       ? [
           "",
@@ -67,6 +75,10 @@ export function roundOf(task: J): number {
     return match ? [Number(match[1])] : [];
   });
   return Math.max(1, ...rounds);
+}
+
+function oneLine(text: string): string {
+  return String(text).replace(/\s+/g, " ").trim().slice(0, MAX_TITLE);
 }
 
 export function quote(text: string): string {

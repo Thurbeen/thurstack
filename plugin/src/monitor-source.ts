@@ -70,22 +70,28 @@ export function reconcile(req: J): J {
     ];
     return { status, notBefore: now + DEFAULT_ALERTS_POLL_MS };
   }
-  const creates: J[] = [];
+  const creates = new Creates(items.value);
   const problems: { reason: string; why: string }[] = [];
 
-  if (me.spec.sweep) sweep(me, status, items.value, creates, now);
+  if (me.spec.sweep) sweep(me, status, creates, now);
   if (observations.alerts) {
     status.polledAt.alerts = now;
     const alerts = read<{ alerts: Alert[] }>(observations.alerts);
-    if (alerts.ok)
+    if (alerts.ok) {
       status.alerts = firingAlerts(me, status.alerts, alerts.value.alerts, creates, now);
-    else problems.push({ reason: "AlertsUnknown", why: alerts.why });
+    } else {
+      problems.push({ reason: "AlertsUnknown", why: alerts.why });
+    }
   }
+  status.releases = pendingReleases(me, old.releases ?? {}, creates);
   if (observations.versions) {
     status.polledAt.versions = now;
     const versions = read<{ versions: Version[] }>(observations.versions);
-    if (versions.ok) newVersions(me, status.versions, versions.value.versions, creates);
-    else problems.push({ reason: "VersionsUnknown", why: versions.why });
+    if (versions.ok) {
+      newVersions(me, status, versions.value.versions, creates);
+    } else {
+      problems.push({ reason: "VersionsUnknown", why: versions.why });
+    }
   }
 
   status.conditions = [
@@ -99,60 +105,110 @@ export function reconcile(req: J): J {
     ),
   ];
   const plan: J = { status, notBefore: nextPass(me, status, now) };
-  if (creates.length) plan.creates = creates.slice(0, MAX_CREATES);
-  if (creates.length > MAX_CREATES) plan.notBefore = now + SOON_MS;
+  if (creates.planned.length) plan.creates = creates.planned;
+  if (creates.deferred) plan.notBefore = now + SOON_MS;
   return plan;
 }
 
-function sweep(me: J, status: J, items: J[], creates: J[], now: number) {
-  if (now < (status.nextSweepAt ?? now)) return;
+class Creates {
+  planned: J[] = [];
+  deferred = false;
+  private existing: Map<string, J>;
+
+  constructor(items: J[]) {
+    this.existing = new Map(items.map((item) => [item.metadata?.name, item]));
+  }
+
+  exists(name: string): boolean {
+    return this.existing.has(name);
+  }
+
+  running(name: string): boolean {
+    const item = this.existing.get(name);
+    return !!item && !isDeleting(item) && !TERMINAL.includes(item.status?.phase);
+  }
+
+  plan(item: J): boolean {
+    if (this.planned.length >= MAX_CREATES) {
+      this.deferred = true;
+      return false;
+    }
+    this.planned.push(item);
+    return true;
+  }
+}
+
+function sweep(me: J, status: J, creates: Creates, now: number) {
   const sweeps = { started: 0, ...status.sweeps };
-  status.nextSweepAt = now + me.spec.sweep.everyMs;
   status.sweeps = sweeps;
-  const running = items.some(
-    (item) =>
-      !isDeleting(item) &&
-      item.spec?.playbook === "health-sweep" &&
-      !item.spec?.parent &&
-      !TERMINAL.includes(item.status?.phase),
-  );
-  if (running) {
+  const last = sweepItem(me, sweeps.started);
+  const lastUnseen = sweeps.started > (sweeps.seen ?? 0);
+  if (lastUnseen && creates.exists(last.metadata.name)) sweeps.seen = sweeps.started;
+  else if (lastUnseen) creates.plan(last);
+  if (now < (status.nextSweepAt ?? now)) return;
+  status.nextSweepAt = now + me.spec.sweep.everyMs;
+  const lastRunning =
+    sweeps.started > 0 && (sweeps.seen !== sweeps.started || creates.running(last.metadata.name));
+  if (lastRunning) {
     sweeps.skipped = (sweeps.skipped ?? 0) + 1;
     return;
   }
-  sweeps.started += 1;
-  creates.push(
-    newItem(me, `sweep-${slug(me.metadata.name)}-${sweeps.started}`, "health-sweep", {
-      title: `Health sweep ${sweeps.started} of ${me.metadata.name}`,
-      text: scopesText(me.spec.scopes),
-    }),
-  );
+  if (creates.plan(sweepItem(me, sweeps.started + 1))) sweeps.started += 1;
 }
 
-function firingAlerts(me: J, known: J, alerts: Alert[], creates: J[], now: number): J {
+function sweepItem(me: J, n: number): J {
+  return newItem(me, `sweep-${slug(me.metadata.name)}-${n}`, "health-sweep", {
+    title: `Health sweep ${n} of ${me.metadata.name}`,
+    text: scopesText(me.spec.scopes),
+  });
+}
+
+function firingAlerts(me: J, known: J, alerts: Alert[], creates: Creates, now: number): J {
   const firing: J = {};
   for (const alert of alerts) {
     if (firing[alert.key]) continue;
-    if (known[alert.key]) {
-      firing[alert.key] = known[alert.key];
+    const claim = known[alert.key];
+    if (claim) {
+      firing[alert.key] = claim;
+      if (claim.seen) continue;
+      if (creates.exists(claim.item)) claim.seen = true;
+      else creates.plan(newItem(me, claim.item, "alert", alertInput(alert)));
       continue;
     }
     const item = `alert-${slug(me.metadata.name, 20)}-${shortHash(alert.key)}-${now.toString(36)}`;
-    creates.push(newItem(me, item, "alert", alertInput(alert)));
-    firing[alert.key] = { item, since: now };
+    if (creates.plan(newItem(me, item, "alert", alertInput(alert)))) {
+      firing[alert.key] = { item, since: now };
+    }
   }
   return firing;
 }
 
-function newVersions(me: J, versions: J, observed: Version[], creates: J[]) {
+function newVersions(me: J, status: J, observed: Version[], creates: Creates) {
   for (const version of observed) {
     const id = `${version.service}/${version.environment}`;
-    const before = versions[id];
-    versions[id] = version.version;
-    if (!before || before === version.version) continue;
+    const before = status.versions[id];
+    if (before === version.version) continue;
+    if (!before) {
+      status.versions[id] = version.version;
+      continue;
+    }
     const item = `release-${slug(me.metadata.name, 20)}-${shortHash(`${id}@${version.version}`)}`;
-    creates.push(newItem(me, item, "release", releaseInput(version, before)));
+    const release = { ...version, before };
+    if (creates.plan(newItem(me, item, "release", releaseInput(release, before)))) {
+      status.versions[id] = version.version;
+      status.releases[item] = release;
+    }
   }
+}
+
+function pendingReleases(me: J, releases: J, creates: Creates): J {
+  const pending: J = {};
+  for (const [item, release] of Object.entries<J>(releases)) {
+    if (creates.exists(item)) continue;
+    pending[item] = release;
+    creates.plan(newItem(me, item, "release", releaseInput(release, release.before)));
+  }
+  return pending;
 }
 
 function newItem(me: J, name: string, playbook: string, input: J): J {

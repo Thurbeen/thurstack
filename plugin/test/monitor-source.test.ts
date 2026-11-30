@@ -75,7 +75,7 @@ describe("MonitorSource sweeps", () => {
     );
     const plan = reconcile(request(due, items([running])));
     expect(plan.creates).toBeUndefined();
-    expect(plan.status.sweeps).toEqual({ started: 1, skipped: 1 });
+    expect(plan.status.sweeps).toMatchObject({ started: 1, skipped: 1 });
     expect(plan.status.nextSweepAt).toBe(NOW + 3_600_000);
   });
 });
@@ -95,7 +95,7 @@ describe("MonitorSource alerts", () => {
 
     const again = reconcile(
       request(monitor({ sweep: undefined, platform: undefined }, first.status), {
-        ...items([]),
+        ...items(first.creates),
         alerts: { known: { alerts: [alert("a1")] } },
       }),
     );
@@ -139,5 +139,58 @@ describe("MonitorSource versions", () => {
       spec: { playbook: "release", input: { title: "app v2 in prod" } },
     });
     expect(next.creates[0].spec.input.text).toContain("was v1");
+  });
+});
+
+describe("MonitorSource after a lost or capped create", () => {
+  it("claims no more alerts than it creates, and claims the rest on a later pass", () => {
+    const many = Array.from({ length: 25 }, (_, i) => alert(`a${i}`));
+    const quiet = monitor({ sweep: undefined, platform: undefined });
+    const plan = reconcile(request(quiet, { ...items([]), alerts: { known: { alerts: many } } }));
+    expect(plan.creates).toHaveLength(20);
+    expect(Object.keys(plan.status.alerts)).toHaveLength(20);
+    expect(plan.notBefore).toBe(NOW + 5_000);
+  });
+
+  it("creates a claimed alert's item again while the item was never seen", () => {
+    const quiet = monitor({ sweep: undefined, platform: undefined });
+    const first = reconcile(
+      request(quiet, { ...items([]), alerts: { known: { alerts: [alert("a1")] } } }),
+    );
+    const again = reconcile(
+      request(monitor({ sweep: undefined, platform: undefined }, first.status), {
+        ...items([]),
+        alerts: { known: { alerts: [alert("a1")] } },
+      }),
+    );
+    expect(again.creates?.map((c: J) => c.metadata.name)).toEqual(
+      first.creates.map((c: J) => c.metadata.name),
+    );
+  });
+
+  it("creates a new version's release again while its item was never seen", () => {
+    const quiet = monitor(
+      { sweep: undefined, alerts: undefined },
+      { versions: { "app/prod": "v1" } },
+    );
+    const v2 = { known: { versions: [{ service: "app", environment: "prod", version: "v2" }] } };
+    const first = reconcile(request(quiet, { ...items([]), versions: v2 }));
+    const again = reconcile(
+      request(monitor({ sweep: undefined, alerts: undefined }, first.status), {
+        ...items([]),
+        versions: v2,
+      }),
+    );
+    expect(again.creates?.[0]?.metadata.name).toBe(first.creates[0].metadata.name);
+  });
+
+  it("creates the last sweep again while it was never seen", () => {
+    const first = reconcile(
+      request(monitor({ alerts: undefined, platform: undefined }), items([])),
+    );
+    const again = reconcile(
+      request(monitor({ alerts: undefined, platform: undefined }, first.status), items([])),
+    );
+    expect(again.creates?.[0]?.metadata.name).toBe("sweep-prod-1");
   });
 });
