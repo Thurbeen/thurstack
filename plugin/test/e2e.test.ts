@@ -168,7 +168,7 @@ function applySource(fleet: Fleet, spec: J = {}) {
       forge: { listing: "fake", host: "forge.test" },
       repositories: [{ project: "acme/app", url: "https://forge.test/acme/app.git" }],
       taskConfig: "review",
-      review: { engine: "thurview", approveAt: 5 },
+      review: { approveAt: 5 },
       ...spec,
     },
   });
@@ -225,6 +225,7 @@ describe.skipIf(!FLEET)("the plugin under a real fleet", { timeout: 120_000 }, (
     expect(mine.spec.change.number).toBe(1);
     expect(reviewTask.spec.brief.split("\n")[0]).toBe("Use the thurstack skill. Skill: review.");
     expect(reviewTask.spec.brief).toContain("review.approveAt: 5");
+    expect(reviewTask.spec.brief).not.toMatch(/engine|thurview/);
     expect(reviewTask.spec.dispatch).toBe(true);
     expect(reviewTask.metadata.labels[LABEL_SOURCE]).toBe("app");
 

@@ -101,14 +101,10 @@ describe("Review reconcile", () => {
     });
     expect(created.spec.brief.split("\n")[0]).toBe("Use the thurstack skill. Skill: review.");
     expect(created.spec.brief).toContain(`https://forge.test/acme/app/pull/1 at head ${HEAD1}`);
-    for (const line of [
-      "review.mode: task",
-      "review.post: false",
-      "review.engine: thurview",
-      "review.approveAt: 5",
-    ]) {
+    for (const line of ["review.mode: task", "review.post: false", "review.approveAt: 5"]) {
       expect(created.spec.brief).toContain(line);
     }
+    expect(created.spec.brief).not.toMatch(/engine|thurview/);
     expect(plan.status).toMatchObject({
       phase: "Queued",
       head: HEAD1,

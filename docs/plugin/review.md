@@ -6,8 +6,8 @@ project>`. Its spec is fixed (`immutableSpec`) and it holds a finalizer, so dele
 deletes its review Task.
 
 - It creates one Task with the same name, `dispatch: false`, whose brief opens
-  `Use the thurstack skill. Skill: review.` and carries `review.mode: task`, `review.post`,
-  `review.engine` and `review.approveAt`. The Task declares the outputs `verdict`, `confidence`
+  `Use the thurstack skill. Skill: review.` and carries `review.mode: task`, `review.post`
+  and `review.approveAt`. The Task declares the outputs `verdict`, `confidence`
   and `findings`. Only the change's URL and head go in the brief: the title and description are
   not quoted.
 - It sets `dispatch: true` once fewer than `capacity.maxActive` of its source's review Tasks run,

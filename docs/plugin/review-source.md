@@ -26,7 +26,7 @@ source skips it; `filters.workerChanges: true` reviews it anyway.
     "forge": {"listing": "github", "host": "github.com", "tokenEnv": "THURSTACK_FORGE_TOKEN"},
     "repositories": [{"project": "acme/app", "url": "https://github.com/acme/app.git"}],
     "filters": {"labels": {"exclude": ["no-review"]}},
-    "review": {"engine": "thurview", "approveAt": 5},
+    "review": {"approveAt": 5},
     "taskConfig": "review",
     "capacity": {"maxActive": 3},
     "route": "eng"
@@ -51,7 +51,7 @@ source skips it; `filters.workerChanges: true` reviews it anyway.
 | `filters.authors` | none | `exclude` these authors, or review `only` these. |
 | `filters.labels` | none | `require` every label listed, `exclude` any label listed. |
 | `review.post` | `true` | The `review.post` setting the review Task gets. `false` makes a report-only source. |
-| `review.engine` | the skill decides | The `review.engine` setting: `thurview` or `generic`. Anything else is refused at apply. |
+| `review.engine` | none | Ignored. Review Tasks run the thurstack review skill and name no engine. The field stays in the schema so that sources applied earlier still read. |
 | `review.approveAt` | none | The `review.approveAt` setting, 1 to 5. Without it nothing is approved. |
 | `review.guidance` | none | Text the brief ends with, under "Repository guidance from the operator", at most 4000 characters. |
 | `taskConfig` | Fleet's default | The TaskConfig the review Tasks run with: harness, place, credentials. |
@@ -125,7 +125,7 @@ serve kinds of the same names, so they cannot be registered together: delete eve
 | `filters.excludeAuthors`, `filters.onlyAuthors` | `filters.authors.exclude`, `filters.authors.only` |
 | `filters.requireLabels`, `filters.excludeLabels` | `filters.labels.require`, `filters.labels.exclude`; set `exclude: ["review:stop"]` to keep the old default |
 | `review.taskConfig` | `taskConfig` |
-| `review.template` | `review.engine`: `generic` or `thurview` |
+| `review.template` | dropped: every review Task runs the thurstack review skill |
 | `review.output` | `review.post`: `post` is `true`, `report` is `false` |
 | `review.approveAt`, `review.guidance` | the same |
 | `dispatch.by` | the same |
@@ -134,8 +134,8 @@ serve kinds of the same names, so they cannot be registered together: delete eve
 
 These behave differently, by thurstack's own design:
 
-- The review Task runs the thurstack review skill and records `verdict`, `confidence` and
-  `findings`. Its brief does not quote the change's title or author.
+- The review Task runs the thurstack review skill, with no other review tool, and records
+  `verdict`, `confidence` and `findings`. Its brief does not quote the change's title or author.
 - A filter decides only whether a change gets a Review. A Review that exists runs until its change
   merges or closes; a label added later does not stop it. A person stops one by deleting its Task.
 - A Review retires as soon as its change merges or closes; it is not kept for

@@ -20,7 +20,6 @@ export type Filters = {
 
 export type ReviewSettings = {
   post: boolean;
-  engine?: string;
   approveAt?: number;
   guidance?: string;
 };
@@ -67,7 +66,11 @@ export function sourceSpec(raw: J): SourceSpec {
       authors: { exclude: filters.authors?.exclude ?? [], only: filters.authors?.only },
       labels: { require: filters.labels?.require ?? [], exclude: filters.labels?.exclude ?? [] },
     },
-    review: { post: true, ...raw?.review },
+    review: {
+      post: raw?.review?.post ?? true,
+      approveAt: raw?.review?.approveAt,
+      guidance: raw?.review?.guidance,
+    },
     taskConfig: raw?.taskConfig,
     capacity: { maxActive: raw?.capacity?.maxActive ?? DEFAULT_MAX_ACTIVE },
     dispatch: { by: raw?.dispatch?.by ?? "policy" },
