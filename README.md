@@ -6,7 +6,8 @@ everything else: the agent harness, the forge, the ticket tracker and the monito
 > Status: under construction. publish, review, fleet-worker, the evals beyond the static tier
 > and the Fleet plugin land in the pull requests that follow.
 
-A project that uses thurstack adds no file to its repository.
+A project that uses thurstack adds no file to its repository. The one exception is a verification
+skill, and only when the team asks for one (see [Verification skill](#verification-skill)).
 
 ## Install
 
@@ -59,6 +60,7 @@ skills/<name>/
 | [diagnose](skills/diagnose/SKILL.md) | Root cause from signals, changes and deploys; read-only. |
 | [remediate](skills/remediate/SKILL.md) | A diagnosis to a reviewed change. |
 | [postmortem](skills/postmortem/SKILL.md) | Blameless write-up; each action becomes a Finding. |
+| [create-verification-skill](skills/create-verification-skill/SKILL.md) | Writes or maintains a project's `verify-<app>` skill, proven end to end; on request only. |
 | [principles](skills/principles/SKILL.md) | The 23 standing rules, one reference file each. |
 
 Skills name ports ("the forge", "the tracker"), never vendors. Vendor names are allowed only in
@@ -89,6 +91,31 @@ anything against a stated instruction), and every other choice is a recorded rul
 Settings come from the repository (its gate and rules), then the Fleet resource that started
 the work, then the brief. See [settings](skills/thurstack/references/settings.md).
 
+## Verification skill
+
+A `verify-<app>` skill is a project's scripted way to drive its real app and keep the evidence.
+build uses it to prove a change when the repository has one; otherwise build derives the proof
+from the repository's own tests and docs.
+
+`create-verification-skill` writes one, and is the only skill that adds files to a project. It
+runs only when the team asks ("create a verification skill", "audit the verify skill"):
+
+```text
+.agents/skills/verify-<app>/       the one copy, read by most harnesses
+  SKILL.md                         Launch, Doctor, Drive, Evidence, Cleanup, Helpers
+  scripts/                         executable helpers, invocations shown in SKILL.md
+  features/README.md               the feature-map index
+  features/<feature>.md            Sub-features, How to get to it, Driving it, Gotchas
+.claude/skills/verify-<app>  ──►   symlink, only for a harness that reads its own folder
+```
+
+It runs the new skill end to end once (launch, doctor, one feature, evidence, cleanup, evidence
+still there) before it proposes the skill as a change through publish, never as a direct commit
+to the default branch. Evidence stays outside the checkout. Maintain mode re-reads every feature
+from source with one subagent each, drives every feature live, and ships only proven
+corrections. [The feature-map example](skills/create-verification-skill/references/feature-map-example/README.md)
+shows the shape.
+
 ## Static checks
 
 `pnpm static` runs the static tier of the evals on every commit, in CI too:
@@ -103,6 +130,9 @@ the work, then the brief. See [settings](skills/thurstack/references/settings.md
   skill a stage names exists under `skills/` or is listed in
   [`evals/static/pending-skills.json`](evals/static/pending-skills.json), the skills a later pull
   request adds. A pending skill that exists is reported, so the list only shrinks.
+- A `verify-*` skill, in any `skills/` folder, has the six sections and `features/README.md`;
+  each of its feature files, and each file of the feature-map example, has the four sections
+  in order.
 
 ```sh
 pnpm install
