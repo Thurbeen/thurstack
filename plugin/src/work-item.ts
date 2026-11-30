@@ -1,3 +1,4 @@
+import { lostWrites } from "./attempts.ts";
 import { hasSlot } from "./capacity.ts";
 import { itemSource, placement, type ItemSource } from "./item-source.ts";
 import {
@@ -19,7 +20,17 @@ import {
   type Step,
   type TaskStep,
 } from "./playbook.ts";
-import { condition, isDeleting, read, type J } from "./protocol.ts";
+import {
+  condition,
+  isDeleting,
+  needsAttention,
+  read,
+  refusedVerb,
+  unreadStatus,
+  whyUnread,
+  type J,
+  type Trouble,
+} from "./protocol.ts";
 import { roundAmendment, roundOf, stageBrief } from "./work-brief.ts";
 import {
   finalComment,
@@ -123,7 +134,10 @@ export function reconcile(req: J): J {
   const childrenRead = read<J[]>(observations.children);
 
   if (isDeleting(me)) return finalize(me, sourceRead, tasksRead, childrenRead, now);
-  if (!sourceRead.ok || !tasksRead.ok || !childrenRead.ok) return { notBefore: now + FOLLOW_MS };
+  if (!sourceRead.ok || !tasksRead.ok || !childrenRead.ok) {
+    const why = whyUnread(sourceRead, tasksRead, childrenRead);
+    return { status: unreadStatus(me, "Reading", why, now), notBefore: now + FOLLOW_MS };
+  }
   if (!sourceRead.value || isDeleting(sourceRead.value)) return { delete: true };
 
   const source = itemSource(sourceRead.value);
@@ -146,21 +160,6 @@ export function reconcile(req: J): J {
   };
   const plan: J = { status, notBefore: now + FOLLOW_MS };
   const tasks = tasksRead.value.filter((task) => !isDeleting(task));
-
-  if (!status.playbook && me.spec.skill) status.playbook = skillPlan(me.spec.skill);
-  if (!status.playbook) {
-    const contract = read(observations.playbook);
-    const frozen = contract.ok ? freeze(contract.value, source.settings) : { error: contract.why };
-    if ("error" in frozen) {
-      status.phase = "Reading";
-      status.conditions = [
-        condition(old.conditions, "NeedsAttention", true, "PlaybookUnreadable", frozen.error, now),
-      ];
-      return plan;
-    }
-    status.playbook = frozen;
-  }
-
   const ctx: Context = {
     me,
     source,
@@ -171,6 +170,22 @@ export function reconcile(req: J): J {
     observations,
     now,
   };
+
+  if (!status.playbook && me.spec.skill) status.playbook = skillPlan(me.spec.skill);
+  if (!status.playbook) {
+    const contract = read(observations.playbook);
+    const frozen = contract.ok ? freeze(contract.value, source.settings) : { error: contract.why };
+    if ("error" in frozen) {
+      status.phase = "Reading";
+      status.conditions = conditions(ctx, old, {
+        reason: "PlaybookUnreadable",
+        message: frozen.error,
+      });
+      return plan;
+    }
+    status.playbook = frozen;
+  }
+
   recordChange(status, tasks);
   if (!TERMINAL.includes(status.phase)) advance(ctx);
 
@@ -542,7 +557,19 @@ function retire(ctx: Context) {
   }
 }
 
-function conditions(ctx: Context, old: J) {
+function lostWriteBack(ctx: Context, old: J): Trouble | null {
+  const open = new Set(openQuestions(ctx.tasks).map((question) => question.key("question")));
+  const lost = lostWrites(old.effects).filter(({ key }) => {
+    if (key.startsWith("question/")) return open.has(key);
+    if (key.startsWith("comment/")) return key === `comment/${ctx.status.comment?.n}`;
+    return true;
+  });
+  if (!lost.length) return null;
+  const more = lost.length > 1 ? ` (and ${lost.length - 1} more)` : "";
+  return { reason: "WriteBackFailed", message: `${lost[0]!.key}: ${lost[0]!.why}${more}` };
+}
+
+function conditions(ctx: Context, old: J, unreadable?: Trouble) {
   const { status, tasks, now } = ctx;
   const stalled = tasks.some(
     (task) =>
@@ -551,14 +578,14 @@ function conditions(ctx: Context, old: J) {
         (c: J) => c.type === "NeedsAttention" && c.status === "True",
       ),
   );
-  const why =
+  const stage =
     status.phase === "Blocked"
       ? "StageNotShipped"
       : status.phase === "Ended"
         ? (status.reason ?? "Ended")
         : stalled
           ? "TaskNeedsAttention"
-          : "None";
+          : null;
   const waitingOn =
     status.phase === "Asking"
       ? (ctx.me.spec.ticket?.url ??
@@ -566,7 +593,16 @@ function conditions(ctx: Context, old: J) {
       : "";
   return [
     condition(old.conditions, "Done", status.phase === "Done", status.phase, "", now),
-    condition(old.conditions, "NeedsAttention", why !== "None", why, "", now),
+    needsAttention(
+      old.conditions,
+      [
+        unreadable,
+        stage && { reason: stage, message: "" },
+        lostWriteBack(ctx, old),
+        refusedVerb(ctx.me),
+      ],
+      now,
+    ),
     condition(
       old.conditions,
       "WaitingOnPerson",

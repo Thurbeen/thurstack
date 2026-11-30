@@ -219,10 +219,51 @@ describe("Review reconcile", () => {
     expect(reconcile(request(deleting, observed(source(), null))).removeFinalizer).toBe(true);
   });
 
-  it("changes nothing while its source or Task is Unknown", () => {
+  it("keeps what it knew and says why while its source or Task is Unknown", () => {
+    const known = {
+      phase: "Reviewing",
+      head: HEAD1,
+      notBefore: 1,
+      effects: {},
+      host: { observedAt: 1 },
+      conditions: [
+        { type: "Reviewed", status: "False", reason: "NotYet", message: "", lastTransitionTime: 1 },
+      ],
+    };
     const plan = reconcile(
-      request(review(), { source: { unknown: { why: "x" } }, task: { known: null } }),
+      request(review({}, known), { source: { unknown: { why: "x" } }, task: { known: null } }),
     );
-    expect(plan).toEqual({ notBefore: NOW + 60_000 });
+    expect(plan).toEqual({
+      notBefore: NOW + 60_000,
+      status: {
+        phase: "Reviewing",
+        head: HEAD1,
+        conditions: [
+          {
+            type: "NeedsAttention",
+            status: "True",
+            reason: "StoreUnknown",
+            message: "x",
+            lastTransitionTime: NOW,
+          },
+          known.conditions[0],
+        ],
+      },
+    });
+  });
+
+  it("says which verb the manager refused on the last pass", () => {
+    const refused = {
+      host: { verbs: [{ error: "forbidden: Task/review-1 exists and is not this plugin's" }] },
+    };
+    const plan = reconcile(request(review({}, refused), observed(source({}, listing()), null)));
+    expect(plan.status.conditions).toContainEqual(
+      expect.objectContaining({
+        type: "NeedsAttention",
+        status: "True",
+        reason: "VerbRefused",
+        message: "forbidden: Task/review-1 exists and is not this plugin's",
+      }),
+    );
   });
 });

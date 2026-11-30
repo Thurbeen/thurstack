@@ -1,7 +1,16 @@
 import { hasSlot } from "./capacity.ts";
 import { REVIEW_OUTPUTS, headAmendment, headOfAmendment, reviewBrief } from "./brief.ts";
 import { FROM_PLUGIN, LABEL_REVIEW, LABEL_SOURCE, ROUTE_LABEL, changeKey } from "./names.ts";
-import { condition, isDeleting, read, type J } from "./protocol.ts";
+import {
+  condition,
+  isDeleting,
+  needsAttention,
+  read,
+  refusedVerb,
+  unreadStatus,
+  whyUnread,
+  type J,
+} from "./protocol.ts";
 import { sourceSpec, type SourceSpec } from "./source-spec.ts";
 
 const FOLLOW_MS = 60_000;
@@ -47,7 +56,8 @@ export function reconcile(req: J): J {
   }
   const changeRequest = me.spec.changeRequest ? read(observations.changeRequest) : null;
   if (!source.ok || !taskRead.ok || (changeRequest && !changeRequest.ok)) {
-    return { notBefore: now + FOLLOW_MS };
+    const why = whyUnread(source, taskRead, changeRequest);
+    return { status: unreadStatus(me, "Queued", why, now), notBefore: now + FOLLOW_MS };
   }
 
   const old = me.status ?? {};
@@ -198,12 +208,16 @@ function finish(plan: J, old: J, phase: string, now: number, task?: J): J {
   const reviewed = status.reviewed?.head != null && status.reviewed.head === status.head;
   status.conditions = [
     condition(old.conditions, "Reviewed", reviewed, reviewed ? "HeadReviewed" : "NotYet", "", now),
-    condition(
+    needsAttention(
       old.conditions,
-      "NeedsAttention",
-      stuck || !!notShipped,
-      stuck ? "TaskNeedsAttention" : notShipped ? "ResultNotShipped" : "None",
-      stuck ? `Task ${task.metadata.name} needs a person` : notShipped,
+      [
+        stuck && {
+          reason: "TaskNeedsAttention",
+          message: `Task ${task.metadata.name} needs a person`,
+        },
+        !!notShipped && { reason: "ResultNotShipped", message: notShipped },
+        refusedVerb({ status: old }),
+      ],
       now,
     ),
   ];

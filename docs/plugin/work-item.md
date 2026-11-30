@@ -52,7 +52,9 @@ flowchart TD
   the change and every declared Decision and Ruling, edited in place. A declared Finding is
   filed as a new ticket when the source has a tracker; a Page goes to the paging adapter when
   its severity is in `paging.severities`. Each write is an effect whose key names the Task and
-  the declaration, so it runs once.
+  the declaration, so it runs once. A write the adapter reports as `failed` is planned again
+  under `<key>#2`, then `<key>#3`; after the third, or when an answer was lost (`unknown`), the
+  item raises `NeedsAttention` (`WriteBackFailed`) and plans it no more.
 - **Release.** A `release` item that follows a change waits for its ChangeRequest to merge
   (`Merging`), then asks the platform where the change runs and checks again every
   `release.pollMs` (`Rollout`) until it reaches the environments. Then it creates the check
@@ -68,9 +70,9 @@ flowchart TD
   deletes itself a day after it ends. An item whose source is gone deletes itself.
 
 Phases: `Reading`, `Queued`, `Running`, `Asking`, `Blocked`, `Waiting`, `Merging`, `Rollout`,
-`Soaking`, `Done`, `Ended`. Conditions: `Done`, `NeedsAttention` (a stage that did not ship, a
-Task that needs a person, an unreadable playbook), `WaitingOnPerson` (an open Question and where
-it waits).
+`Soaking`, `Done`, `Ended`. Conditions, all three on every pass: `Done`, `NeedsAttention` (an
+unreadable playbook, a stage that did not ship, a Task that needs a person, a write-back that
+failed, a refused verb, in that order), `WaitingOnPerson` (an open Question and where it waits).
 
 Code: `plugin/src/work-item.ts`, with `playbook.ts`, `work-brief.ts`, `write-back.ts` and
 `item-source.ts`. Tests: `plugin/test/work-item.test.ts`, `playbook.test.ts` (the steps a
@@ -82,5 +84,8 @@ playbook freezes into) and `frontmatter.test.ts` (every playbook read as the YAM
   running item never sees a later edit.
 - **Each stage is a new Task.** A new deliverable needs a new Task; amendments only add to the
   same deliverable, as the release check rounds do.
+- **A lost answer is not retried.** Fleet never repeats an effect key, and an `unknown` receipt
+  may have acted, so only a `failed` write gets a new key; a second Page for one incident is
+  worse than a person checking one.
 - **The plugin waits, not the worker.** Rollout checks and soak rounds are scheduled by the
   item and sent as amendments, so no session sleeps.

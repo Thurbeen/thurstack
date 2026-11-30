@@ -35,7 +35,9 @@ check per new version. Applied by a person, for a read-only place.
   `release.soakMs`/`rounds` work as on a WorkSource.
 
 Status: `nextSweepAt`, `sweeps` (`started`, `skipped`), `alerts` (each firing key and its item),
-`versions`, `polledAt`, and `NeedsAttention` when the alert source or the platform is Unknown.
+`versions`, `releases` (new versions whose item is not seen yet), `polledAt`, and
+`NeedsAttention`: `AlertsUnknown` or `VersionsUnknown` when a port answers Unknown,
+`InvalidSpec` when none of `sweep`, `alerts` and `platform` is set, `VerbRefused`.
 
 Code: `plugin/src/monitor-source.ts`. Tests: `plugin/test/monitor-source.test.ts`.
 

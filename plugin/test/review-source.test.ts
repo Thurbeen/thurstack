@@ -216,5 +216,35 @@ describe("ReviewSource reconcile", () => {
     );
     expect(plan.creates).toBeUndefined();
     expect(plan.notBefore).toBe(NOW + 300_000);
+    expect(plan.status.conditions.map((c: J) => [c.type, c.status, c.reason])).toEqual([
+      ["Listed", "False", "StoreUnknown"],
+      ["NeedsAttention", "True", "StoreUnknown"],
+    ]);
+  });
+});
+
+describe("ReviewSource with a repository named twice", () => {
+  const repository = { project: "acme/app", url: "https://forge.test/acme/app.git" };
+  const twice = source({ repositories: [repository, { ...repository, targetBranches: ["x"] }] });
+
+  it("lists it once, under one probe id", () => {
+    expect(probes(request(twice, storeAnswers)).map((probe) => probe.id)).toEqual([
+      "list/acme/app",
+    ]);
+  });
+
+  it("uses the first entry and raises InvalidSpec", () => {
+    const plan = reconcile(
+      request(twice, { ...storeAnswers, "list/acme/app": listed([change(1)]) }),
+    );
+    expect(createdNames(plan)).toEqual([NAME_1]);
+    expect(plan.status.conditions).toContainEqual(
+      expect.objectContaining({
+        type: "NeedsAttention",
+        status: "True",
+        reason: "InvalidSpec",
+        message: "repositories names acme/app twice; the first entry is used",
+      }),
+    );
   });
 });

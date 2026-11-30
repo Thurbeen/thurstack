@@ -22,7 +22,10 @@ deletes its review Task.
   no longer has the change. It also retires when its source is gone. A person who deletes the
   review Task cancels the review of that head; the next push starts a new Task.
 
-Phases: `Queued`, `Reviewing`, `Reviewed`, `Cancelled`, `Retiring`.
+Phases: `Queued`, `Reviewing`, `Reviewed`, `Cancelled`, `Retiring`. Conditions: `Reviewed` (the
+current head has a shipped result), `NeedsAttention` (`TaskNeedsAttention`, `ResultNotShipped`,
+`VerbRefused`, `StoreUnknown`) and, once it retires, `Retiring` with the reason. While its
+source, Task or ChangeRequest cannot be read it keeps its status and changes nothing else.
 
 Code: `plugin/src/review.ts`, with `brief.ts`. Tests: `plugin/test/review.test.ts`.
 

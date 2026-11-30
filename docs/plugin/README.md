@@ -19,6 +19,21 @@ The plugin holds no state of its own: everything it knows is in the status of it
 `probes` and `reconcile` are pure; `observe` and `perform` are the only I/O, each through an
 adapter behind a port.
 
+## What needs a person
+
+Every kind writes the condition `NeedsAttention` on every pass, so `fleet status <kind> <name>`
+answers "does this need me". Its `reason` says what, and its `message` names the object or the
+key.
+
+| Reason | Kinds | Meaning |
+| --- | --- | --- |
+| `StoreUnknown` | all | An object the pass needs could not be read. The status keeps what it knew. |
+| `VerbRefused` | all | The manager refused a create, patch, amend, append or delete of the last pass, a Task name already taken for instance. The message is the manager's error. |
+| `InvalidSpec` | the three sources | The spec passes the schema but cannot work: a repository named twice, no playbook mapped, nothing to watch. |
+| `WriteBackFailed` | WorkItem | A comment, a filed Finding or a Page did not land after three attempts, or its answer was lost. The message names the effect key under `status.effects`. |
+| `TaskNeedsAttention`, `StageNotShipped`, `ResultNotShipped` | WorkItem, Review | A Task is stalled or asks for a person, or its last result is not `shipped`. |
+| `EmptyListing`, `TooMany`, `AlertsUnknown`, `VersionsUnknown`, `PlaybookUnreadable` | one kind each | Named on that kind's page. |
+
 ## Registration
 
 The plugin runs from a checkout with Node 22.20 or later; it needs no build and no package.

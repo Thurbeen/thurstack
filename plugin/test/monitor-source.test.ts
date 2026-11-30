@@ -204,3 +204,18 @@ describe("MonitorSource with deferred alerts", () => {
     expect(probes(request(next, items(plan.creates))).map((p: J) => p.id)).toEqual(["alerts"]);
   });
 });
+
+describe("MonitorSource with nothing to watch", () => {
+  it("raises InvalidSpec instead of staying quiet", () => {
+    const idle = monitor({ sweep: undefined, alerts: undefined, platform: undefined });
+    expect(reconcile(request(idle, items([]))).status.conditions).toEqual([
+      {
+        type: "NeedsAttention",
+        status: "True",
+        reason: "InvalidSpec",
+        message: "no sweep, alerts or platform is set, so nothing is watched",
+        lastTransitionTime: NOW,
+      },
+    ]);
+  });
+});

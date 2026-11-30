@@ -28,11 +28,22 @@ export type SourceSpec = {
   pollMs: number;
 };
 
+export function repeatedProjects(raw: J): string[] {
+  const projects: string[] = (raw?.repositories ?? []).map((repo: Repository) => repo.project);
+  return [...new Set(projects.filter((project, at) => projects.indexOf(project) < at))];
+}
+
+function firstOfEachProject(repositories: Repository[]): Repository[] {
+  return repositories.filter(
+    (repo, at) => repositories.findIndex((other) => other.project === repo.project) === at,
+  );
+}
+
 export function sourceSpec(raw: J): SourceSpec {
   const filters = raw?.filters ?? {};
   return {
     forge: raw.forge,
-    repositories: raw.repositories ?? [],
+    repositories: firstOfEachProject(raw.repositories ?? []),
     filters: {
       drafts: filters.drafts ?? false,
       bots: filters.bots ?? false,

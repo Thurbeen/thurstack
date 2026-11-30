@@ -1,7 +1,7 @@
 import { LABEL_MONITOR_SOURCE, shortHash, slug } from "./names.ts";
 import type { Alert } from "./ports/alerts.ts";
 import type { Version } from "./ports/platform.ts";
-import { condition, isDeleting, read, type J } from "./protocol.ts";
+import { isDeleting, needsAttention, read, refusedVerb, type J, type Trouble } from "./protocol.ts";
 
 const DEFAULT_ALERTS_POLL_MS = 60_000;
 const DEFAULT_VERSIONS_POLL_MS = 300_000;
@@ -66,12 +66,12 @@ export function reconcile(req: J): J {
   const items = read<J[]>(observations.items);
   if (!items.ok) {
     status.conditions = [
-      condition(old.conditions, "NeedsAttention", true, "StoreUnknown", items.why, now),
+      needsAttention(old.conditions, [{ reason: "StoreUnknown", message: items.why }], now),
     ];
     return { status, notBefore: now + DEFAULT_ALERTS_POLL_MS };
   }
   const creates = new Creates(items.value);
-  const problems: { reason: string; why: string }[] = [];
+  const problems: Trouble[] = [];
 
   if (me.spec.sweep) sweep(me, status, creates, now);
   if (observations.alerts) {
@@ -80,7 +80,7 @@ export function reconcile(req: J): J {
     if (alerts.ok) {
       status.alerts = firingAlerts(me, status.alerts, alerts.value.alerts, creates, now);
     } else {
-      problems.push({ reason: "AlertsUnknown", why: alerts.why });
+      problems.push({ reason: "AlertsUnknown", message: alerts.why });
     }
   }
   status.releases = pendingReleases(me, old.releases ?? {}, creates);
@@ -90,19 +90,16 @@ export function reconcile(req: J): J {
     if (versions.ok) {
       newVersions(me, status, versions.value.versions, creates);
     } else {
-      problems.push({ reason: "VersionsUnknown", why: versions.why });
+      problems.push({ reason: "VersionsUnknown", message: versions.why });
     }
   }
 
+  const unknown = problems[0] && {
+    reason: problems[0].reason,
+    message: problems.map((problem) => problem.message).join("; "),
+  };
   status.conditions = [
-    condition(
-      old.conditions,
-      "NeedsAttention",
-      problems.length > 0,
-      problems[0]?.reason ?? "None",
-      problems.map((p) => p.why).join("; "),
-      now,
-    ),
+    needsAttention(old.conditions, [unknown, watchesNothing(me.spec), refusedVerb(me)], now),
   ];
   const plan: J = { status, notBefore: nextPass(me, status, now) };
   if (creates.planned.length) plan.creates = creates.planned;
@@ -112,6 +109,14 @@ export function reconcile(req: J): J {
     if (observations.versions) status.polledAt.versions = 0;
   }
   return plan;
+}
+
+function watchesNothing(spec: J): Trouble | null {
+  if (spec.sweep || spec.alerts || spec.platform) return null;
+  return {
+    reason: "InvalidSpec",
+    message: "no sweep, alerts or platform is set, so nothing is watched",
+  };
 }
 
 class Creates {

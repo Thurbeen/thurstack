@@ -56,7 +56,9 @@ source skips it; `filters.workerChanges: true` reviews it anyway.
 
 Status: `repositories` (when each was last listed, or why it could not be), `changes` (each
 open change with its head, the filter that excluded it, and its Review), and the conditions
-`Listed` and `NeedsAttention`.
+`Listed` and `NeedsAttention` (`TooMany` past 200 open changes, `InvalidSpec`, `VerbRefused`,
+`StoreUnknown`). A repository named twice in `repositories` is listed once, with the first
+entry's settings, and raises `InvalidSpec`.
 
 Code: `plugin/src/review-source.ts`, with `filters.ts`. Tests:
 `plugin/test/review-source.test.ts`, and `plugin/test/observe.test.ts` for the listing adapters.
