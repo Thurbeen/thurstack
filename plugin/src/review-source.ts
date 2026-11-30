@@ -1,0 +1,248 @@
+import { exclusion } from "./filters.ts";
+import { LABEL_REVIEW_SOURCE, LABEL_SOURCE, changeKey, reviewName } from "./names.ts";
+import type { OpenChange } from "./ports/forge-listing.ts";
+import { condition, isDeleting, read, type J } from "./protocol.ts";
+import { sourceSpec, type Repository, type SourceSpec } from "./source-spec.ts";
+
+const BUILD_FOLLOW_MS = 10_000;
+const MORE_TO_CREATE_MS = 5_000;
+const MAX_CREATES = 20;
+const MAX_CHANGES = 200;
+
+type RepositoryStatus = { listedAt?: number; unknown?: { why: string; at: number } };
+type ChangeEntry = {
+  project: string;
+  number: number;
+  url: string;
+  head: string;
+  base: string;
+  excluded?: string;
+  review?: string;
+};
+
+export function probes(req: J): J[] {
+  const me = req.object;
+  const observations = req.observations ?? {};
+  const name = me.metadata.name;
+  const store = [
+    { id: "reviews", type: "list", kind: "Review", labels: { [LABEL_SOURCE]: name } },
+    { id: "builds", type: "list", kind: "Task", labels: { [LABEL_REVIEW_SOURCE]: name } },
+  ].filter((probe) => !(probe.id in observations));
+  if (store.length) return store;
+
+  const spec = sourceSpec(me.spec);
+  const now = Number(req.now);
+  const listings = spec.repositories
+    .filter((repo) => !(listingId(repo.project) in observations))
+    .filter((repo) => isDue(me.status?.repositories?.[repo.project], now, spec.pollMs))
+    .map((repo) => ({
+      id: listingId(repo.project),
+      type: "plugin",
+      request: { op: "listOpenChanges", forge: spec.forge, project: repo.project },
+    }));
+  const builds = read<J[]>(observations.builds);
+  const declared = (builds.ok ? builds.value : [])
+    .filter((build) => !isDeleting(build))
+    .flatMap(declaredChangeRequests)
+    .filter((cr) => !(crId(cr) in observations))
+    .map((cr) => ({ id: crId(cr), type: "object", kind: "ChangeRequest", name: cr }));
+  return [...listings, ...declared];
+}
+
+export function reconcile(req: J): J {
+  const me = req.object;
+  const observations = req.observations ?? {};
+  const now = Number(req.now);
+  const spec = sourceSpec(me.spec);
+  const old = me.status ?? {};
+  const reviews = read<J[]>(observations.reviews);
+  const builds = read<J[]>(observations.builds);
+
+  if (!reviews.ok || !builds.ok) {
+    const why = reviews.ok ? (builds as { why: string }).why : reviews.why;
+    return {
+      status: {
+        phase: "Listing",
+        observedGeneration: me.metadata.generation,
+        repositories: old.repositories ?? {},
+        changes: old.changes ?? {},
+        conditions: [condition(old.conditions, "NeedsAttention", true, "StoreUnknown", why, now)],
+      },
+      notBefore: now + spec.pollMs,
+    };
+  }
+
+  const { repositories, changes } = mergeListings(spec, old, observations, now);
+  const existing = new Set(reviews.value.map((r) => r.metadata?.name));
+  const fromBuilds = buildReviews(me.metadata.name, builds.value, observations);
+  const creates = fromBuilds.filter((review) => !existing.has(review.metadata.name));
+  const claimed = new Set([...existing, ...fromBuilds.map((review) => review.metadata.name)]);
+
+  for (const key of Object.keys(changes).sort()) {
+    const entry = changes[key]!;
+    const name = reviewName(spec.forge.host, entry.project, entry.number);
+    if (claimed.has(name)) {
+      changes[key] = { ...entry, review: name };
+      continue;
+    }
+    if (entry.excluded || isStale(repositories[entry.project])) continue;
+    const repository = spec.repositories.find((repo) => repo.project === entry.project)!;
+    creates.push(listedReview(me.metadata.name, spec, entry, repository));
+    claimed.add(name);
+    changes[key] = { ...entry, review: name };
+  }
+
+  const complete = spec.repositories.every((repo) => {
+    const status = repositories[repo.project];
+    return status?.listedAt != null && !isStale(status);
+  });
+  const count = Object.keys(changes).length;
+  const waitingBuilds = builds.value.some(
+    (build) =>
+      !isDeleting(build) && !build.status?.result && declaredChangeRequests(build).length === 0,
+  );
+  const plan: J = {
+    status: {
+      phase: "Listing",
+      observedGeneration: me.metadata.generation,
+      repositories,
+      changes: keepAtMost(changes, MAX_CHANGES),
+      conditions: [
+        condition(
+          old.conditions,
+          "Listed",
+          complete,
+          complete ? "Complete" : "Incomplete",
+          `${count} open changes`,
+          now,
+        ),
+        condition(
+          old.conditions,
+          "NeedsAttention",
+          count > MAX_CHANGES,
+          count > MAX_CHANGES ? "TooMany" : "None",
+          count > MAX_CHANGES ? `${count} open changes, ${MAX_CHANGES} kept` : "",
+          now,
+        ),
+      ],
+    },
+    notBefore:
+      now +
+      (creates.length > MAX_CREATES
+        ? MORE_TO_CREATE_MS
+        : waitingBuilds
+          ? BUILD_FOLLOW_MS
+          : spec.pollMs),
+  };
+  if (creates.length) plan.creates = creates.slice(0, MAX_CREATES);
+  return plan;
+}
+
+function mergeListings(spec: SourceSpec, old: J, observations: J, now: number) {
+  const projects = new Set(spec.repositories.map((repo) => repo.project));
+  const repositories: Record<string, RepositoryStatus> = {};
+  const changes: Record<string, ChangeEntry> = {};
+  for (const [key, entry] of Object.entries<ChangeEntry>(old.changes ?? {})) {
+    if (projects.has(entry.project)) changes[key] = entry;
+  }
+  for (const repository of spec.repositories) {
+    const previous: RepositoryStatus = old.repositories?.[repository.project] ?? {};
+    const answer = observations[listingId(repository.project)];
+    if (!answer) {
+      repositories[repository.project] = previous;
+      continue;
+    }
+    const listing = read<{ changes: OpenChange[] }>(answer);
+    if (!listing.ok) {
+      repositories[repository.project] = { ...previous, unknown: { why: listing.why, at: now } };
+      continue;
+    }
+    repositories[repository.project] = { listedAt: now };
+    for (const key of Object.keys(changes)) {
+      if (changes[key]!.project === repository.project) delete changes[key];
+    }
+    for (const change of listing.value.changes) {
+      const excluded = exclusion(change, spec.filters, repository);
+      changes[changeKey(repository.project, change.number)] = {
+        project: repository.project,
+        number: change.number,
+        url: change.url,
+        head: change.head,
+        base: change.base,
+        ...(excluded ? { excluded } : {}),
+      };
+    }
+  }
+  return { repositories, changes };
+}
+
+function buildReviews(source: string, builds: J[], observations: J): J[] {
+  return builds
+    .filter((build) => !isDeleting(build))
+    .flatMap((build) =>
+      declaredChangeRequests(build).flatMap((name) => {
+        const observed = read(observations[crId(name)]);
+        const cr = observed.ok ? observed.value : null;
+        const ref = cr?.status?.ref;
+        if (!ref) return [];
+        const number = Number(ref.id);
+        return [
+          review(source, reviewName(ref.host, ref.project, number), {
+            change: { host: ref.host, project: ref.project, number, url: cr.spec.url },
+            workspace: build.spec?.workspace ?? [],
+            changeRequest: name,
+            build: build.metadata.name,
+          }),
+        ];
+      }),
+    );
+}
+
+function listedReview(
+  source: string,
+  spec: SourceSpec,
+  entry: ChangeEntry,
+  repository: Repository,
+): J {
+  return review(source, reviewName(spec.forge.host, entry.project, entry.number), {
+    change: {
+      host: spec.forge.host,
+      project: entry.project,
+      number: entry.number,
+      url: entry.url,
+    },
+    workspace: [`git+${repository.url}`],
+  });
+}
+
+function review(source: string, name: string, spec: J): J {
+  return {
+    apiVersion: "fleet/v1alpha1",
+    kind: "Review",
+    metadata: { name, labels: { [LABEL_SOURCE]: source } },
+    spec: { source, ...spec },
+  };
+}
+
+function declaredChangeRequests(task: J): string[] {
+  return (task.status?.declared ?? [])
+    .filter((fact: J) => fact?.kind === "ChangeRequest" && fact.name)
+    .map((fact: J) => String(fact.name));
+}
+
+function isDue(status: RepositoryStatus | undefined, now: number, pollMs: number): boolean {
+  const lastTry = Math.max(status?.listedAt ?? 0, status?.unknown?.at ?? 0);
+  return now - lastTry >= pollMs;
+}
+
+function isStale(status: RepositoryStatus | undefined): boolean {
+  return !!status?.unknown && status.unknown.at >= (status.listedAt ?? 0);
+}
+
+function keepAtMost<T>(record: Record<string, T>, max: number): Record<string, T> {
+  const keys = Object.keys(record).sort().slice(0, max);
+  return Object.fromEntries(keys.map((key) => [key, record[key]!]));
+}
+
+const listingId = (project: string) => `list/${project}`;
+const crId = (name: string) => `cr/${name}`;

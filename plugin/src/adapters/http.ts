@@ -1,0 +1,56 @@
+import type { Env, ForgeRef } from "../ports/forge-listing.ts";
+import type { Observation, Unknown } from "../protocol.ts";
+
+const REQUEST_TIMEOUT_MS = 10_000;
+const MAX_PAGES = 10;
+
+export type Headers = Record<string, string>;
+
+export function bearer(forge: ForgeRef, env: Env): Observation<Headers> {
+  if (!forge.tokenEnv) return { known: {} };
+  const token = env[forge.tokenEnv];
+  if (!token) return { unknown: { why: `NotLoggedIn: ${forge.tokenEnv} is not set` } };
+  return { known: { authorization: `Bearer ${token}` } };
+}
+
+export async function getPages(
+  first: string,
+  headers: Headers,
+  nextPage: (response: Response, current: string) => string | null,
+): Promise<Observation<unknown[]>> {
+  const items: unknown[] = [];
+  let url: string | null = first;
+  for (let page = 0; url; page++) {
+    if (page === MAX_PAGES) return { unknown: { why: `TooMany: more than ${MAX_PAGES} pages` } };
+    let response: Response;
+    try {
+      response = await fetch(url, { headers, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    } catch (e) {
+      return { unknown: { why: `Unavailable: ${(e as Error).message}` } };
+    }
+    const refused = refusal(response);
+    if (refused) return { unknown: refused };
+    const body: unknown = await response.json().catch(() => null);
+    if (!Array.isArray(body)) return { unknown: { why: "Unreadable: not a list" } };
+    items.push(...body);
+    url = nextPage(response, url);
+  }
+  return { known: items };
+}
+
+function refusal(response: Response): Unknown | null {
+  if (response.ok) return null;
+  const retryAfterSeconds = Number(response.headers.get("retry-after"));
+  const rateLimited =
+    response.status === 429 ||
+    (response.status === 403 && response.headers.get("x-ratelimit-remaining") === "0");
+  if (rateLimited) {
+    return {
+      why: "Throttled",
+      ...(retryAfterSeconds > 0 ? { retryAfterMs: retryAfterSeconds * 1000 } : {}),
+    };
+  }
+  if (response.status === 401) return { why: "NotLoggedIn" };
+  if (response.status === 403 || response.status === 404) return { why: "Refused" };
+  return { why: `Unavailable: HTTP ${response.status}` };
+}
