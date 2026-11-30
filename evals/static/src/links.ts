@@ -4,14 +4,33 @@ import { withoutCode } from "./markdown.ts";
 
 const inlineLink = /\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g;
 const referenceDefinition = /^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)/gm;
+const htmlSource = /\bsrc="([^"]+)"/g;
 const uriScheme = /^[a-z][a-z0-9+.-]*:/i;
 
 export function checkLinks(root: string, file: string, text: string): string[] {
+  return relativeLinks(text).flatMap((target) => checkTarget(root, file, target));
+}
+
+export function linkedPaths(file: string, text: string): string[] {
+  return relativeLinks(text).map((target) => resolveTarget(file, target));
+}
+
+function relativeLinks(text: string): string[] {
   const prose = withoutCode(text);
-  const targets = [...prose.matchAll(inlineLink), ...prose.matchAll(referenceDefinition)]
+  return [
+    ...prose.matchAll(inlineLink),
+    ...prose.matchAll(referenceDefinition),
+    ...prose.matchAll(htmlSource),
+  ]
     .map((match) => match[1] ?? "")
     .filter(isRelativeFileLink);
-  return targets.flatMap((target) => checkTarget(root, file, target));
+}
+
+function resolveTarget(file: string, target: string): string {
+  const path = decodeURIComponent(target.split("#")[0] ?? "");
+  return normalize(join(dirname(file), path))
+    .split(sep)
+    .join("/");
 }
 
 function isRelativeFileLink(target: string): boolean {
@@ -19,8 +38,7 @@ function isRelativeFileLink(target: string): boolean {
 }
 
 function checkTarget(root: string, file: string, target: string): string[] {
-  const path = decodeURIComponent(target.split("#")[0] ?? "");
-  const resolved = normalize(join(dirname(file), path));
+  const resolved = resolveTarget(file, target);
   const skill = owningSkill(file);
   if (skill && !isInside(skill, resolved)) {
     return [`link target ${target} leaves the skill directory ${skill}`];

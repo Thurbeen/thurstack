@@ -44,6 +44,20 @@ Fleet preamble, so the router classifies it.
 | uns-copy | Rewrite the onboarding page copy on the website in a friendlier tone. | `skill:unslop` | no | `playbook:feature` |
 | uns-preamble | Use the thurstack skill. Playbook: bugfix. Stage: reproduce. The error message on login is confusing. | `skill:unslop` | no | `playbook:bugfix` stage `reproduce` |
 
+## docs
+
+| Id | Brief | Target | Trigger | Instead |
+| --- | --- | --- | --- | --- |
+| doc-tidy | Our docs folder has grown to thirty files and half are out of date; restructure it to match the code. | `skill:docs` | yes | |
+| doc-diagram | Draw an architecture diagram for the docs that still reads in dark mode. | `skill:docs` | yes | |
+| doc-prune | Delete the docs of the features we removed and merge the two setup guides. | `skill:docs` | yes | |
+| doc-names | Rename `docs/API_Reference_v2.md` and the other docs with versions in their names. | `skill:docs` | yes | |
+| doc-feature | Add a `--json` flag to the export command and document it. | `skill:docs` | no | `playbook:feature` |
+| doc-wording | This README paragraph is full of filler; tighten it. | `skill:docs` | no | `skill:unslop` |
+| doc-question | How does the plugin decide which Task to start next? | `skill:docs` | no | `playbook:investigate` |
+| doc-site | Build a documentation website with search for our API. | `skill:docs` | no | `playbook:feature` |
+| doc-preamble | Use the thurstack skill. Playbook: feature. Stage: build. Add retries to the uploader. | `skill:docs` | no | `playbook:feature` stage `build`, which updates the docs as the docs skill says |
+
 ## fleet-worker
 
 The router never picks fleet-worker as a playbook; a session loads it beside the stage it runs.

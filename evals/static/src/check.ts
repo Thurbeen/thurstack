@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkDocName, checkSvg, unlinkedDiagrams } from "./docs.ts";
 import { checkFleetCommands } from "./fleet-commands.ts";
 import { checkSkillFile } from "./frontmatter.ts";
 import { checkLinks } from "./links.ts";
@@ -48,6 +49,7 @@ export function checkRepository(root: string): Problem[] {
   return [
     ...problems,
     ...checkSkillDirectories(root),
+    ...checkDiagramLinks(root, files),
     ...checkPendingSkills(context.playbook),
     ...checkPrinciplesSkill(root, context.principles),
   ].sort(byFile);
@@ -78,6 +80,8 @@ function checkFile(root: string, file: string, context: Context): Problem[] {
     ...(verifySkillFile.test(file) ? checkVerifySkill(root, file, text) : []),
     ...(featureFile.test(file) ? checkFeatureFile(text) : []),
     ...(file.endsWith(".md") ? checkLinks(root, file, text) : []),
+    ...(file.endsWith(".svg") ? checkSvg(text) : []),
+    ...checkDocName(file),
     ...checkVocabulary(file, text, context.vocabulary),
     ...checkPlainWords(file, text, context.plainWords),
     ...checkFleetCommands(file, text),
@@ -86,6 +90,16 @@ function checkFile(root: string, file: string, context: Context): Problem[] {
       : []),
   ];
   return messages.map((message) => ({ file, message }));
+}
+
+function checkDiagramLinks(root: string, files: string[]): Problem[] {
+  const texts = files
+    .filter((file) => file.endsWith(".md"))
+    .map((file) => ({ file, text: readFileSync(join(root, file), "utf8") }));
+  return unlinkedDiagrams(texts, files).map((file) => ({
+    file,
+    message: "no doc links to this diagram; link it from the doc it belongs to, or delete it",
+  }));
 }
 
 function checkPrinciplesSkill(root: string, principles: Set<string> | undefined): Problem[] {

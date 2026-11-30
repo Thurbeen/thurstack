@@ -56,11 +56,10 @@ names another way to publish, run that and stop here.
    (`!replace`). Never add a file to the repository to hold the gate, and never edit a check
    to make it pass. A failure: fix the cause (a behaviour fix starts with a failing test), then
    run the whole gate again. A command that cannot run here is `skipped` and blocks.
-4. **Docs.** Search the docs for every name, flag and behaviour the change renamed, added or
-   removed, and update what is stale: README, reference docs, examples, help text, a changelog
-   kept by hand (not one a release tool writes). Commit them on their own, `docs: <what>`, and
-   run the gate again if anything changed. A doc that was already wrong before this change is
-   a Finding, not part of it (`docs-follow-code`).
+4. **Docs.** Run the docs skill's "Update docs for a change" on the branch's diff; help text,
+   examples and a changelog kept by hand count too (not one a release tool writes). Commit
+   them on their own, `docs: <what>`, and run the gate again if anything changed
+   (`docs-follow-code`).
 5. **Describe.** Write the title and the description:
    - The title follows the repository's commit convention, read from its config or its
      history; it becomes the squash commit.
