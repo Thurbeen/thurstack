@@ -17,4 +17,6 @@ Guidance for coding agents working in this repository.
 ```sh
 prek install
 prek run --all-files
+pnpm install
+pnpm check
 ```
