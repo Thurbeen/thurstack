@@ -26,6 +26,8 @@ and run it.
      scripted way to launch and drive the app: create-verification-skill. It adds files to
      the project only because the team asked, through publish;
    - to clean up, tighten or de-slop a piece of text: unslop;
+   - to choose, set up, audit or prune a project's tests, with no feature: test-strategy, then
+     publish;
    - to write, restructure, merge or prune documentation, or draw a diagram for it, with no
      code change: docs;
    - to push, publish, ship or land work already committed on a branch, to open a change for

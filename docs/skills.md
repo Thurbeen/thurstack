@@ -34,7 +34,8 @@ skills/<name>/
 | [setup](../skills/setup/SKILL.md) | After the skills CLI installed the skills, brings a machine to a working thurstack through the script in its own folder; on first use, a failing `fleet doctor` or a missing program. |
 | [docs](../skills/docs/SKILL.md) | Few plain docs in a tree that maps the system, SVG diagrams for both themes beside their doc, docs that move with the code. |
 | [unslop](../skills/unslop/SKILL.md) | Rewrites agent text to plain, factual prose; rules with stable ids. |
-| [principles](../skills/principles/SKILL.md) | The 27 standing rules, one reference file each. |
+| [test-strategy](../skills/test-strategy/SKILL.md) | Picks the kinds of test from the project's risks, sets them up in its gate, deletes tests that guard nothing, records each choice. |
+| [principles](../skills/principles/SKILL.md) | The 28 standing rules, one reference file each. |
 
 Skills name ports ("the forge", "the tracker"), never vendors
 ([ports](architecture.md#ports)).
