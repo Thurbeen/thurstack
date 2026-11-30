@@ -7,6 +7,12 @@ import { checkLinks } from "./links.ts";
 import { checkPlainWords, loadPlainWords, type PlainWord } from "./plain-words.ts";
 import { checkPlaybook, type PlaybookContext } from "./playbook.ts";
 import {
+  checkCitations,
+  checkPrinciplesTable,
+  loadPrinciples,
+  principlesSkill,
+} from "./principles.ts";
+import {
   checkFeatureFile,
   checkVerifySkill,
   featureFile,
@@ -23,7 +29,12 @@ const playbookFile = /^skills\/thurstack\/playbooks\/([^/]+)\.md$/;
 const adHocPlaybookExample = /^skills\/figure-it-out\/references\/playbooks\/[^/]+\.md$/;
 const thurstackRoot = fileURLToPath(new URL("../../..", import.meta.url));
 
-type Context = { vocabulary: Vocabulary; plainWords: PlainWord[]; playbook: PlaybookContext };
+type Context = {
+  vocabulary: Vocabulary;
+  plainWords: PlainWord[];
+  playbook: PlaybookContext;
+  principles: Set<string> | undefined;
+};
 
 export function checkRepository(root: string): Problem[] {
   const files = listFiles(root);
@@ -31,12 +42,14 @@ export function checkRepository(root: string): Problem[] {
     vocabulary: loadVocabulary(),
     plainWords: loadPlainWords(),
     playbook: playbookContext(root, files),
+    principles: loadPrinciples(root),
   };
   const problems = files.flatMap((file) => checkFile(root, file, context));
   return [
     ...problems,
     ...checkSkillDirectories(root),
     ...checkPendingSkills(context.playbook),
+    ...checkPrinciplesSkill(root, context.principles),
   ].sort(byFile);
 }
 
@@ -68,8 +81,19 @@ function checkFile(root: string, file: string, context: Context): Problem[] {
     ...checkVocabulary(file, text, context.vocabulary),
     ...checkPlainWords(file, text, context.plainWords),
     ...checkFleetCommands(file, text),
+    ...(context.principles && file.startsWith("skills/") && file.endsWith(".md")
+      ? checkCitations(text, context.principles)
+      : []),
   ];
   return messages.map((message) => ({ file, message }));
+}
+
+function checkPrinciplesSkill(root: string, principles: Set<string> | undefined): Problem[] {
+  if (!principles || !existsSync(join(root, principlesSkill))) return [];
+  return checkPrinciplesTable(root, principles).map((message) => ({
+    file: principlesSkill,
+    message,
+  }));
 }
 
 function isPlaybook(file: string): boolean {
