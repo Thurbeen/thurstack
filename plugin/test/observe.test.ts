@@ -84,6 +84,7 @@ describe("the GitHub listing", () => {
             body: "x\n<!-- fleet:worker u1 -->",
           }),
           pull(3, { user: null }),
+          pull(4, { user: { login: "ghost", type: "User" } }),
         ]);
       }
     });
@@ -107,6 +108,13 @@ describe("the GitHub listing", () => {
             labels: ["ready"],
             requestedReviewers: ["bob"],
             author: "",
+            deleted: true,
+          }),
+          change(4, {
+            head: "a".repeat(40),
+            labels: ["ready"],
+            requestedReviewers: ["bob"],
+            author: "ghost",
             deleted: true,
           }),
         ],

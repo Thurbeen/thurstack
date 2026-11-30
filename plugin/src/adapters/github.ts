@@ -8,6 +8,7 @@ import type { J } from "../protocol.ts";
 import { bearer, getOne, getPages } from "./http.ts";
 
 const NEXT_LINK = /<([^>]+)>;\s*rel="next"/;
+const DELETED_USER = "ghost";
 const ACCEPT = { accept: "application/vnd.github+json" };
 
 function apiOf(forge: ForgeRef): string {
@@ -66,7 +67,7 @@ function toChange(pull: J): OpenChange {
     draft: pull.draft === true,
     author: String(pull.user?.login ?? ""),
     bot: pull.user?.type === "Bot",
-    deleted: pull.user == null,
+    deleted: pull.user == null || pull.user.login === DELETED_USER,
     labels: (pull.labels ?? []).map((label: J) => String(label.name)),
     requestedReviewers: (pull.requested_reviewers ?? []).map((user: J) => String(user.login)),
     workerMark: workerMark(pull.body),

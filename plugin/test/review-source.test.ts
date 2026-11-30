@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LABEL_REVIEW_SOURCE, LABEL_SOURCE, reviewName } from "../src/names.ts";
-import { probes, reconcile } from "../src/review-source.ts";
+import { probes, reconcile as reconcileWithReads } from "../src/review-source.ts";
 import type { J } from "../src/protocol.ts";
 import {
   HEAD1,
@@ -18,6 +18,17 @@ import {
 const storeAnswers = { reviews: { known: [] }, builds: { known: [] } };
 const NAME_1 = reviewName("forge.test", "acme/app", 1);
 
+function reconcile(req: J): J {
+  const observations = { ...req.observations };
+  for (const [id, answer] of Object.entries<J>(req.observations ?? {})) {
+    if (!id.startsWith("list/") || !answer?.known) continue;
+    for (const listedChange of answer.known.changes) {
+      observations[`review/${id.slice(5)}#${listedChange.number}`] ??= { known: null };
+    }
+  }
+  return reconcileWithReads({ ...req, observations });
+}
+
 function createdNames(plan: J): string[] {
   return (plan.creates ?? []).map((o: J) => o.metadata.name);
 }
@@ -25,7 +36,7 @@ function createdNames(plan: J): string[] {
 describe("ReviewSource probes", () => {
   it("reads its Reviews and the build Tasks that ask it for a review first", () => {
     expect(probes(request(source()))).toEqual([
-      { id: "reviews", type: "list", kind: "Review" },
+      { id: "reviews", type: "list", kind: "Review", labels: { [LABEL_SOURCE]: "app" } },
       { id: "builds", type: "list", kind: "Task", labels: { [LABEL_REVIEW_SOURCE]: "app" } },
     ]);
   });
@@ -302,10 +313,27 @@ describe("ReviewSource carried over from fleet-reviewer", () => {
       type: "plugin",
       request: { op: "readHeadDate", forge: stale.spec.forge, project: "acme/app", head },
     });
+    const reviewRead = (number: number) => ({
+      id: `review/acme/app#${number}`,
+      type: "object",
+      kind: "Review",
+      name: reviewName("forge.test", "acme/app", number),
+    });
     expect(probes(request(stale, { ...storeAnswers, "list/acme/app": listing }))).toEqual([
       readHeadDate(1, HEAD1),
       readHeadDate(2, HEAD2),
+      reviewRead(1),
+      reviewRead(2),
     ]);
+    expect(
+      probes(
+        request(stale, {
+          ...storeAnswers,
+          "list/acme/app": listing,
+          "headAt/acme/app#1": { known: { headAt: NOW } },
+        }),
+      ),
+    ).toEqual([]);
 
     const plan = reconcile(
       request(stale, {
@@ -324,15 +352,30 @@ describe("ReviewSource carried over from fleet-reviewer", () => {
     const again = source({ filters: { staleAfterDays: 14 } }, plan.status);
     expect(probes(request(again, { ...storeAnswers, "list/acme/app": listing }))).toEqual([
       readHeadDate(2, HEAD2),
+      reviewRead(1),
+      reviewRead(2),
     ]);
   });
 
+  it("reads at most 200 things about a long listing, all in the third probe round", () => {
+    const stale = source({ filters: { staleAfterDays: 14 } });
+    const many = listed(Array.from({ length: 250 }, (_, at) => change(at + 1)));
+    const third = probes(request(stale, { ...storeAnswers, "list/acme/app": many }));
+    const answered = Object.fromEntries(third.map((probe: J) => [probe.id, { known: null }]));
+    expect(third).toHaveLength(200);
+    expect(probes(request(stale, { ...storeAnswers, "list/acme/app": many, ...answered }))).toEqual(
+      [],
+    );
+  });
+
   it("lists, reads and creates nothing while suspended", () => {
-    const suspended = source({ suspend: true }, { changes: { kept: true } });
+    const refused = { type: "NeedsAttention", status: "True", reason: "VerbRefused" };
+    const suspended = source({ suspend: true }, { changes: { kept: true }, conditions: [refused] });
     expect(probes(request(suspended, storeAnswers))).toEqual([]);
     const plan = reconcile(request(suspended, storeAnswers));
     expect(plan.creates).toBeUndefined();
     expect(plan.status).toMatchObject({ phase: "Suspended", changes: { kept: true } });
+    expect(plan.status.conditions).toMatchObject([{ type: "NeedsAttention", status: "False" }]);
   });
 
   it("leaves a change another source already reviews to it, and says so", () => {
@@ -340,11 +383,16 @@ describe("ReviewSource carried over from fleet-reviewer", () => {
     const plan = reconcile(
       request(source(), {
         ...storeAnswers,
-        reviews: { known: [theirs] },
         "list/acme/app": listed([change(1)]),
+        "review/acme/app#1": { known: theirs },
       }),
     );
+    const unread = reconcileWithReads(
+      request(source(), { ...storeAnswers, "list/acme/app": listed([change(1)]) }),
+    );
     expect(plan.creates).toBeUndefined();
+    expect(unread.creates).toBeUndefined();
+    expect(unread.notBefore).toBe(NOW + 5_000);
     expect(plan.status.conditions.find((c: J) => c.type === "Overlap")).toMatchObject({
       status: "True",
       reason: "OtherSource",

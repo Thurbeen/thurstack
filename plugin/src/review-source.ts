@@ -17,6 +17,7 @@ const MORE_TO_CREATE_MS = 5_000;
 const MAX_CREATES = 20;
 const MAX_CHANGES = 200;
 const MAX_HEAD_DATE_READS = 100;
+const MAX_REVIEW_READS = 100;
 const ACCOUNT_FRESH_MS = 86_400_000;
 
 type RepositoryStatus = { listedAt?: number; unknown?: { why: string; at: number } };
@@ -36,7 +37,7 @@ export function probes(req: J): J[] {
   const observations = req.observations ?? {};
   const name = me.metadata.name;
   const store = [
-    { id: "reviews", type: "list", kind: "Review" },
+    { id: "reviews", type: "list", kind: "Review", labels: { [LABEL_SOURCE]: name } },
     { id: "builds", type: "list", kind: "Task", labels: { [LABEL_REVIEW_SOURCE]: name } },
   ].filter((probe) => !(probe.id in observations));
   if (store.length) return store;
@@ -62,7 +63,44 @@ export function probes(req: J): J[] {
     .flatMap(declaredChangeRequests)
     .filter((cr) => !(crId(cr) in observations))
     .map((cr) => ({ id: crId(cr), type: "object", kind: "ChangeRequest", name: cr }));
-  return [...account, ...listings, ...declared, ...headDateReads(spec, me.status, observations)];
+  return [...account, ...listings, ...declared, ...listedChangeReads(me, spec, observations)];
+}
+
+function listedChangeReads(me: J, spec: SourceSpec, observations: J): J[] {
+  const alreadyRead = Object.keys(observations).some(
+    (id) => id.startsWith(HEAD_AT_PREFIX) || id.startsWith(REVIEW_PREFIX),
+  );
+  if (alreadyRead) return [];
+  const listed = spec.repositories
+    .flatMap((repo) => {
+      const listing = read<{ changes: OpenChange[] }>(observations[listingId(repo.project)]);
+      return listing.ok ? listing.value.changes.map((change) => ({ repo, change })) : [];
+    })
+    .sort((a, b) =>
+      changeKey(a.repo.project, a.change.number).localeCompare(
+        changeKey(b.repo.project, b.change.number),
+      ),
+    );
+  const reviews = read<J[]>(observations.reviews);
+  const own = new Set(reviews.ok ? reviews.value.map((r) => r.metadata?.name) : []);
+  const reviewReads = listed
+    .map(({ repo, change }) => reviewName(spec.forge.host, repo.project, change.number))
+    .filter((name) => !own.has(name));
+  const keyOf = new Map(
+    listed.map(({ repo, change }) => [
+      reviewName(spec.forge.host, repo.project, change.number),
+      changeKey(repo.project, change.number),
+    ]),
+  );
+  return [
+    ...headDateReads(spec, me.status, listed),
+    ...reviewReads.slice(0, MAX_REVIEW_READS).map((name) => ({
+      id: `${REVIEW_PREFIX}${keyOf.get(name)}`,
+      type: "object",
+      kind: "Review",
+      name,
+    })),
+  ];
 }
 
 function needsWhoami(spec: SourceSpec, status: J, now: number): boolean {
@@ -70,27 +108,20 @@ function needsWhoami(spec: SourceSpec, status: J, now: number): boolean {
   return !(status?.account?.checkedAt && now - status.account.checkedAt < ACCOUNT_FRESH_MS);
 }
 
-function headDateReads(spec: SourceSpec, status: J, observations: J): J[] {
+function headDateReads(
+  spec: SourceSpec,
+  status: J,
+  listed: { repo: Repository; change: OpenChange }[],
+): J[] {
   if (!spec.filters.staleAfterDays) return [];
-  return spec.repositories
-    .flatMap((repo) => {
-      const listing = read<{ changes: OpenChange[] }>(observations[listingId(repo.project)]);
-      if (!listing.ok) return [];
-      return listing.value.changes
-        .filter((change) => !change.headAt && !knownHeadAt(status, repo.project, change))
-        .map((change) => ({
-          id: headAtId(repo.project, change.number),
-          type: "plugin",
-          request: {
-            op: "readHeadDate",
-            forge: spec.forge,
-            project: repo.project,
-            head: change.head,
-          },
-        }));
-    })
-    .filter((probe) => !(probe.id in observations))
-    .slice(0, MAX_HEAD_DATE_READS);
+  return listed
+    .filter(({ repo, change }) => !change.headAt && !knownHeadAt(status, repo.project, change))
+    .slice(0, MAX_HEAD_DATE_READS)
+    .map(({ repo, change }) => ({
+      id: headAtId(repo.project, change.number),
+      type: "plugin",
+      request: { op: "readHeadDate", forge: spec.forge, project: repo.project, head: change.head },
+    }));
 }
 
 function knownHeadAt(status: J, project: string, change: OpenChange): number | undefined {
@@ -144,7 +175,10 @@ export function reconcile(req: J): J {
         ...(old.account ? { account: old.account } : {}),
         repositories: old.repositories ?? {},
         changes: old.changes ?? {},
-        conditions: old.conditions ?? [],
+        conditions: [
+          ...(old.conditions ?? []).filter((c: J) => c.type !== "NeedsAttention"),
+          needsAttention(old.conditions, [repeatedRepository(me.spec)], now),
+        ],
       },
       notBefore: now + spec.pollMs,
     };
@@ -156,10 +190,8 @@ export function reconcile(req: J): J {
     now,
   });
   const existing = new Set(reviews.value.map((r) => r.metadata?.name));
-  const othersReviews = new Set(
-    reviews.value.filter((r) => r.spec?.source !== me.metadata.name).map((r) => r.metadata?.name),
-  );
   const overlap: string[] = [];
+  let unchecked = 0;
   const fromBuilds = buildReviews(me.metadata.name, builds.value, observations);
   const creates = fromBuilds.filter((review) => !existing.has(review.metadata.name));
   const claimed = new Set([...existing, ...fromBuilds.map((review) => review.metadata.name)]);
@@ -169,10 +201,19 @@ export function reconcile(req: J): J {
     const name = reviewName(spec.forge.host, entry.project, entry.number);
     if (claimed.has(name)) {
       changes[key] = { ...entry, review: name };
-      if (othersReviews.has(name) && !entry.excluded) overlap.push(key);
       continue;
     }
     if (entry.excluded || isStale(repositories[entry.project])) continue;
+    const elsewhere = read<J | null>(observations[`${REVIEW_PREFIX}${key}`]);
+    if (!elsewhere.ok) {
+      unchecked++;
+      continue;
+    }
+    if (elsewhere.value) {
+      changes[key] = { ...entry, review: name };
+      overlap.push(key);
+      continue;
+    }
     const repository = spec.repositories.find((repo) => repo.project === entry.project)!;
     creates.push(listedReview(me.metadata.name, spec, entry, repository));
     claimed.add(name);
@@ -228,7 +269,7 @@ export function reconcile(req: J): J {
     },
     notBefore:
       now +
-      (creates.length > MAX_CREATES
+      (creates.length > MAX_CREATES || unchecked
         ? MORE_TO_CREATE_MS
         : waitingBuilds
           ? BUILD_FOLLOW_MS
@@ -366,4 +407,7 @@ function keepAtMost<T>(record: Record<string, T>, max: number): Record<string, T
 
 const listingId = (project: string) => `list/${project}`;
 const crId = (name: string) => `cr/${name}`;
-const headAtId = (project: string, number: number) => `headAt/${changeKey(project, number)}`;
+const HEAD_AT_PREFIX = "headAt/";
+const REVIEW_PREFIX = "review/";
+const headAtId = (project: string, number: number) =>
+  `${HEAD_AT_PREFIX}${changeKey(project, number)}`;

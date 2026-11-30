@@ -13,7 +13,8 @@ deletes its review Task.
 - It sets `dispatch: true` once fewer than `capacity.maxActive` of its source's review Tasks run,
   oldest first. Under `dispatch.by: person` it never does; a person dispatches the Task.
 - While its source is suspended it creates, amends and dispatches nothing, and still records
-  results and retires.
+  results. A listed change's close shows once the source lists again; a build's change still
+  retires it through its ChangeRequest.
 - When the change's head moves, it amends the Task with the new head, fenced with
   `ifGeneration` on the Task's generation, so a repeated pass amends once. The amendment's
   reason is `head <sha>`, which is how a later pass knows the head each generation reviewed.

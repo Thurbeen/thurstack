@@ -143,7 +143,11 @@ function dispatchesByPolicy(spec: SourceSpec): boolean {
 
 function followOnly(plan: J, old: J, status: J, task: J | null, now: number): J {
   if (task && !isDeleting(task)) {
-    status.task = { name: task.metadata.name, uid: task.metadata.uid, head: old.task?.head };
+    status.task = {
+      name: task.metadata.name,
+      uid: task.metadata.uid,
+      head: old.task?.head ?? status.head,
+    };
     recordResult(status, task, now);
   }
   return finish(plan, old, status.phase, now, task ?? undefined);

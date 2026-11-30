@@ -57,7 +57,7 @@ source skips it; `filters.workerChanges: true` reviews it anyway.
 | `taskConfig` | Fleet's default | The TaskConfig the review Tasks run with: harness, place, credentials. |
 | `capacity.maxActive` | `3` | Review Tasks of this source running at once; the others wait with `dispatch: false`. |
 | `dispatch.by` | `policy` | `policy` dispatches under `capacity.maxActive`. `person` leaves every review Task waiting until a person dispatches it ([below](#dispatching-by-hand)). |
-| `suspend` | `false` | `true` lists nothing and creates nothing. Reviews create, amend and dispatch nothing, and still record results and retire. |
+| `suspend` | `false` | `true` lists nothing and creates nothing. Reviews create, amend and dispatch nothing, and still record results. Running Tasks continue. A Review of a listed change sees its change close only once the source lists again; a build's Review still retires through its ChangeRequest. |
 | `route` | none | The Gateway route for the review Tasks' Questions (label `gateway.fleet.dev/route`). |
 | `pollMs` | `300000` | How often each repository is listed; at least 60000. |
 
@@ -70,7 +70,7 @@ source skips it; `filters.workerChanges: true` reviews it anyway.
 | `account` | The login `filters.ownChanges` compares with: `forge.login`, or the one read, with `checkedAt`. |
 | `repositories.<project>` | `listedAt`, the last complete listing; `unknown` (`why`, `at`) when the last try failed. |
 | `changes.<project>#<number>` | An open change: `project`, `number`, `url`, `head`, `base`, `headAt` once known, the filter that `excluded` it, and its `review`. The first 200. |
-| `conditions` | `Listed` (every repository has a complete listing), `Overlap` (a change already has a Review another source created; it is reviewed once, under that source's settings) and `NeedsAttention` (`TooMany` past 200 open changes, `InvalidSpec`, `VerbRefused`, `StoreUnknown`). |
+| `conditions` | `Listed` (every repository has a complete listing), `Overlap` (a change already has a Review another source created; it is reviewed once, under that source's settings. Before it creates a Review, the source reads that name, up to 100 a pass; the rest wait for the next pass, 5 seconds later) and `NeedsAttention` (`TooMany` past 200 open changes, `InvalidSpec`, `VerbRefused`, `StoreUnknown`). |
 
 The filter that excluded a change is one of `draft`, `bot`, `deleted`, `worker`, `account` (the
 login is Unknown), `own`, `head-date` (the head's date is Unknown), `stale`, `author`, `label`,
