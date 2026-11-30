@@ -6,12 +6,14 @@ about the agent harness, the forge, the tracker and the monitoring stack.
 ## Start
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/Thurbeen/thurstack/main/scripts/setup.sh | sh
+npx skills@1.9.1 add Thurbeen/thurstack --global --skill '*' \
+  --agent claude-code codex cursor gemini-cli opencode github-copilot --yes
 ```
 
-On Windows: `irm https://raw.githubusercontent.com/Thurbeen/thurstack/main/scripts/setup.ps1 | iex`.
+Keep `--global`, and only the agents you use. Then tell your agent `Set up thurstack.` The
+[setup skill](skills/setup/SKILL.md) installs Fleet and the rest, asking your choices once.
 
-Then give your coding agent the work, or open a brief with `Use the thurstack skill.` The
+From there, give your coding agent the work, or open a brief with `Use the thurstack skill.` The
 [router](skills/thurstack/SKILL.md) picks one playbook and runs it:
 
 - **deliver**: investigate, design, feature (refactor, upgrade), bugfix, review, eval

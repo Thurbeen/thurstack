@@ -37,15 +37,16 @@ failed=""
 notes=""
 config_created=""
 config_changed=""
-checkout_changed=""
+checkout_upgraded=""
 WORK_DIR=""
 
 usage() {
   cat <<EOF
 Usage: setup.sh [options]
 
-Brings this machine to a working thurstack: Fleet, the forge CLIs, thurview, the skills
-and the Fleet plugin. It installs only what is missing and is safe to run again.
+Brings this machine to a working thurstack: Fleet, the forge CLIs, thurview and the Fleet
+plugin, and repairs or upgrades the skills the skills CLI installed. It installs only what is
+missing and is safe to run again.
 
   --yes, -y              take the recommended answers, ask nothing
   --agents LIST          coding agents to install the skills for, comma separated:
@@ -89,7 +90,7 @@ platform() {
   case "$(uname -s)" in
     Linux) os=linux ;;
     Darwin) os=macos ;;
-    *) die 1 "this script runs on Linux and macOS; on Windows run scripts/setup.ps1" ;;
+    *) die 1 "this script runs on Linux and macOS; on Windows run setup.ps1" ;;
   esac
   case "$(uname -m)" in
     x86_64 | amd64) arch=amd64 ;;
@@ -401,6 +402,7 @@ install_checkout() {
       ok "thurstack $thurstack_ref"
       return 0
     fi
+    checkout_upgraded=1
   else
     mkdir -p "$DATA_DIR"
     git clone --quiet "$THURSTACK_REPOSITORY" "$CHECKOUT" || return 1
@@ -408,7 +410,6 @@ install_checkout() {
   ref=${thurstack_ref:-$(latest_release)}
   [ -n "$ref" ] || { fail_step "could not read thurstack's latest release; pass --ref"; return 1; }
   git -C "$CHECKOUT" checkout --quiet --detach "$ref" || return 1
-  checkout_changed=1
   installed "thurstack $ref in $CHECKOUT"
 }
 
@@ -421,7 +422,7 @@ skills_present() {
 }
 
 install_skills() {
-  if [ -z "$checkout_changed" ] && skills_present; then ok "thurstack skills"; return 0; fi
+  if [ -z "$checkout_upgraded" ] && skills_present; then ok "thurstack skills"; return 0; fi
   [ -n "$(choice agents)" ] || { note "no coding agent chosen; the skills are not linked to any"; }
   (cd "$HOME" && npx --yes "skills@$SKILLS_CLI_VERSION" add "$CHECKOUT" --global --skill '*' \
     --agent $(choice agents) --yes) >/dev/null || return 1

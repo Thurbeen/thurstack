@@ -3,7 +3,7 @@ set -euo pipefail
 
 scenario=$1
 shift
-setup="$(cd "$(dirname "$0")/.." && pwd)/setup.sh"
+setup="$(cd "$(dirname "$0")/../../skills/setup/scripts" && pwd)/setup.sh"
 config_home=${XDG_CONFIG_HOME:-$HOME/.config}
 fleet_config=$config_home/fleet/config.toml
 answers=$config_home/thurstack/setup.toml
@@ -30,6 +30,7 @@ expect_working_thurstack() {
   done
   [ -f "$HOME/.agents/skills/thurstack/SKILL.md" ] || fail "the thurstack skill is not installed"
   [ -f "$HOME/.agents/skills/setup/SKILL.md" ] || fail "the setup skill is not installed"
+  [ -x "$HOME/.agents/skills/setup/scripts/setup.sh" ] || fail "the setup skill has no executable setup.sh"
   grep -qx '\[plugins.thurstack\]' "$fleet_config" || fail "the plugin is not registered"
   fleet list plugins --json | jq -e '.[] | select(.name == "thurstack" and .available)' >/dev/null \
     || fail "Fleet does not list the thurstack plugin as available"

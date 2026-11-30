@@ -4,6 +4,7 @@
     "skills/*/references/forge/",
     "skills/*/references/harness/",
     "skills/*/references/engines/",
+    "skills/setup/scripts/",
     "plugin/src/adapters/"
   ],
   "ports": [

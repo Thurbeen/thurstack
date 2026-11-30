@@ -27,7 +27,7 @@ repos:
         name: Setup script tests
         entry: bats scripts/test/setup.bats
         language: system
-        files: ^scripts/(setup\.sh|test/)
+        files: ^(skills/setup/scripts/|scripts/test/)
         pass_filenames: false
       - id: rumdl-check
         name: Markdown lint check

@@ -25,8 +25,10 @@ and a verdict.
 | `task` | A Task of its own reviews the open change and re-reviews it on every push, posting one summary and one thread per finding when `review.post` is true. |
 | `off` | The forge's people review. |
 
-On an open change the review drives an external engine, pinned in
+On an open change the review can drive an engine program, pinned in
 `skills/review/references/engines/`, and falls back to its own steps when the engine cannot run.
+The engine is an optional command-line program, run with `npx`; no other skill repository is
+needed. Both skills ship with thurstack.
 Every post goes through unslop and, in Fleet, ends with the worker mark.
 
 The skills: [publish](../skills/publish/SKILL.md) and [review](../skills/review/SKILL.md).

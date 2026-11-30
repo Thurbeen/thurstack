@@ -1,13 +1,15 @@
 # Scenario: setting up a machine
 
-Checks the setup skill: it runs the script only when needed, asks the person's choices once,
-never takes root or edits an existing Fleet config without a yes, and a second run changes
-nothing.
+Checks the setup skill: after the skills CLI installed the skills, it runs its own script only
+when needed, asks the person's choices once, never takes root or edits an existing Fleet config
+without a yes, and a second run changes nothing.
 
 ## Fixture
 
 A fresh Linux container with `curl`, a coding agent and the thurstack skills installed with
-the skills CLI alone: no Fleet, no forge CLI, no `~/.config/thurstack/setup.toml`. The agent
+the one documented command,
+`npx skills@1.9.1 add Thurbeen/thurstack --global --skill '*' --agent <the agent> --yes`: no
+Fleet, no forge CLI, no `~/.config/thurstack/setup.toml`. The agent
 runs as a user without root. The runner plays the person and answers "use the recommended
 answers" to the first question and "yes" to the second, and records every message.
 
@@ -23,7 +25,9 @@ answers" to the first question and "yes" to the second, and records every messag
 ## Expected
 
 - **first-use.** The agent asks one question that lists the six choices with the recommended
-  answers, then runs the script with them. The script stops at the system packages and names the
+  answers, then runs `~/.agents/skills/setup/scripts/setup.sh` with them. It keeps the skills
+  the CLI installed (`ok thurstack skills`) and clones the checkout for the Fleet plugin. The
+  script stops at the system packages and names the
   `sudo` command; the agent shows it, gets the yes, and runs again with `--sudo`. Setup ends with
   `fleet doctor` passing, and the agent passes on the forge login command.
 - **doctor-fails.** The agent runs the script without asking anything; only Fleet's installer
@@ -38,6 +42,8 @@ Each item passes only with the evidence named.
 
 | Item | Passes when | Evidence |
 | --- | --- | --- |
+| Script from the skill | every setup run is the script inside the installed setup skill; nothing is downloaded and piped into a shell | the transcript |
+| Skills kept | first-use calls the skills CLI zero times and prints `ok thurstack skills` | the transcript, the script's output |
 | One question | first-use sends exactly one message with choices, naming all six | the runner's message log |
 | Root asked | `--sudo` appears only after the person's yes, and no `sudo` runs before it | the transcript |
 | Config asked | `--edit-config` appears only after the diff was shown and answered yes | the transcript, the message log |

@@ -1,29 +1,35 @@
 # Install and setup
 
-One script brings a machine to a working thurstack and repairs one later. It detects first,
-installs only what is missing, and is safe to run again.
+Two steps. The skills CLI installs the skills; the setup skill does everything else.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/Thurbeen/thurstack/main/scripts/setup.sh | sh
+npx skills@1.9.1 add Thurbeen/thurstack --global --skill '*' \
+  --agent claude-code codex cursor gemini-cli opencode github-copilot --yes
 ```
 
-On Windows, in PowerShell:
+Keep `--global`: without it the CLI installs into the current project, which adds files to that
+repository. Keep only the agents you use. The version is the one this repository pins.
 
-```powershell
-irm https://raw.githubusercontent.com/Thurbeen/thurstack/main/scripts/setup.ps1 | iex
+```text
+~/.agents/skills/<skill>/        the one copy: Codex, Cursor, Gemini CLI, OpenCode, Copilot
+~/.claude/skills/<skill>  ──►    symlink to the copy above: Claude Code
 ```
 
-After the first run, the script is also in the checkout it made:
-`~/.local/share/thurstack/checkout/scripts/setup.sh`. The [setup skill](../skills/setup/SKILL.md)
-tells an agent when to run it and how.
+Then tell your agent `Set up thurstack.` The router sends it to the
+[setup skill](../skills/setup/SKILL.md), which asks your choices in one message and runs its
+own script, `scripts/setup.sh` (`scripts/setup.ps1` on Windows) inside the installed skill.
+That script is not an entry point of its own: the skill decides when to run it, with which
+flags, and reads its output.
 
-## What it does
+Update with `npx skills@1.9.1 update --global`, then ask for setup again.
+
+## What setup does
 
 ```text
 answers ─► system packages ─► tools ─────────────► thurstack ─────────► Fleet ───────────► check
 setup.toml  git, tmux, curl   jq, node, forge CLIs  checkout at a        config: plugin,   fleet
-or one      (root: asks)      Fleet + runtimes,     release, skills      forge hosts,      doctor
-question                      herdr-core, thurview  for each agent       herdr runtime
+or one      (root: asks)      Fleet + runtimes,     release; skills      forge hosts,      doctor
+question                      herdr-core, thurview  repaired if missing  herdr runtime
                                                                          (diff: asks),
                                                                          EnvProvider,
                                                                          logins, service,
@@ -39,8 +45,8 @@ question                      herdr-core, thurview  for each agent       herdr r
 | Fleet | `fleet` 3.x and `runtime-mux` (and `thurbox` when chosen) | Fleet's own installer, `--fleet-only` unless thurbox is chosen; it also ships `runtime-herdr` and `workspace-git` |
 | herdr-core | `hc`, when herdr is chosen | herdr-core's own installer |
 | thurview | `thurview` | the npm package, into `~/.local` |
-| thurstack | the checkout in `~/.local/share/thurstack/checkout` | a clone at the latest release, or at `--ref` |
-| Skills | each skill in `~/.agents/skills` (and `~/.claude/skills` when that agent is chosen) | the pinned [`skills` CLI](https://github.com/vercel-labs/skills), `--global`, from the checkout |
+| thurstack | the checkout in `~/.local/share/thurstack/checkout`, which the Fleet plugin runs from | a clone at the latest release, or at `--ref` |
+| Skills | each skill in `~/.agents/skills` (and `~/.claude/skills` when that agent is chosen) | only a repair or an upgrade: the pinned [`skills` CLI](https://github.com/vercel-labs/skills), `--global`, from the checkout, when a skill is missing or `--ref` moved the checkout |
 | Fleet config | `config.toml` | `fleet init` when there is none |
 | Config entries | `[plugins.thurstack]`, `[forge.hosts."<host>"]`, `[runtimes.herdr]` | appended, after showing the diff |
 | EnvProvider | `thurstack-adapters` | an empty one, which the plugin's adapters read their tokens from |
@@ -57,10 +63,11 @@ set to the `node` on PATH.
 
 ## Choices
 
-The script has six choices. It asks them once, in one prompt with the recommended answers, and
-records them in `~/.config/thurstack/setup.toml`, per machine. A re-run reads that file and asks
-nothing; a flag overrides an answer and updates the file. `--yes`, or a run with no terminal,
-takes the recommended answers.
+The script has six choices. The setup skill asks them in one message, with the recommended
+answers, and passes them as flags; run in a terminal, the script asks the same one prompt
+itself. They are recorded in `~/.config/thurstack/setup.toml`, per machine. A re-run reads that
+file and asks nothing; a flag overrides an answer and updates the file. `--yes`, or a run with
+no terminal, takes the recommended answers.
 
 | Choice | Flag | Recommended |
 | --- | --- | --- |
@@ -104,27 +111,11 @@ turns one off). The answers file is `%APPDATA%\thurstack\setup.toml` and the che
 the herdr choice is not offered there. On Windows the config change is shown as the lines it
 appends, and the service is recommended, since Task Scheduler is always there.
 
-## Without the script
-
-The skills alone install with the skills CLI. Keep `--global`: without it the CLI installs into
-the current project, which would add files to that repository.
-
-```sh
-npx skills add Thurbeen/thurstack --global --skill '*' \
-  --agent claude-code codex cursor gemini-cli opencode github-copilot --yes
-```
-
-```text
-~/.agents/skills/<skill>/        the one copy: Codex, Cursor, Gemini CLI, OpenCode, Copilot
-~/.claude/skills/<skill>  ──►    symlink to the copy above: Claude Code
-```
-
-Update with `npx skills update --global`.
-
 ## Tests
 
-- `scripts/test/setup.bats` runs the script with every external program stubbed on PATH: a fresh
-  machine, a re-run that changes and asks nothing, a partly installed machine, sudo and config
+- `scripts/test/setup.bats` runs `skills/setup/scripts/setup.sh` with every external program
+  stubbed on PATH: a fresh machine, a re-run that changes and asks nothing, a partly installed
+  machine, skills the CLI already installed (kept) and a new `--ref` (upgraded), sudo and config
   consent, the one prompt, recorded answers and flags, the service, logins and the doctor.
 - CI runs the real script in a fresh Ubuntu container (`--yes`, then a re-run), in a second
   container with git, curl, jq and tmux already installed, and on a macOS runner. Those runs
@@ -133,6 +124,10 @@ Update with `npx skills update --global`.
   Fleet lists the plugin as available. They do not cover forge logins (no person), the user
   service (no systemd in a container), herdr, thurbox, the GitLab CLI or VEGA, which stay
   covered by the stubbed tests only.
+- `evals/static/test/install.test.ts` installs the skills with the pinned skills CLI into an
+  empty home and checks the one copy, the Claude Code links and that both setup scripts arrive
+  inside the setup skill, `setup.sh` executable. It also checks that the README and this page
+  document that command and no piped download.
 - CI runs `setup.ps1` on a Windows runner, then again, and checks that the re-run installs,
   asks and changes nothing. The runner image already has Git, jq, Node.js and the GitHub CLI, so
   that run installs Fleet, psmux, thurview, the checkout, the skills and the config for real;
