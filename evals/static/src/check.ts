@@ -1,7 +1,9 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { basename, join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { checkSkillFile } from "./frontmatter.ts";
 import { checkLinks } from "./links.ts";
+import { checkPlainWords, loadPlainWords, type PlainWord } from "./plain-words.ts";
 import { checkPlaybook, type PlaybookContext } from "./playbook.ts";
 import {
   checkFeatureFile,
@@ -17,18 +19,17 @@ const skippedDirectories = new Set([".git", "node_modules", "dist", ".rumdl_cach
 
 const pendingSkillsFile = "evals/static/pending-skills.json";
 const playbookFile = /^skills\/thurstack\/playbooks\/([^/]+)\.md$/;
+const adHocPlaybookExample = /^skills\/figure-it-out\/references\/playbooks\/[^/]+\.md$/;
+const thurstackRoot = fileURLToPath(new URL("../../..", import.meta.url));
 
-type Context = { vocabulary: Vocabulary; playbook: PlaybookContext };
+type Context = { vocabulary: Vocabulary; plainWords: PlainWord[]; playbook: PlaybookContext };
 
 export function checkRepository(root: string): Problem[] {
   const files = listFiles(root);
   const context: Context = {
     vocabulary: loadVocabulary(),
-    playbook: {
-      skills: new Set(listSkills(root)),
-      pendingSkills: new Set(loadPendingSkills()),
-      playbooks: new Set(files.flatMap((file) => playbookFile.exec(file)?.[1] ?? [])),
-    },
+    plainWords: loadPlainWords(),
+    playbook: playbookContext(root, files),
   };
   const problems = files.flatMap((file) => checkFile(root, file, context));
   return [
@@ -38,17 +39,39 @@ export function checkRepository(root: string): Problem[] {
   ].sort(byFile);
 }
 
+export function checkPlaybookFile(path: string): Problem[] {
+  const context = playbookContext(thurstackRoot, listFiles(thurstackRoot));
+  const file = basename(path);
+  return checkPlaybook(file, readFileSync(path, "utf8"), context).map((message) => ({
+    file: path,
+    message,
+  }));
+}
+
+function playbookContext(root: string, files: string[]): PlaybookContext {
+  return {
+    skills: new Set(listSkills(root)),
+    pendingSkills: new Set(loadPendingSkills()),
+    playbooks: new Set(files.flatMap((file) => playbookFile.exec(file)?.[1] ?? [])),
+  };
+}
+
 function checkFile(root: string, file: string, context: Context): Problem[] {
   const text = readFileSync(join(root, file), "utf8");
   const messages = [
     ...(isSkillFile(file) ? checkSkillFile(file.split("/")[1] ?? "", text) : []),
-    ...(playbookFile.test(file) ? checkPlaybook(file, text, context.playbook) : []),
+    ...(isPlaybook(file) ? checkPlaybook(file, text, context.playbook) : []),
     ...(verifySkillFile.test(file) ? checkVerifySkill(root, file, text) : []),
     ...(featureFile.test(file) ? checkFeatureFile(text) : []),
     ...(file.endsWith(".md") ? checkLinks(root, file, text) : []),
     ...checkVocabulary(file, text, context.vocabulary),
+    ...checkPlainWords(file, text, context.plainWords),
   ];
   return messages.map((message) => ({ file, message }));
+}
+
+function isPlaybook(file: string): boolean {
+  return playbookFile.test(file) || adHocPlaybookExample.test(file);
 }
 
 function isSkillFile(file: string): boolean {
