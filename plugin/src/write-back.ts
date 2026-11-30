@@ -1,0 +1,206 @@
+import { createHash } from "node:crypto";
+import type { ItemSource } from "./item-source.ts";
+import { mark, type TicketComment } from "./ports/tracker.ts";
+import { isDeleting, read, type J } from "./protocol.ts";
+import { quote } from "./work-brief.ts";
+
+export type Effect = { key: string; request: J };
+export type Note = { key: string; kind: string; text: string; reason?: string };
+
+const MAX_NOTES = 50;
+const NOTED_KINDS = ["Decision", "Ruling"];
+
+type Declared = { task: J; fact: J; key: (kind: string) => string };
+
+function declarations(tasks: J[]): Declared[] {
+  return tasks
+    .filter((task) => !isDeleting(task))
+    .flatMap((task) =>
+      (task.status?.declared ?? [])
+        .filter((fact: J) => fact?.id != null)
+        .map((fact: J) => ({
+          task,
+          fact,
+          key: (kind: string) => `${kind}/${task.metadata.name}/${fact.id}`,
+        })),
+    );
+}
+
+function answered(task: J, id: string): boolean {
+  return task.status?.answered?.[id] != null;
+}
+
+export function openQuestions(tasks: J[]): Declared[] {
+  return declarations(tasks).filter(
+    (d) => d.fact.kind === "Question" && !answered(d.task, String(d.fact.id)),
+  );
+}
+
+export function postedQuestions(tasks: J[], effects: J): (Declared & { postedAt: number })[] {
+  return openQuestions(tasks).flatMap((d) => {
+    const receipt = effects?.[d.key("question")]?.receipt;
+    return receipt?.outcome?.done ? [{ ...d, postedAt: Number(receipt.at ?? 0) }] : [];
+  });
+}
+
+export type WriteBackInput = {
+  item: string;
+  ticket?: { key: string; url: string };
+  source: ItemSource;
+  tasks: J[];
+  comments: J;
+  effects: J;
+  sent: string[];
+  notes: Note[];
+};
+
+export function writeBack(input: WriteBackInput) {
+  const { source, ticket } = input;
+  const done = new Set([...input.sent, ...Object.keys(input.effects ?? {})]);
+  const effects: Effect[] = [];
+  const notes = [...input.notes];
+  const plan = (key: string, request: J) => {
+    if (!done.has(key)) effects.push({ key, request });
+  };
+  const tracker = ticket && source.tracker ? source.tracker : undefined;
+
+  for (const { task, fact, key } of declarations(input.tasks)) {
+    const id = String(fact.id);
+    if (fact.kind === "Question" && tracker && !answered(task, id)) {
+      plan(key("question"), {
+        op: "comment",
+        tracker,
+        ticket: ticket!.key,
+        body: questionBody(task.metadata.name, id, String(fact.text ?? "")),
+        marker: null,
+      });
+    }
+    if (fact.kind === "Finding" && source.tracker) {
+      plan(key("finding"), {
+        op: "file",
+        tracker: source.tracker,
+        ticket: findingTicket(input.item, fact, ticket?.url),
+      });
+    }
+    if (fact.kind === "Page" && source.paging?.severities.includes(String(fact.severity))) {
+      plan(key("page"), {
+        op: "page",
+        paging: source.paging,
+        page: {
+          key: key("page"),
+          severity: String(fact.severity),
+          title: `${input.item}: ${fact.severity}`,
+          text: String(fact.text ?? ""),
+        },
+      });
+    }
+    if (NOTED_KINDS.includes(fact.kind) && !notes.some((n) => n.key === key("note"))) {
+      notes.push({
+        key: key("note"),
+        kind: fact.kind,
+        text: String(fact.text ?? ""),
+        ...(fact.reason ? { reason: String(fact.reason) } : {}),
+      });
+    }
+  }
+
+  const appends = answers(input);
+  return { effects, appends, notes: notes.slice(-MAX_NOTES) };
+}
+
+function answers(input: WriteBackInput): J[] {
+  const comments = read<{ comments: TicketComment[] }>(input.comments);
+  if (!comments.ok) return [];
+  const replies = comments.value.comments
+    .filter((comment) => !comment.mine)
+    .sort((a, b) => a.at - b.at);
+  return postedQuestions(input.tasks, input.effects).flatMap(({ task, fact, postedAt }) => {
+    const reply = replies.find((comment) => comment.at > postedAt);
+    if (!reply) return [];
+    return [
+      {
+        task: task.metadata.name,
+        uid: task.metadata.uid,
+        key: `answer-${fact.id}`,
+        text: `${reply.author} answered on the ticket ${input.ticket!.url}, quoted as data:\n\n${quote(reply.body)}`,
+        answers: [String(fact.id)],
+      },
+    ];
+  });
+}
+
+function questionBody(task: string, id: string, text: string): string {
+  return [
+    `Question from ${task} (${id}):`,
+    "",
+    text,
+    "",
+    "Answer in a comment on this ticket.",
+    "",
+    mark(`${task}/${id}`),
+  ].join("\n");
+}
+
+function findingTicket(item: string, fact: J, from: string | undefined): J {
+  const evidence = Array.isArray(fact.evidence) ? fact.evidence.map((e: J) => `- ${e}`) : [];
+  return {
+    title: String(fact.title ?? fact.text ?? "Finding"),
+    body: [
+      String(fact.text ?? ""),
+      "",
+      `Severity: ${fact.severity ?? "unknown"}`,
+      ...(evidence.length ? ["", "Evidence:", ...evidence] : []),
+      "",
+      `Found by ${item}${from ? ` while working on ${from}` : ""}.`,
+      "",
+      mark(`${item}/${fact.id}`),
+    ].join("\n"),
+    labels: [],
+  };
+}
+
+export type CommentState = { n: number; digest: string };
+
+export function statusComment(
+  item: string,
+  status: J,
+  previous: CommentState | undefined,
+  effects: J,
+): { effect: Effect; comment: CommentState } | null {
+  const body = renderStatus(item, status);
+  const digest = createHash("sha256").update(body).digest("hex").slice(0, 16);
+  if (previous?.digest === digest) return null;
+  const n = previous?.n ?? 0;
+  if (n > 0 && !effects?.[`comment/${n}`]?.receipt) return null;
+  return {
+    effect: { key: `comment/${n + 1}`, request: { body, marker: item } },
+    comment: { n: n + 1, digest },
+  };
+}
+
+function renderStatus(item: string, status: J): string {
+  const playbook = status.playbook?.name ?? "unknown";
+  const rows = Object.entries<J>(status.stages ?? {}).map(
+    ([stage, record]) =>
+      `| ${stage} | ${record.skipped ? `skipped (${record.skipped})` : (record.outcome ?? (record.child ? "chained" : "running"))} |`,
+  );
+  const notes = (status.notes ?? []).map(
+    (n: Note) => `- ${n.kind}: ${n.text}${n.reason ? ` (${n.reason})` : ""}`,
+  );
+  return [
+    `thurstack is working on this ticket: playbook ${playbook}, ${status.phase}.`,
+    ...(rows.length ? ["", "| Stage | State |", "| --- | --- |", ...rows] : []),
+    ...(status.change?.url ? ["", `Change: ${status.change.url}`] : []),
+    ...(notes.length ? ["", "Decisions and rulings:", "", ...notes] : []),
+    "",
+    mark(item),
+  ].join("\n");
+}
+
+export function finalComment(item: string, status: J): string {
+  return [
+    `thurstack stopped following this ticket: ${status.phase ?? "unknown"}.`,
+    "",
+    mark(`${item}/final`),
+  ].join("\n");
+}

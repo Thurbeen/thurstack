@@ -15,6 +15,14 @@ import type { J } from "../src/protocol.ts";
 import { HEAD1, HEAD2, change } from "./objects.ts";
 
 const FLEET = process.env.FLEET_BIN;
+const PLUGIN_KINDS = [
+  "ReviewSource",
+  "Review",
+  "WorkSource",
+  "WorkItem",
+  "MonitorSource",
+  "ChangeRequest",
+];
 const PLUGIN = resolve(import.meta.dirname, "../src/plugin.ts");
 
 if (!FLEET && process.env.FLEET_E2E_REQUIRED) {
@@ -26,10 +34,12 @@ class Fleet {
   config = join(this.root, "fleet.toml");
   listing = join(this.root, "listing");
   forge = join(this.root, "forge");
+  fakes = join(this.root, "fakes");
 
   constructor() {
     mkdirSync(this.listing);
     mkdirSync(this.forge);
+    mkdirSync(this.fakes);
     writeFileSync(
       this.config,
       [
@@ -46,7 +56,7 @@ class Fleet {
         `args = [${JSON.stringify(PLUGIN)}]`,
         `cwd = ${JSON.stringify(this.root)}`,
         'tasks = "own"',
-        'passEnv = ["THURSTACK_FAKE_FORGE_DIR"]',
+        'passEnv = ["THURSTACK_FAKE_FORGE_DIR", "THURSTACK_FAKE_DIR"]',
         "",
       ].join("\n"),
     );
@@ -60,6 +70,7 @@ class Fleet {
         PATH: process.env.PATH ?? "",
         HOME: this.root,
         THURSTACK_FAKE_FORGE_DIR: this.listing,
+        THURSTACK_FAKE_DIR: this.fakes,
       },
       encoding: "utf8",
       timeout: 60_000,
@@ -85,7 +96,7 @@ class Fleet {
   }
 
   sweep() {
-    for (const kind of ["ReviewSource", "Review"]) this.skipWaits(kind);
+    for (const kind of PLUGIN_KINDS) this.skipWaits(kind);
     this.letSessionsRest();
     this.run("reconcile");
   }
@@ -108,6 +119,10 @@ class Fleet {
       for (const repository of Object.values<J>(object.status.repositories ?? {})) {
         repository.listedAt &&= 1;
       }
+      object.status.listedAt &&= 1;
+      object.status.nextSweepAt &&= 1;
+      for (const stage of Object.values<J>(object.status.stages ?? {})) stage.nextRoundAt &&= 1;
+      for (const key of Object.keys(object.status.polledAt ?? {})) object.status.polledAt[key] = 1;
       writeFileSync(join(dir, file), JSON.stringify(object));
     }
   }
@@ -162,7 +177,12 @@ describe.skipIf(!FLEET)("the plugin under a real fleet", { timeout: 120_000 }, (
   it("is registered with its kinds", () => {
     const fleet = new Fleet();
     expect(JSON.parse(fleet.run("list", "plugins", "--json"))).toEqual([
-      { available: true, kinds: ["ReviewSource", "Review"], name: "thurstack", protocol: 1 },
+      {
+        available: true,
+        kinds: ["ReviewSource", "Review", "WorkSource", "WorkItem", "MonitorSource"],
+        name: "thurstack",
+        protocol: 1,
+      },
     ]);
     expect(() => applySource(fleet, { review: { engine: "nope" } })).toThrow(/JSON Schema/);
   });
@@ -244,5 +264,201 @@ describe.skipIf(!FLEET)("the plugin under a real fleet", { timeout: 120_000 }, (
     expect(fleet.get("task", "build-7").status.result).toBeUndefined();
     expect(fleet.reviewTasks()).toHaveLength(1);
     expect(fleet.reviewTasks()[0].spec.brief).toContain(`pull/7 at head ${HEAD1}`);
+  });
+});
+
+function writeFake(fleet: Fleet, name: string, data: unknown) {
+  writeFileSync(join(fleet.fakes, name), JSON.stringify(data));
+}
+
+function readFake(fleet: Fleet, name: string): J {
+  return JSON.parse(readFileSync(join(fleet.fakes, name), "utf8"));
+}
+
+function sweepUntil(fleet: Fleet, what: string, done: () => boolean, passes = 8) {
+  for (let pass = 0; pass < passes; pass++) {
+    if (done()) return;
+    fleet.sweep();
+  }
+  if (!done()) throw new Error(`still waiting for ${what} after ${passes} passes`);
+}
+
+function stageTask(fleet: Fleet, stage: string): J | undefined {
+  return fleet
+    .list("Task")
+    .find((t) => t.metadata.labels?.["thurstack.dev/stage"] === stage);
+}
+
+function briefed(fleet: Fleet, stage: string, amendments = 0): J {
+  let task: J | undefined;
+  sweepUntil(fleet, `the ${stage} Task to be briefed with ${amendments} amendments`, () => {
+    task = stageTask(fleet, stage);
+    return (
+      task?.status?.phase === "Briefed" &&
+      task.status.brief?.generation === task.metadata.generation &&
+      (task.spec.amendments?.length ?? 0) === amendments
+    );
+  });
+  return task!;
+}
+
+function ship(fleet: Fleet, task: J, outputs: Record<string, unknown>) {
+  fleet.run(
+    "result",
+    task.metadata.name,
+    "--generation",
+    String(task.status.brief.generation),
+    "--outcome",
+    "shipped",
+    ...Object.entries(outputs).flatMap(([name, value]) => [
+      "--output",
+      `${name}=${JSON.stringify(value)}`,
+    ]),
+  );
+}
+
+const TICKET_URL = "https://tracker.test/acme/app/1";
+
+function applyWorkSource(fleet: Fleet) {
+  fleet.apply({
+    apiVersion: "fleet/v1alpha1",
+    kind: "TaskConfig",
+    metadata: { name: "work" },
+    spec: { harness: "claude-code" },
+  });
+  fleet.apply({
+    apiVersion: "fleet/v1alpha1",
+    kind: "WorkSource",
+    metadata: { name: "app" },
+    spec: {
+      tracker: { adapter: "fake", project: "acme/app" },
+      intake: { labels: ["thurstack"] },
+      workspace: ["git+https://forge.test/acme/app.git#main"],
+      playbooks: { default: "feature", bug: "bugfix" },
+      tasks: { default: { taskConfig: "work" } },
+      settings: { merge: "auto", review: { mode: "inline" } },
+      release: {
+        platform: { adapter: "fake" },
+        environments: ["prod"],
+        soakMs: 60_000,
+        rounds: 2,
+      },
+    },
+  });
+}
+
+describe.skipIf(!FLEET)("the delivery loop under a real fleet", { timeout: 300_000 }, () => {
+  it("takes one ticket through feature: refine, build, inline review, merge, release healthy", () => {
+    const fleet = new Fleet();
+    writeFake(fleet, "tracker.json", {
+      "acme/app": [
+        {
+          key: "acme/app#1",
+          url: TICKET_URL,
+          title: "Export the pantry",
+          body: "As CSV, please.",
+          type: "feature",
+          labels: ["thurstack"],
+          state: "open",
+          comments: [],
+        },
+      ],
+    });
+    applyWorkSource(fleet);
+    fleet.run("reconcile");
+
+    const refine = briefed(fleet, "refine");
+    const [item] = fleet.list("WorkItem");
+    expect(item.spec).toMatchObject({ playbook: "feature", ticket: { url: TICKET_URL } });
+    expect(refine.spec.brief.split("\n")[0]).toBe(
+      "Use the thurstack skill. Playbook: feature. Stage: refine.",
+    );
+    expect(refine.metadata.labels).toMatchObject({
+      "thurstack.dev/workitem": item.metadata.name,
+      "thurstack.dev/stage": "refine",
+      "thurstack.dev/playbook": "feature",
+    });
+
+    fleet.run(
+      "declare",
+      refine.metadata.name,
+      "--json",
+      JSON.stringify({ kind: "Question", id: "gate-scope-g1", text: "Ship CSV only? A yes, B no." }),
+    );
+    fleet.run(
+      "declare",
+      refine.metadata.name,
+      "--json",
+      JSON.stringify({ kind: "Ruling", id: "r1", text: "CSV before XLSX", reason: "simplest" }),
+    );
+    const comments = () => readFake(fleet, "tracker.json")["acme/app"][0].comments as J[];
+    sweepUntil(fleet, "the Question on the ticket", () =>
+      comments().some((c) => c.body.includes("Ship CSV only?")),
+    );
+    const tracker = readFake(fleet, "tracker.json");
+    tracker["acme/app"][0].comments.push({
+      id: "99",
+      author: "alice",
+      body: "A, CSV only.",
+      at: Date.now() + 1000,
+    });
+    writeFake(fleet, "tracker.json", tracker);
+    sweepUntil(
+      fleet,
+      "the answer in the refine Task's inbox",
+      () => fleet.get("task", refine.metadata.name).status.answered?.["gate-scope-g1"] != null,
+    );
+
+    ship(fleet, fleet.get("task", refine.metadata.name), {
+      decisions: ["CSV only"],
+      acceptance: ["GET /export.csv returns the pantry"],
+      plan: { steps: ["endpoint", "button"] },
+    });
+    const build = briefed(fleet, "build");
+    expect(build.spec.brief).toContain("> refine: {");
+    expect(build.spec.brief).toContain("GET /export.csv returns the pantry");
+    expect(build.spec.brief).toContain("build (then publish), review, learn");
+
+    const changeUrl = "https://forge.test/acme/app/pull/7";
+    fleet.forgeChange(7, "draft", HEAD1);
+    fleet.run("declare", build.metadata.name, "--change-request", changeUrl);
+    ship(fleet, build, { changeUrl, evidence: ["pnpm test: 41 passed"], verdict: "approve" });
+
+    let release: J | undefined;
+    sweepUntil(fleet, "the release WorkItem to wait for the merge", () => {
+      release = fleet.list("WorkItem").find((w) => w.spec.playbook === "release");
+      return release?.status?.phase === "Merging";
+    });
+    expect(release!.spec.change).toMatchObject({ url: changeUrl });
+
+    fleet.forgeChange(7, "merged", HEAD2);
+    sweepUntil(
+      fleet,
+      "the release WorkItem to wait for the rollout",
+      () => fleet.get("workitem", release!.metadata.name).status.phase === "Rollout",
+    );
+    writeFake(fleet, "platform.json", {
+      runs: { [changeUrl]: [{ environment: "prod", version: "v2" }] },
+    });
+    const watch = briefed(fleet, "watch");
+    expect(watch.spec.brief.split("\n")[0]).toBe(
+      "Use the thurstack skill. Playbook: release. Stage: watch.",
+    );
+    expect(watch.spec.brief).toContain("prod: v2");
+
+    ship(fleet, watch, { verdict: "healthy", checks: ["export.csv 200"] });
+    const round2 = briefed(fleet, "watch", 1);
+    expect(round2.spec.amendments[0].reason).toBe("round 2");
+    ship(fleet, round2, { verdict: "healthy", checks: ["export.csv 200"] });
+
+    sweepUntil(
+      fleet,
+      "the feature WorkItem to be done",
+      () => fleet.get("workitem", item.metadata.name).status.phase === "Done",
+    );
+    sweepUntil(fleet, "the stage Tasks to retire", () => fleet.list("Task").length === 0);
+    const status = comments().find((c) => c.body.includes(`thurstack:${item.metadata.name} `));
+    expect(status?.body).toContain("Done");
+    expect(status?.body).toContain("CSV before XLSX");
   });
 });

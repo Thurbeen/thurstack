@@ -1,8 +1,8 @@
 name = "thurstack"
 requires_fleet = ">=3.31.12"
-kinds = ["ReviewSource", "Review"]
-description = "Turns open changes into review Tasks that run the thurstack review skill."
+kinds = ["ReviewSource", "Review", "WorkSource", "WorkItem", "MonitorSource"]
+description = "Runs thurstack playbooks in Fleet: tickets to stage Tasks through release, review Tasks for open changes, health sweeps and alerts."
 
 [gallery]
 platforms = ["Linux", "macOS"]
-notes = "Runs plugin/src/plugin.ts with Node 22.20 or later, no build. Register with tasks = \"own\" and a forge token through envFrom."
+notes = "Runs plugin/src/plugin.ts with Node 22.20 or later, no build. Register with tasks = \"own\" and the adapters' tokens through envFrom."

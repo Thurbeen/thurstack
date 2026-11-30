@@ -8,13 +8,16 @@ import { request, source } from "./objects.ts";
 const root = resolve(import.meta.dirname, "../..");
 
 describe("the protocol", () => {
-  it("answers the manifest with both kinds", async () => {
+  it("answers the manifest with its five kinds", async () => {
     const got = await answer("manifest", { id: "m" });
     expect(got.ok).toBe(true);
     expect(got.manifest.name).toBe("thurstack");
     expect(got.manifest.kinds.map((k: { kind: string }) => k.kind)).toEqual([
       "ReviewSource",
       "Review",
+      "WorkSource",
+      "WorkItem",
+      "MonitorSource",
     ]);
   });
 
@@ -30,11 +33,11 @@ describe("the protocol", () => {
     expect((await answer("reconcile", request(source()))).plan.status.phase).toBe("Listing");
   });
 
-  it("plans no effects", async () => {
-    expect(await answer("perform", { id: "e" })).toEqual({
+  it("performs an effect through its adapter, and fails one it does not know", async () => {
+    expect(await answer("perform", { id: "e", effect: { key: "k", request: { op: "x" } } })).toEqual({
       id: "e",
       ok: true,
-      outcome: { failed: { why: "NoEffects" } },
+      outcome: { failed: { why: "unknown effect x" } },
     });
   });
 

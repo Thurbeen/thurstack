@@ -1,3 +1,4 @@
+import { hasSlot } from "./capacity.ts";
 import { REVIEW_OUTPUTS, headAmendment, headOfAmendment, reviewBrief } from "./brief.ts";
 import { FROM_PLUGIN, LABEL_REVIEW, LABEL_SOURCE, ROUTE_LABEL, changeKey } from "./names.ts";
 import { condition, isDeleting, read, type J } from "./protocol.ts";
@@ -5,7 +6,6 @@ import { sourceSpec, type SourceSpec } from "./source-spec.ts";
 
 const FOLLOW_MS = 60_000;
 const RETIRE_MS = 15_000;
-const SETTLED_PHASES = ["Concluded", "Stalled"];
 
 type Change = { open: true; head: string | null; listed: boolean } | { open: false; why: string };
 
@@ -185,22 +185,6 @@ function recordResult(status: J, task: J, now: number) {
   };
   status.lastResult = entry;
   if (result.outcome === "shipped") status.reviewed = entry;
-}
-
-function hasSlot(queue: J[], mine: J, maxActive: number): boolean {
-  const live = queue.filter((task) => !isDeleting(task));
-  const active = live.filter(
-    (task) => task.spec?.dispatch && !SETTLED_PHASES.includes(task.status?.phase),
-  ).length;
-  const waiting = live
-    .filter((task) => !task.spec?.dispatch)
-    .sort(
-      (a, b) =>
-        Number(a.metadata?.creationTimestamp ?? 0) - Number(b.metadata?.creationTimestamp ?? 0) ||
-        String(a.metadata?.name).localeCompare(String(b.metadata?.name)),
-    );
-  const free = Math.max(0, maxActive - active);
-  return waiting.slice(0, free).some((task) => task.metadata?.uid === mine.metadata.uid);
 }
 
 function finish(plan: J, old: J, phase: string, now: number, task?: J): J {

@@ -1,14 +1,21 @@
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { manifest } from "./manifest.ts";
+import * as monitorSource from "./monitor-source.ts";
 import { observe } from "./observe.ts";
+import { perform } from "./perform.ts";
 import type { J } from "./protocol.ts";
 import * as review from "./review.ts";
 import * as reviewSource from "./review-source.ts";
+import * as workItem from "./work-item.ts";
+import * as workSource from "./work-source.ts";
 
 const controllers: Record<string, { probes: (req: J) => J[]; reconcile: (req: J) => J }> = {
   ReviewSource: reviewSource,
   Review: review,
+  WorkSource: workSource,
+  WorkItem: workItem,
+  MonitorSource: monitorSource,
 };
 
 function controllerFor(kind: string) {
@@ -30,7 +37,7 @@ export async function answer(call: string, req: J): Promise<J> {
       case "observe":
         return { id, ok: true, ...(await observe(req.probe?.request, process.env)) };
       case "perform":
-        return { id, ok: true, outcome: { failed: { why: "NoEffects" } } };
+        return { id, ok: true, outcome: await perform(req.effect?.request, process.env) };
       default:
         return { id, ok: false, why: `unknown call ${call}` };
     }
