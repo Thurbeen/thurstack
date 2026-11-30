@@ -421,11 +421,15 @@ skills_present() {
   done
 }
 
+skills_cli_links() {
+  case " $(choice agents) " in *" claude-code "*) printf 'claude-code' ;; esac
+}
+
 install_skills() {
   if [ -z "$checkout_upgraded" ] && skills_present; then ok "thurstack skills"; return 0; fi
   [ -n "$(choice agents)" ] || { note "no coding agent chosen; the skills are not linked to any"; }
   (cd "$HOME" && npx --yes "skills@$SKILLS_CLI_VERSION" add "$CHECKOUT" --global --skill '*' \
-    --agent $(choice agents) --yes) >/dev/null || return 1
+    --agent universal $(skills_cli_links) --yes) >/dev/null || return 1
   installed "thurstack skills for $(choice agents)"
 }
 

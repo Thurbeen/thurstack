@@ -15,14 +15,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 const repositoryRoot = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const skillsCli = join(repositoryRoot, "node_modules/.bin/skills");
-const documentedAgents = [
-  "claude-code",
-  "codex",
-  "cursor",
-  "gemini-cli",
-  "opencode",
-  "github-copilot",
-];
+const documentedAgents = ["universal", "claude-code"];
 const perAgentDirectories = [".cursor", ".gemini", ".copilot", ".config/opencode", ".codex"];
 const skillNames = readdirSync(join(repositoryRoot, "skills"));
 const pinnedSkillsCli = JSON.parse(readFileSync(join(repositoryRoot, "package.json"), "utf8"))
@@ -89,6 +82,27 @@ describe("global install with the skills CLI", () => {
     const mode = statSync(join(home, ".agents/skills/setup/scripts/setup.sh")).mode;
     expect(mode & 0o111).toBe(0o111);
   });
+
+  it("changes nothing when the install runs again", () => {
+    const layout = () =>
+      skillNames.map((name) => [
+        name,
+        realpathSync(join(home, ".claude/skills", name)),
+        readdirSync(join(home, ".agents/skills", name)).sort(),
+      ]);
+    const before = layout();
+    execFileSync(
+      skillsCli,
+      ["add", repositoryRoot, "--global", "--yes", "--skill", "*", "--agent", ...documentedAgents],
+      {
+        cwd: home,
+        env: { PATH: process.env.PATH, HOME: home, DISABLE_TELEMETRY: "1", DO_NOT_TRACK: "1" },
+        stdio: "pipe",
+      },
+    );
+    expect(layout()).toEqual(before);
+    expect(readdirSync(join(home, ".agents/skills")).sort()).toEqual([...skillNames].sort());
+  }, 120_000);
 
   it("makes no per-agent copy for the agents that read ~/.agents/skills", () => {
     const created = perAgentDirectories.filter((directory) => existsSync(join(home, directory)));

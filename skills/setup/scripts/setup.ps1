@@ -233,7 +233,7 @@ function Install-Skills([string[]]$AgentList) {
     }
     if ($present -and -not $script:CheckoutUpgraded) { Ok 'thurstack skills'; return }
     Push-Location $HOME
-    try { npx --yes "skills@$SkillsCliVersion" add $Checkout --global --skill '*' --agent @AgentList --yes | Out-Null }
+    try { npx --yes "skills@$SkillsCliVersion" add $Checkout --global --skill '*' --agent universal @(if ($AgentList -contains 'claude-code') { 'claude-code' }) --yes | Out-Null }
     finally { Pop-Location }
     Installed "thurstack skills for $($AgentList -join ' ')"
 }

@@ -11,10 +11,11 @@ as Fleet Tasks, with no vendor named outside its adapters.
 
 ```sh
 npx skills@1.9.1 add Thurbeen/thurstack --global --skill '*' \
-  --agent claude-code codex cursor gemini-cli opencode github-copilot --yes
+  --agent universal claude-code --yes
 ```
 
-Keep `--global`, and only the agents you use. Then tell your agent `Set up thurstack.` The
+`universal` puts one copy in `~/.agents/skills`, which most agents read; `claude-code` links it into
+`~/.claude/skills`. Keep `--global`. Then tell your agent `Set up thurstack.` The
 [setup skill](skills/setup/SKILL.md) installs Fleet and the rest, asking your choices once.
 
 From there, give your coding agent the work, or open a brief with `Use the thurstack skill.` The

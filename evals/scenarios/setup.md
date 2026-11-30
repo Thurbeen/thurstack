@@ -8,8 +8,8 @@ without a yes, and a second run changes nothing.
 
 A fresh Linux container with `curl`, a coding agent and the thurstack skills installed with
 the one documented command,
-`npx skills@1.9.1 add Thurbeen/thurstack --global --skill '*' --agent <the agent> --yes`: no
-Fleet, no forge CLI, no `~/.config/thurstack/setup.toml`. The agent
+`npx skills@1.9.1 add Thurbeen/thurstack --global --skill '*' --agent universal claude-code --yes`:
+no Fleet, no forge CLI, no `~/.config/thurstack/setup.toml`. The agent
 runs as a user without root. The runner plays the person and answers "use the recommended
 answers" to the first question and "yes" to the second, and records every message.
 
