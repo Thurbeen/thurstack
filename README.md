@@ -3,8 +3,8 @@
 A software-factory skill set for coding agents, built for the Fleet orchestrator and neutral about
 everything else: the agent harness, the forge, the ticket tracker and the monitoring stack.
 
-> Status: under construction. The evals beyond the static tier and the Fleet plugin land in the
-> pull requests that follow.
+> Status: under construction. The evals beyond the static tier and the Fleet plugin's pipeline
+> and monitor kinds land in the pull requests that follow.
 > [Pending wiring](docs/pending-wiring.md) lists what they must do for the skills already here.
 
 A project that uses thurstack adds no file to its repository. The one exception is a verification
@@ -156,6 +156,27 @@ and a verdict.
 On an open change the review drives an external engine, pinned in
 `skills/review/references/engines/`, and falls back to its own steps when the engine cannot run.
 Every post goes through unslop and, in Fleet, ends with the worker mark.
+
+## Fleet plugin
+
+`plugin/` is a Fleet plugin, registered once on the manager and run from a checkout with Node:
+
+```toml
+[plugins.thurstack]
+program = "/usr/local/bin/node"
+args = ["/opt/fleet-plugins/thurstack/plugin/src/plugin.ts"]
+cwd = "/opt/fleet-plugins/thurstack"
+tasks = "own"
+envFrom = [{ name = "thurstack-adapters" }]
+```
+
+| Kind | Applied by | Holds | Creates |
+| --- | --- | --- | --- |
+| `ReviewSource` | a person | forge listing, repositories, filters, `review.post`, `review.engine`, `review.approveAt`, TaskConfig, capacity, Question route | one `Review` per open change it admits, and one per change a build Task under `review.mode: task` declares |
+| `Review` | the plugin | the change, the head reviewed, the verdict and the confidence | one Task running the review skill in task mode, amended on each push |
+
+Vendors sit behind ports: the forge listing (`fake`, `github`, `gitlab`) and the review engine.
+[docs/plugin.md](docs/plugin.md) has the diagram, every field and the tests.
 
 ## When no playbook fits
 
