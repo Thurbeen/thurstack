@@ -122,7 +122,7 @@ plugin/src/
 
 | Port | What it does | Adapters |
 | --- | --- | --- |
-| forge listing | Lists a repository's open changes: number, URL, head, base, draft, author, labels, requested reviewers, worker mark. An answer is complete or Unknown. | `fake` (a JSON file), `github`, `gitlab` (REST, with the token from `forge.tokenEnv`) |
+| forge listing | Lists a repository's open changes: number, URL, head, base, draft, author, bot or deleted author, labels, requested reviewers, worker mark. Reads the login a token acts as, and a head commit's date. An answer is complete or Unknown. | `fake` (`changes.json`, `account.json` and `commits.json` in `THURSTACK_FAKE_FORGE_DIR`), `github`, `gitlab` (REST, with the token from `forge.tokenEnv`) |
 | review engine | The engines a `review.engine` setting may name; the review skill drives them. | `generic`, `thurview` |
 | tracker | Lists a project's open tickets by label; reads a ticket's comments; comments, or edits its own marked comment; files a ticket. | `fake` |
 | platform | Says where a change runs (environment and version); lists the version of each scope in each environment. | `fake` |

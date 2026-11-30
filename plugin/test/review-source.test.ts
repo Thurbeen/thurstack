@@ -4,6 +4,7 @@ import { probes, reconcile } from "../src/review-source.ts";
 import type { J } from "../src/protocol.ts";
 import {
   HEAD1,
+  HEAD2,
   NOW,
   change,
   changeRequest,
@@ -24,7 +25,7 @@ function createdNames(plan: J): string[] {
 describe("ReviewSource probes", () => {
   it("reads its Reviews and the build Tasks that ask it for a review first", () => {
     expect(probes(request(source()))).toEqual([
-      { id: "reviews", type: "list", kind: "Review", labels: { [LABEL_SOURCE]: "app" } },
+      { id: "reviews", type: "list", kind: "Review" },
       { id: "builds", type: "list", kind: "Task", labels: { [LABEL_REVIEW_SOURCE]: "app" } },
     ]);
   });
@@ -220,6 +221,135 @@ describe("ReviewSource reconcile", () => {
       ["Listed", "False", "StoreUnknown"],
       ["NeedsAttention", "True", "StoreUnknown"],
     ]);
+  });
+});
+
+describe("ReviewSource carried over from fleet-reviewer", () => {
+  const DAY = 86_400_000;
+  const withToken = (filters: J, status: J = {}) =>
+    source(
+      { forge: { listing: "fake", host: "forge.test", tokenEnv: "FORGE_TOKEN" }, filters },
+      status,
+    );
+  const excluded = (plan: J) =>
+    Object.values<J>(plan.status.changes).map((entry) => [entry.number, entry.excluded ?? null]);
+
+  it("reads the token's login once a day, only to skip its own changes", () => {
+    const whoami = {
+      id: "whoami",
+      type: "plugin",
+      request: {
+        op: "whoami",
+        forge: { listing: "fake", host: "forge.test", tokenEnv: "FORGE_TOKEN" },
+      },
+    };
+    expect(probes(request(withToken({ ownChanges: false }), storeAnswers))[0]).toEqual(whoami);
+    const fresh = { account: { login: "reviewer", checkedAt: NOW - 1000 } };
+    expect(probes(request(withToken({ ownChanges: false }, fresh), storeAnswers))[0].id).toBe(
+      "list/acme/app",
+    );
+    expect(probes(request(withToken({}), storeAnswers))[0].id).toBe("list/acme/app");
+    const named = source({
+      forge: { listing: "fake", host: "forge.test", tokenEnv: "T", login: "reviewer" },
+      filters: { ownChanges: false },
+    });
+    expect(probes(request(named, storeAnswers))[0].id).toBe("list/acme/app");
+  });
+
+  it("skips its own changes, ignoring case and a bot suffix, and every change while the login is Unknown", () => {
+    const changes = listed([change(1), change(2, { author: "REVIEWER[bot]" })]);
+    const known = reconcile(
+      request(withToken({ ownChanges: false }), {
+        ...storeAnswers,
+        whoami: { known: { login: "reviewer" } },
+        "list/acme/app": changes,
+      }),
+    );
+    const unknown = reconcile(
+      request(withToken({ ownChanges: false }), {
+        ...storeAnswers,
+        whoami: { unknown: { why: "Refused" } },
+        "list/acme/app": changes,
+      }),
+    );
+
+    expect(known.status.account).toEqual({ login: "reviewer", checkedAt: NOW });
+    expect(excluded(known)).toEqual([
+      [1, null],
+      [2, "own"],
+    ]);
+    expect(excluded(unknown)).toEqual([
+      [1, "account"],
+      [2, "account"],
+    ]);
+  });
+
+  it("skips a change whose author was deleted when deletedAuthors is off", () => {
+    const plan = reconcile(
+      request(source({ filters: { deletedAuthors: false } }), {
+        ...storeAnswers,
+        "list/acme/app": listed([change(1, { author: "", deleted: true })]),
+      }),
+    );
+    expect(excluded(plan)).toEqual([[1, "deleted"]]);
+  });
+
+  it("reads each new head's date once, and skips a head older than staleAfterDays", () => {
+    const stale = source({ filters: { staleAfterDays: 14 } });
+    const listing = listed([change(1), change(2, { head: HEAD2 })]);
+    const readHeadDate = (number: number, head: string) => ({
+      id: `headAt/acme/app#${number}`,
+      type: "plugin",
+      request: { op: "readHeadDate", forge: stale.spec.forge, project: "acme/app", head },
+    });
+    expect(probes(request(stale, { ...storeAnswers, "list/acme/app": listing }))).toEqual([
+      readHeadDate(1, HEAD1),
+      readHeadDate(2, HEAD2),
+    ]);
+
+    const plan = reconcile(
+      request(stale, {
+        ...storeAnswers,
+        "list/acme/app": listing,
+        "headAt/acme/app#1": { known: { headAt: NOW - 30 * DAY } },
+        "headAt/acme/app#2": { unknown: { why: "Unavailable" } },
+      }),
+    );
+    expect(excluded(plan)).toEqual([
+      [1, "stale"],
+      [2, "head-date"],
+    ]);
+    expect(createdNames(plan)).toEqual([]);
+
+    const again = source({ filters: { staleAfterDays: 14 } }, plan.status);
+    expect(probes(request(again, { ...storeAnswers, "list/acme/app": listing }))).toEqual([
+      readHeadDate(2, HEAD2),
+    ]);
+  });
+
+  it("lists, reads and creates nothing while suspended", () => {
+    const suspended = source({ suspend: true }, { changes: { kept: true } });
+    expect(probes(request(suspended, storeAnswers))).toEqual([]);
+    const plan = reconcile(request(suspended, storeAnswers));
+    expect(plan.creates).toBeUndefined();
+    expect(plan.status).toMatchObject({ phase: "Suspended", changes: { kept: true } });
+  });
+
+  it("leaves a change another source already reviews to it, and says so", () => {
+    const theirs = review({ source: "other" }, {}, { name: NAME_1 });
+    const plan = reconcile(
+      request(source(), {
+        ...storeAnswers,
+        reviews: { known: [theirs] },
+        "list/acme/app": listed([change(1)]),
+      }),
+    );
+    expect(plan.creates).toBeUndefined();
+    expect(plan.status.conditions.find((c: J) => c.type === "Overlap")).toMatchObject({
+      status: "True",
+      reason: "OtherSource",
+      message: "acme/app#1",
+    });
   });
 });
 

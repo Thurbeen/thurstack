@@ -28,6 +28,7 @@ export function change(number: number, fields: Partial<OpenChange> = {}): OpenCh
     draft: false,
     author: "alice",
     bot: false,
+    deleted: false,
     labels: [],
     requestedReviewers: [],
     workerMark: null,

@@ -39,8 +39,10 @@ export function probes(req: J): J[] {
   if (wanted.length) return wanted;
 
   const task = read(observations.task);
+  const source = read(observations.source);
   const waitsForDispatch = task.ok && task.value && !task.value.spec?.dispatch;
-  if (!waitsForDispatch || isDeleting(me) || "queue" in observations) return [];
+  const byPolicy = source.ok && source.value && dispatchesByPolicy(sourceSpec(source.value.spec));
+  if (!waitsForDispatch || !byPolicy || isDeleting(me) || "queue" in observations) return [];
   return [{ id: "queue", type: "list", kind: "Task", labels: { [LABEL_SOURCE]: me.spec.source } }];
 }
 
@@ -94,6 +96,7 @@ export function reconcile(req: J): J {
   const plan: J = { status, notBefore: now + FOLLOW_MS };
   const spec = sourceSpec(source.value.spec);
   if (!head) return finish(plan, old, "Queued", now);
+  if (spec.suspend) return followOnly(plan, old, status, task, now);
 
   if (!task) {
     if (old.task?.uid) {
@@ -121,6 +124,7 @@ export function reconcile(req: J): J {
     ];
   }
   if (!task.spec?.dispatch) {
+    if (spec.dispatch.by === "person") return finish(plan, old, "Queued", now, task);
     const queue = read<J[]>(observations.queue);
     if (!queue.ok || !hasSlot(queue.value, task, spec.capacity.maxActive)) {
       return finish(plan, old, "Queued", now, task);
@@ -131,6 +135,18 @@ export function reconcile(req: J): J {
   }
   const reviewedNow = !plan.amends && status.reviewed?.head === head;
   return finish(plan, old, reviewedNow ? "Reviewed" : "Reviewing", now, task);
+}
+
+function dispatchesByPolicy(spec: SourceSpec): boolean {
+  return spec.dispatch.by === "policy" && !spec.suspend;
+}
+
+function followOnly(plan: J, old: J, status: J, task: J | null, now: number): J {
+  if (task && !isDeleting(task)) {
+    status.task = { name: task.metadata.name, uid: task.metadata.uid, head: old.task?.head };
+    recordResult(status, task, now);
+  }
+  return finish(plan, old, status.phase, now, task ?? undefined);
 }
 
 function changeOf(me: J, source: J, changeRequest: J | undefined): Change {

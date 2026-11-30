@@ -289,6 +289,75 @@ describe.skipIf(!FLEET)("the plugin under a real fleet", { timeout: 120_000 }, (
     expect(fleet.reviewTasks()).toHaveLength(1);
     expect(fleet.reviewTasks()[0].spec.brief).toContain(`pull/7 at head ${HEAD1}`);
   });
+
+  it("skips own, deleted-author and stale changes, and leaves dispatch to a person", () => {
+    const fleet = new Fleet();
+    const fresh = Date.now();
+    const old = fresh - 30 * 86_400_000;
+    fleet.listChanges([
+      { ...change(1), headAt: fresh },
+      { ...change(2, { author: "Reviewer[bot]" }), headAt: fresh },
+      { ...change(3, { author: "", deleted: true }), headAt: fresh },
+      { ...change(4), headAt: old },
+    ]);
+    applySource(fleet, {
+      forge: { listing: "fake", host: "forge.test", login: "reviewer" },
+      filters: { ownChanges: false, deletedAuthors: false, staleAfterDays: 14 },
+      review: { engine: "generic", guidance: "Check every migration twice." },
+      dispatch: { by: "person" },
+    });
+    fleet.run("reconcile");
+    fleet.sweep();
+    fleet.sweep();
+
+    const status = fleet.get("reviewsource", "app").status;
+    expect(status.account).toEqual({ login: "reviewer" });
+    expect(
+      Object.values<J>(status.changes).map((entry) => [entry.number, entry.excluded ?? null]),
+    ).toEqual([
+      [1, null],
+      [2, "own"],
+      [3, "deleted"],
+      [4, "stale"],
+    ]);
+    const [reviewTask] = fleet.reviewTasks();
+    expect(fleet.reviewTasks()).toHaveLength(1);
+    expect(reviewTask.spec.dispatch).toBe(false);
+    expect(reviewTask.spec.brief).toContain("Check every migration twice.");
+    expect(fleet.list("Review")[0].status.phase).toBe("Queued");
+  });
+
+  it("lists and creates nothing while suspended", () => {
+    const fleet = new Fleet();
+    applySource(fleet, { suspend: true });
+    fleet.listChanges([change(1)]);
+    fleet.run("reconcile");
+    fleet.sweep();
+    expect(fleet.list("Review")).toEqual([]);
+    expect(fleet.get("reviewsource", "app").status.phase).toBe("Suspended");
+
+    applySource(fleet, { suspend: false });
+    fleet.sweep();
+    expect(fleet.list("Review")).toHaveLength(1);
+  });
+
+  it("reviews a change two sources list once, and says so on the second", () => {
+    const fleet = new Fleet();
+    fleet.listChanges([change(1)]);
+    applySource(fleet);
+    fleet.run("reconcile");
+    const { apiVersion, kind, spec } = fleet.get("reviewsource", "app");
+    fleet.apply({ apiVersion, kind, metadata: { name: "other" }, spec });
+    fleet.sweep();
+    fleet.sweep();
+
+    expect(fleet.list("Review").map((r) => r.spec.source)).toEqual(["app"]);
+    const overlap = fleet
+      .get("reviewsource", "other")
+      .status.conditions.find((c: J) => c.type === "Overlap");
+    expect(overlap).toMatchObject({ status: "True", reason: "OtherSource", message: "acme/app#1" });
+    expect(attention(fleet.get("reviewsource", "other")).status).toBe("False");
+  });
 });
 
 function attention(object: J): J {

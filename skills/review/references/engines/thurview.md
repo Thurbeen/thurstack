@@ -45,3 +45,17 @@ checkout. `thurview pr-review status --change <url> --full` prints the categorie
 
 thurview never merges, closes or pushes. It reads the account `gh` or `glab` is logged in as;
 the review never switches it.
+
+## Permission to post
+
+A review Task posts without a person. Fleet delivers its brief and each amendment as a message
+from another session, and Claude Code in auto mode does not take such a message as consent to
+write to an outside system: without a rule it can refuse the post, and the Task ends `stuck`. The
+operator adds this rule to `permissions.allow` in the user settings of the session's host:
+
+```json
+{"permissions": {"allow": ["Bash(npx --yes thurview@0.43.1 pr-review sync *)"]}}
+```
+
+It covers what `sync` writes: the summary, the finding threads, their replies and resolutions,
+and an approval under `--approve-at`. `sync` never merges or pushes.

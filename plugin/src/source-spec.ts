@@ -10,12 +10,22 @@ export type Filters = {
   drafts: boolean;
   bots: boolean;
   workerChanges: boolean;
+  ownChanges: boolean;
+  deletedAuthors: boolean;
+  staleAfterDays?: number;
   requestedReviewer?: string;
   authors: { exclude: string[]; only?: string[] };
   labels: { require: string[]; exclude: string[] };
 };
 
-export type ReviewSettings = { post: boolean; engine?: string; approveAt?: number };
+export type ReviewSettings = {
+  post: boolean;
+  engine?: string;
+  approveAt?: number;
+  guidance?: string;
+};
+
+export type DispatchBy = "policy" | "person";
 
 export type SourceSpec = {
   forge: ForgeRef;
@@ -24,6 +34,8 @@ export type SourceSpec = {
   review: ReviewSettings;
   taskConfig?: string;
   capacity: { maxActive: number };
+  dispatch: { by: DispatchBy };
+  suspend: boolean;
   route?: string;
   pollMs: number;
 };
@@ -48,6 +60,9 @@ export function sourceSpec(raw: J): SourceSpec {
       drafts: filters.drafts ?? false,
       bots: filters.bots ?? false,
       workerChanges: filters.workerChanges ?? false,
+      ownChanges: filters.ownChanges ?? true,
+      deletedAuthors: filters.deletedAuthors ?? true,
+      staleAfterDays: filters.staleAfterDays,
       requestedReviewer: filters.requestedReviewer,
       authors: { exclude: filters.authors?.exclude ?? [], only: filters.authors?.only },
       labels: { require: filters.labels?.require ?? [], exclude: filters.labels?.exclude ?? [] },
@@ -55,6 +70,8 @@ export function sourceSpec(raw: J): SourceSpec {
     review: { post: true, ...raw?.review },
     taskConfig: raw?.taskConfig,
     capacity: { maxActive: raw?.capacity?.maxActive ?? DEFAULT_MAX_ACTIVE },
+    dispatch: { by: raw?.dispatch?.by ?? "policy" },
+    suspend: raw?.suspend ?? false,
     route: raw?.route,
     pollMs: raw?.pollMs ?? DEFAULT_POLL_MS,
   };

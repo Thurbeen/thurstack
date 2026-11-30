@@ -1,4 +1,4 @@
-import { exclusion } from "./filters.ts";
+import { exclusion, type Account, type Moment } from "./filters.ts";
 import { LABEL_REVIEW_SOURCE, LABEL_SOURCE, changeKey, reviewName } from "./names.ts";
 import type { OpenChange } from "./ports/forge-listing.ts";
 import {
@@ -16,6 +16,8 @@ const BUILD_FOLLOW_MS = 10_000;
 const MORE_TO_CREATE_MS = 5_000;
 const MAX_CREATES = 20;
 const MAX_CHANGES = 200;
+const MAX_HEAD_DATE_READS = 100;
+const ACCOUNT_FRESH_MS = 86_400_000;
 
 type RepositoryStatus = { listedAt?: number; unknown?: { why: string; at: number } };
 type ChangeEntry = {
@@ -25,6 +27,7 @@ type ChangeEntry = {
   head: string;
   base: string;
   excluded?: string;
+  headAt?: number;
   review?: string;
 };
 
@@ -33,13 +36,18 @@ export function probes(req: J): J[] {
   const observations = req.observations ?? {};
   const name = me.metadata.name;
   const store = [
-    { id: "reviews", type: "list", kind: "Review", labels: { [LABEL_SOURCE]: name } },
+    { id: "reviews", type: "list", kind: "Review" },
     { id: "builds", type: "list", kind: "Task", labels: { [LABEL_REVIEW_SOURCE]: name } },
   ].filter((probe) => !(probe.id in observations));
   if (store.length) return store;
 
   const spec = sourceSpec(me.spec);
+  if (spec.suspend) return [];
   const now = Number(req.now);
+  const account =
+    needsWhoami(spec, me.status, now) && !("whoami" in observations)
+      ? [{ id: "whoami", type: "plugin", request: { op: "whoami", forge: spec.forge } }]
+      : [];
   const listings = spec.repositories
     .filter((repo) => !(listingId(repo.project) in observations))
     .filter((repo) => isDue(me.status?.repositories?.[repo.project], now, spec.pollMs))
@@ -54,7 +62,52 @@ export function probes(req: J): J[] {
     .flatMap(declaredChangeRequests)
     .filter((cr) => !(crId(cr) in observations))
     .map((cr) => ({ id: crId(cr), type: "object", kind: "ChangeRequest", name: cr }));
-  return [...listings, ...declared];
+  return [...account, ...listings, ...declared, ...headDateReads(spec, me.status, observations)];
+}
+
+function needsWhoami(spec: SourceSpec, status: J, now: number): boolean {
+  if (spec.filters.ownChanges || spec.forge.login || !spec.forge.tokenEnv) return false;
+  return !(status?.account?.checkedAt && now - status.account.checkedAt < ACCOUNT_FRESH_MS);
+}
+
+function headDateReads(spec: SourceSpec, status: J, observations: J): J[] {
+  if (!spec.filters.staleAfterDays) return [];
+  return spec.repositories
+    .flatMap((repo) => {
+      const listing = read<{ changes: OpenChange[] }>(observations[listingId(repo.project)]);
+      if (!listing.ok) return [];
+      return listing.value.changes
+        .filter((change) => !change.headAt && !knownHeadAt(status, repo.project, change))
+        .map((change) => ({
+          id: headAtId(repo.project, change.number),
+          type: "plugin",
+          request: {
+            op: "readHeadDate",
+            forge: spec.forge,
+            project: repo.project,
+            head: change.head,
+          },
+        }));
+    })
+    .filter((probe) => !(probe.id in observations))
+    .slice(0, MAX_HEAD_DATE_READS);
+}
+
+function knownHeadAt(status: J, project: string, change: OpenChange): number | undefined {
+  const previous: ChangeEntry | undefined = status?.changes?.[changeKey(project, change.number)];
+  return previous?.head === change.head ? previous.headAt : undefined;
+}
+
+function accountOf(spec: SourceSpec, old: J, observations: J, now: number): J | null {
+  if (spec.forge.login) return { login: spec.forge.login };
+  const whoami = read<{ login: string }>(observations.whoami);
+  if (whoami.ok) return { login: whoami.value.login, checkedAt: now };
+  return old.account?.checkedAt ? old.account : null;
+}
+
+function filterAccount(spec: SourceSpec, account: J | null): Account {
+  if (account?.login) return { login: account.login };
+  return spec.forge.tokenEnv ? "unknown" : "none";
 }
 
 export function reconcile(req: J): J {
@@ -83,8 +136,30 @@ export function reconcile(req: J): J {
     };
   }
 
-  const { repositories, changes } = mergeListings(spec, old, observations, now);
+  if (spec.suspend) {
+    return {
+      status: {
+        phase: "Suspended",
+        observedGeneration: me.metadata.generation,
+        ...(old.account ? { account: old.account } : {}),
+        repositories: old.repositories ?? {},
+        changes: old.changes ?? {},
+        conditions: old.conditions ?? [],
+      },
+      notBefore: now + spec.pollMs,
+    };
+  }
+
+  const account = accountOf(spec, old, observations, now);
+  const { repositories, changes } = mergeListings(spec, old, observations, {
+    account: filterAccount(spec, account),
+    now,
+  });
   const existing = new Set(reviews.value.map((r) => r.metadata?.name));
+  const othersReviews = new Set(
+    reviews.value.filter((r) => r.spec?.source !== me.metadata.name).map((r) => r.metadata?.name),
+  );
+  const overlap: string[] = [];
   const fromBuilds = buildReviews(me.metadata.name, builds.value, observations);
   const creates = fromBuilds.filter((review) => !existing.has(review.metadata.name));
   const claimed = new Set([...existing, ...fromBuilds.map((review) => review.metadata.name)]);
@@ -94,6 +169,7 @@ export function reconcile(req: J): J {
     const name = reviewName(spec.forge.host, entry.project, entry.number);
     if (claimed.has(name)) {
       changes[key] = { ...entry, review: name };
+      if (othersReviews.has(name) && !entry.excluded) overlap.push(key);
       continue;
     }
     if (entry.excluded || isStale(repositories[entry.project])) continue;
@@ -116,6 +192,7 @@ export function reconcile(req: J): J {
     status: {
       phase: "Listing",
       observedGeneration: me.metadata.generation,
+      ...(account ? { account } : {}),
       repositories,
       changes: keepAtMost(changes, MAX_CHANGES),
       conditions: [
@@ -125,6 +202,14 @@ export function reconcile(req: J): J {
           complete,
           complete ? "Complete" : "Incomplete",
           `${count} open changes`,
+          now,
+        ),
+        condition(
+          old.conditions,
+          "Overlap",
+          overlap.length > 0,
+          overlap.length ? "OtherSource" : "None",
+          overlap.join(", "),
           now,
         ),
         needsAttention(
@@ -162,7 +247,8 @@ function repeatedRepository(spec: J): Trouble | null {
   };
 }
 
-function mergeListings(spec: SourceSpec, old: J, observations: J, now: number) {
+function mergeListings(spec: SourceSpec, old: J, observations: J, moment: Moment) {
+  const now = moment.now;
   const projects = new Set(spec.repositories.map((repo) => repo.project));
   const repositories: Record<string, RepositoryStatus> = {};
   const changes: Record<string, ChangeEntry> = {};
@@ -185,19 +271,29 @@ function mergeListings(spec: SourceSpec, old: J, observations: J, now: number) {
     for (const key of Object.keys(changes)) {
       if (changes[key]!.project === repository.project) delete changes[key];
     }
-    for (const change of listing.value.changes) {
-      const excluded = exclusion(change, spec.filters, repository);
+    for (const listed of listing.value.changes) {
+      const headAt = headAtOf(listed, repository.project, old, observations);
+      const change = { ...listed, headAt };
+      const excluded = exclusion(change, spec.filters, repository, moment);
       changes[changeKey(repository.project, change.number)] = {
         project: repository.project,
         number: change.number,
         url: change.url,
         head: change.head,
         base: change.base,
+        ...(headAt ? { headAt } : {}),
         ...(excluded ? { excluded } : {}),
       };
     }
   }
   return { repositories, changes };
+}
+
+function headAtOf(change: OpenChange, project: string, old: J, observations: J): number | null {
+  if (change.headAt) return change.headAt;
+  const answer = read<{ headAt: number }>(observations[headAtId(project, change.number)]);
+  if (answer.ok) return answer.value.headAt;
+  return knownHeadAt(old, project, change) ?? null;
 }
 
 function buildReviews(source: string, builds: J[], observations: J): J[] {
@@ -270,3 +366,4 @@ function keepAtMost<T>(record: Record<string, T>, max: number): Record<string, T
 
 const listingId = (project: string) => `list/${project}`;
 const crId = (name: string) => `cr/${name}`;
+const headAtId = (project: string, number: number) => `headAt/${changeKey(project, number)}`;

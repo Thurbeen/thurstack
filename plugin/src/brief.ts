@@ -21,6 +21,7 @@ export function reviewBrief(url: string, head: string, review: ReviewSettings): 
     ...settings.map((line) => `- ${line}`),
     "",
     "Record a result for each generation with the outputs verdict, confidence and findings.",
+    ...(review.guidance ? ["", "Repository guidance from the operator:", "", review.guidance] : []),
   ].join("\n");
 }
 
