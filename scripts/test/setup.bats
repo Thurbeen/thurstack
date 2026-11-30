@@ -274,6 +274,13 @@ snapshot() {
   [ -x "$HOME/.local/bin/fleet" ]
 }
 
+@test "a failed lookup off GitHub does not suggest a GitHub token" {
+  STUB_CURL_FAIL=index.tab run_setup --yes
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"THURSTACK_NODE_VERSION="* ]]
+  [[ "$output" != *"GITHUB_TOKEN"* ]]
+}
+
 @test "a version set in the environment replaces the lookup" {
   THURSTACK_GH_VERSION=2.90.0 THURSTACK_NODE_VERSION=v24.30.0 THURSTACK_FLEET_VERSION=3.35.0 \
     THURSTACK_THURVIEW_VERSION=0.40.0 THURSTACK_SKILLS_VERSION=1.8.0 run_setup --yes

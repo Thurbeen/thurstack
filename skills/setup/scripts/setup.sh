@@ -367,7 +367,9 @@ resolve() {
   version=${version#jq-}
   version=${version#v}
   [ -n "$version" ] && return 0
-  fail_step "$2: could not look up its latest release at $url (offline, or rate limited?); retry, set GITHUB_TOKEN for GitHub's limit, or pin one with THURSTACK_$1_VERSION=<version>"
+  token_hint=""
+  case $url in "$GITHUB_API"/*) token_hint=", set GITHUB_TOKEN to lift GitHub's limit" ;; esac
+  fail_step "$2: could not look up its latest release at $url (offline, or rate limited?); retry$token_hint, or pin one with THURSTACK_$1_VERSION=<version>"
   return 1
 }
 

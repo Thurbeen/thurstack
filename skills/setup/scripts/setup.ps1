@@ -167,7 +167,8 @@ function Resolve-Version([string]$Tool, [string]$Uri, [scriptblock]$Pick) {
         try { $version = & $Pick (Invoke-Lookup $Uri) } catch { $version = $null }
     }
     if (-not $version) {
-        throw "could not look up its latest release at $Uri (offline, or rate limited?); retry, set GITHUB_TOKEN for GitHub's limit, or pin one with `$env:THURSTACK_${Tool}_VERSION = '<version>'"
+        $tokenHint = if ($Uri.StartsWith('https://api.github.com/')) { ", set GITHUB_TOKEN to lift GitHub's limit" } else { '' }
+        throw "could not look up its latest release at $Uri (offline, or rate limited?); retry$tokenHint, or pin one with `$env:THURSTACK_${Tool}_VERSION = '<version>'"
     }
     "$version".TrimStart('v')
 }
