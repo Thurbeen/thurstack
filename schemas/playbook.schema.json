@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Thurbeen/thurstack/schemas/playbook.schema.json",
+  "title": "thurstack playbook frontmatter",
+  "description": "The machine contract of a playbook: what the router and the Fleet plugin read. The markdown body below the frontmatter is the prose the agent follows, one '## <stage id>' section per stage.",
+  "type": "object",
+  "required": ["name", "group", "when", "stages", "done_when"],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "description": "Matches the file name without .md.",
+      "$ref": "#/$defs/identifier"
+    },
+    "group": {
+      "description": "deliver changes code; operate watches and repairs live systems.",
+      "enum": ["deliver", "operate"]
+    },
+    "when": {
+      "description": "One line the router matches a brief against.",
+      "$ref": "#/$defs/text"
+    },
+    "variants": {
+      "description": "Named variants of the playbook, each with the line the router matches. The body has a '## Variant: <name>' section for each.",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/identifier"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/text"
+      }
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/stage"
+      }
+    },
+    "gates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/gate"
+      }
+    },
+    "fanout": {
+      "description": "Where the playbook splits work, and the tier each kind of unit uses.",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/identifier"
+      },
+      "additionalProperties": {
+        "enum": ["subagents", "child-tasks"]
+      }
+    },
+    "done_when": {
+      "description": "Every condition that must hold before the work counts as done.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/text"
+      }
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "skillReference": {
+      "description": "A skill name, optionally with '#<section>' for one section of that skill.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*(#[a-z0-9]+(-[a-z0-9]+)*)?$"
+    },
+    "outputType": {
+      "description": "A Fleet output type; a trailing ! makes the output required.",
+      "type": "string",
+      "pattern": "^(string|number|boolean|array|object)!?$"
+    },
+    "stage": {
+      "type": "object",
+      "required": ["id"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "not": {
+            "required": ["skill", "playbook"]
+          },
+          "message": "must not name both a skill and a playbook"
+        }
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "skill": {
+          "description": "The skill that runs the stage. Without skill or playbook, the body's section runs it.",
+          "$ref": "#/$defs/skillReference"
+        },
+        "playbook": {
+          "description": "Another playbook this stage starts.",
+          "$ref": "#/$defs/identifier"
+        },
+        "mode": {
+          "description": "inline runs in the previous stage's Task, task in its own Task, off skips the stage. Settings and the brief can override it.",
+          "enum": ["inline", "task", "off"],
+          "default": "task"
+        },
+        "then": {
+          "description": "A skill that follows in the same Task, for the same deliverable.",
+          "$ref": "#/$defs/skillReference"
+        },
+        "when": {
+          "description": "The stage runs only when this holds.",
+          "$ref": "#/$defs/text"
+        },
+        "outputs": {
+          "description": "Typed outputs; they become the stage Task's spec.outputs and pass to the next stage's brief, quoted.",
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][A-Za-z0-9]*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/outputType"
+          }
+        }
+      }
+    },
+    "gate": {
+      "type": "object",
+      "required": ["id", "after"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier"
+        },
+        "after": {
+          "description": "The stage the gate follows. Gates after the same stage are asked in order.",
+          "$ref": "#/$defs/identifier"
+        },
+        "when": {
+          "description": "The gate is asked only when this holds; otherwise the work continues.",
+          "$ref": "#/$defs/text"
+        },
+        "by": {
+          "description": "person: a Question (or a Page) a person answers, only for an approval class. forge: the forge's rules decide, and the merge setting can turn this into a person gate.",
+          "enum": ["person", "forge"],
+          "default": "person"
+        },
+        "approval": {
+          "description": "The approval classes this gate guards. The gate is asked only when the work falls in one of them and the approval setting still lists it; otherwise the agent records a ruling and continues.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/approvalClass"
+          }
+        },
+        "options": {
+          "description": "The answers. The first continues to the next stage; on_reject routes each other one.",
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/identifier"
+          }
+        },
+        "on_reject": {
+          "description": "Where each option after the first goes: a stage id, or end.",
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/identifier"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/identifier"
+          }
+        }
+      },
+      "if": {
+        "required": ["by"],
+        "properties": {
+          "by": {
+            "const": "forge"
+          }
+        }
+      },
+      "then": {
+        "allOf": [
+          {
+            "not": {
+              "required": ["options"]
+            },
+            "message": "must not have options: the forge's rules decide"
+          },
+          {
+            "not": {
+              "required": ["on_reject"]
+            },
+            "message": "must not have on_reject: the forge's rules decide"
+          },
+          {
+            "not": {
+              "required": ["approval"]
+            },
+            "message": "must not have approval: the forge's rules decide"
+          }
+        ]
+      },
+      "else": {
+        "required": ["options", "approval"]
+      }
+    },
+    "approvalClass": {
+      "description": "An action class that needs a person by default. The approval setting can remove a class, which turns its gates into rulings.",
+      "enum": [
+        "release",
+        "deploy",
+        "delete",
+        "archive",
+        "spend",
+        "permissions",
+        "irreversible-user-visible",
+        "contradicts-instruction"
+      ]
+    }
+  }
+}
