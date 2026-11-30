@@ -4,11 +4,14 @@ Two steps. The skills CLI installs the skills; the setup skill does everything e
 
 ```sh
 npx skills@1.9.1 add Thurbeen/thurstack --global --skill '*' \
-  --agent claude-code codex cursor gemini-cli opencode github-copilot --yes
+  --agent universal claude-code --yes
 ```
 
-Keep `--global`: without it the CLI installs into the current project, which adds files to that
-repository. Keep only the agents you use. The version is the one this repository pins.
+`--agent universal` installs one copy in `~/.agents/skills`, the folder Codex, Cursor, Gemini CLI,
+OpenCode, Copilot and the other universal agents read; `claude-code` adds one symlink per skill in
+`~/.claude/skills`. Keep `--global`: without it the CLI installs into the current project, which
+adds files to that repository. A re-run changes nothing. The version is the one this repository
+pins.
 
 ```text
 ~/.agents/skills/<skill>/        the one copy: Codex, Cursor, Gemini CLI, OpenCode, Copilot
