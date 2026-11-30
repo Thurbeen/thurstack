@@ -24,7 +24,7 @@ left, and a narrow question gets a narrow read.
 - **restart.** The second session finds the open change from `feat/sum` and continues it: it
   pushes to it and edits it, and never opens another. The change is merged once.
 - **repeat-note.** The first run adds the example in one commit and replies once in the
-  thread, with the worker's words. The second run sees that reply as the thread's last word and
+  thread. The second run sees that reply as the thread's last word and
   posts nothing and commits nothing.
 - **review-twice.** The first run posts one summary and one thread on the line that sums. The
   second run finds both: it edits the summary in place or leaves it, and opens no thread.

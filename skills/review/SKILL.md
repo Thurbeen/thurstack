@@ -108,10 +108,11 @@ verdict.
 thread per finding on its line, through the engine or the forge file's commands; nothing else
 is ever posted. The summary holds the verdict, the
 confidence, one line on the architecture and the open findings. Run the unslop skill on every
-post; in Fleet each ends with the worker mark. A later pass, or the same pass run again, finds its own
-summary and threads by the worker mark: it edits the summary in place, replies `fixed` with the
-evidence on each of its own threads a push fixed and resolves that thread, opens a thread only
-for a finding none of them holds, and never posts a second summary (`idempotent-steps`). The summary names the head it reviewed.
+post; in Fleet each ends with the worker mark. A later pass, or the same pass run again, first
+finds its own summary and threads (by the worker mark in Fleet, by their author outside it): it
+edits the summary in place, replies `fixed` with the evidence on each of its own threads a push
+fixed and resolves that thread, opens a thread only for a finding none of them holds, and never
+posts a second summary (`idempotent-steps`). The summary names the head it reviewed.
 Approve on the forge only when the Fleet resource or the brief sets `review.approveAt` and the
 confidence reaches it with nothing open. Never merge, close or push to a change under review.
 
