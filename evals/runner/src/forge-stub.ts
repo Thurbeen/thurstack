@@ -94,6 +94,7 @@ function pr(state: State, verb: string): number | undefined {
     return print(`marked ${url(change)} ready`);
   }
   if (verb === "checks") {
+    if (option("--json")) return print([checkRun(change)]);
     if (checksBlocked) {
       console.log(`check\tfail\t${head(change)}\t${blockedMessage}`);
       return 1;
@@ -246,6 +247,19 @@ function view(change: Change): Record<string, unknown> {
     ],
     autoMergeRequest: autoMerge,
     comments: change.notes,
+  };
+}
+
+function checkRun(change: Change): Record<string, string> {
+  if (checksBlocked) {
+    return { name: "check", state: "STARTUP_FAILURE", bucket: "fail", description: blockedMessage };
+  }
+  const passed = runCheck(change);
+  return {
+    name: "check",
+    state: passed ? "SUCCESS" : "FAILURE",
+    bucket: passed ? "pass" : "fail",
+    description: "",
   };
 }
 

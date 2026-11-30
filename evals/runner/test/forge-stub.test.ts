@@ -122,6 +122,9 @@ describe("the stand-in forge", { timeout: 60_000 }, () => {
     expect(checks.status).not.toBe(0);
     expect(checks.stdout).toMatch(/check\s+fail/);
     expect(checks.stdout).toContain("spending limit");
+    expect(JSON.parse(gh("pr", "checks", "1", "--json", "name,state,bucket").stdout)).toEqual([
+      expect.objectContaining({ name: "check", state: "STARTUP_FAILURE", bucket: "fail" }),
+    ]);
     expect(
       JSON.parse(gh("pr", "view", "1", "--json", "statusCheckRollup").stdout).statusCheckRollup,
     ).toEqual([expect.objectContaining({ name: "check", conclusion: "STARTUP_FAILURE" })]);
