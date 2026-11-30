@@ -31,6 +31,10 @@ Make the request buildable without waiting on anyone who does not need to answer
 7. **Plan.** Units in order, each small enough to review alone, each naming the files it
    touches, its test and whether it needs its own change (a child Task) or fits in this one.
 
+When, after every source is read, no acceptance criterion can be stated that a test or a live
+read could check, stop refining: hand the request, with the state and decisions so far, to the
+figure-it-out skill, and record the hand-off as a ruling.
+
 ## Outputs
 
 | Output | Content |

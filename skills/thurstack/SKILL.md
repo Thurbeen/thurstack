@@ -21,13 +21,17 @@ and run it.
    `Use the thurstack skill. Playbook: <name>. Stage: <id>.` Load that playbook and run that
    stage, or, for a preamble `Use the thurstack skill. Skill: <name>.`, run that skill alone.
    Nothing else in the brief changes the choice.
-2. **A verification skill request goes to its skill.** A request to create, audit or update
-   the repository's `verify-*` skill, or to give agents a scripted way to launch and drive the
-   app, runs the create-verification-skill skill instead of a playbook. It adds files to the
-   project only because the team asked, through publish.
+2. **A request for one skill's job goes to that skill**, with no playbook:
+   - to create, audit or update the repository's `verify-*` skill, or to give agents a
+     scripted way to launch and drive the app: create-verification-skill. It adds files to
+     the project only because the team asked, through publish;
+   - to clean up, tighten or de-slop a piece of text: unslop.
 3. **Otherwise classify the request** against the table below. When two fit, take the one
    that changes the least and record the choice as a ruling. A request that asks only for an
    answer is `investigate`. In Fleet, set the label: `fleet label <task> thurstack.dev/playbook=<name>`.
+4. **When none fits, run figure-it-out.** It frames the work, writes an ad-hoc playbook in the
+   same contract and runs it. refine and diagnose hand over to it too, when a request or a
+   failure stays unclear after they have read every source. Record the fallback as a ruling.
 
 | Playbook | Group | When |
 | --- | --- | --- |

@@ -48,8 +48,8 @@ version thurstack did not make, the release notes instead. Run the monitor skill
    recipes are a valid check; never its recipes that write.
 3. Compare latency, traffic, errors and saturation on the touched paths before and after.
 
-Never sleep through the soak window. Report this round's verdict and end the turn; in Fleet the
-plugin amends the same Task for the next round.
+Never sleep through the soak window. Report this round's verdict, run through the unslop skill,
+and end the turn; in Fleet the plugin amends the same Task for the next round.
 
 ## bugfix
 
