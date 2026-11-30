@@ -2,10 +2,10 @@ import type { J } from "./protocol.ts";
 
 export const MAX_ATTEMPTS = 3;
 
-const ATTEMPT = /^(.*)#(\d+)$/;
+const ATTEMPT = /^retry\/(\d+)\/(.*)$/;
 
 export function attemptKey(key: string, attempt: number): string {
-  return attempt === 1 ? key : `${key}#${attempt}`;
+  return attempt === 1 ? key : `retry/${attempt}/${key}`;
 }
 
 function outcomeOf(entry: J): J {
@@ -37,8 +37,8 @@ export function lostWrites(effects: J): LostWrite[] {
   const last = new Map<string, { attempt: number; entry: J }>();
   for (const [journaled, entry] of Object.entries<J>(effects ?? {})) {
     const match = ATTEMPT.exec(journaled);
-    const key = match ? match[1]! : journaled;
-    const attempt = match ? Number(match[2]) : 1;
+    const key = match ? match[2]! : journaled;
+    const attempt = match ? Number(match[1]) : 1;
     if (attempt >= (last.get(key)?.attempt ?? 0)) last.set(key, { attempt, entry });
   }
   return [...last].flatMap(([key, { attempt, entry }]) => {

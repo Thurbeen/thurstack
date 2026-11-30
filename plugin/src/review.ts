@@ -9,6 +9,7 @@ import {
   refusedVerb,
   unreadStatus,
   whyUnread,
+  withConditions,
   type J,
 } from "./protocol.ts";
 import { sourceSpec, type SourceSpec } from "./source-spec.ts";
@@ -76,7 +77,9 @@ export function reconcile(req: J): J {
   const retire = (why: string): J => {
     if (old.phase === "Retiring" && !task) return { delete: true };
     status.phase = "Retiring";
-    status.conditions = [condition(old.conditions, "Retiring", true, why, "", now)];
+    status.conditions = withConditions(old.conditions, [
+      condition(old.conditions, "Retiring", true, why, "", now),
+    ]);
     return { status, ...deleteTask(task), notBefore: now + RETIRE_MS };
   };
 

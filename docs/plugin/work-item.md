@@ -53,8 +53,9 @@ flowchart TD
   filed as a new ticket when the source has a tracker; a Page goes to the paging adapter when
   its severity is in `paging.severities`. Each write is an effect whose key names the Task and
   the declaration, so it runs once. A write the adapter reports as `failed` is planned again
-  under `<key>#2`, then `<key>#3`; after the third, or when an answer was lost (`unknown`), the
-  item raises `NeedsAttention` (`WriteBackFailed`) and plans it no more.
+  under `retry/2/<key>`, then `retry/3/<key>`; after the third, or when an answer was lost
+  (`unknown`), the item raises `NeedsAttention` (`WriteBackFailed`) and plans it no more. A lost
+  Finding or Page keeps the condition until the item is deleted.
 - **Release.** A `release` item that follows a change waits for its ChangeRequest to merge
   (`Merging`), then asks the platform where the change runs and checks again every
   `release.pollMs` (`Rollout`) until it reaches the environments. Then it creates the check

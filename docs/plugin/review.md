@@ -24,7 +24,7 @@ deletes its review Task.
 
 Phases: `Queued`, `Reviewing`, `Reviewed`, `Cancelled`, `Retiring`. Conditions: `Reviewed` (the
 current head has a shipped result), `NeedsAttention` (`TaskNeedsAttention`, `ResultNotShipped`,
-`VerbRefused`, `StoreUnknown`) and, once it retires, `Retiring` with the reason. While its
+`VerbRefused`, `StoreUnknown`) and, once it retires, `Retiring` with the reason beside them. While its
 source, Task or ChangeRequest cannot be read it keeps its status and changes nothing else.
 
 Code: `plugin/src/review.ts`, with `brief.ts`. Tests: `plugin/test/review.test.ts`.

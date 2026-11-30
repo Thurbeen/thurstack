@@ -61,6 +61,7 @@ export function reconcile(req: J): J {
     versions: old.versions ?? {},
     ...(old.nextSweepAt ? { nextSweepAt: old.nextSweepAt } : {}),
     ...(old.sweeps ? { sweeps: old.sweeps } : {}),
+    ...(old.releases ? { releases: old.releases } : {}),
     conditions: old.conditions ?? [],
   };
   const items = read<J[]>(observations.items);

@@ -79,7 +79,12 @@ export function reconcile(req: J): J {
       ...(listed ? [listed] : []),
       needsAttention(
         old.conditions,
-        [status.emptyBefore && EMPTY_LISTING, noPlaybook(me.spec), refusedVerb(me)],
+        [
+          !items.ok && { reason: "StoreUnknown", message: items.why },
+          status.emptyBefore && EMPTY_LISTING,
+          noPlaybook(me.spec),
+          refusedVerb(me),
+        ],
         now,
       ),
     ]);

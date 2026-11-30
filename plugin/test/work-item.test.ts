@@ -513,19 +513,19 @@ describe("WorkItem write-back that fails", () => {
     );
   const attention = (plan: J) => plan.status.conditions.find((c: J) => c.type === "NeedsAttention");
   const pages = (plan: J) =>
-    (plan.effects ?? []).map((e: J) => e.key).filter((key: string) => key.startsWith("page/"));
+    (plan.effects ?? []).map((e: J) => e.key).filter((key: string) => key.includes("page/"));
 
   it("plans a failed write again under a new key, with the same request", () => {
     const first = pass({});
     const second = pass({ [page]: failed });
     expect(pages(first)).toEqual([page]);
-    expect(pages(second)).toEqual([`${page}#2`]);
-    expect(second.effects.find((e: J) => e.key === `${page}#2`).request.page.key).toBe(page);
+    expect(pages(second)).toEqual([`retry/2/${page}`]);
+    expect(second.effects.find((e: J) => e.key === `retry/2/${page}`).request.page.key).toBe(page);
     expect(attention(second).status).toBe("False");
   });
 
   it("stops after three attempts and raises WriteBackFailed with the key and the reason", () => {
-    const plan = pass({ [page]: failed, [`${page}#2`]: failed, [`${page}#3`]: failed });
+    const plan = pass({ [page]: failed, [`retry/2/${page}`]: failed, [`retry/3/${page}`]: failed });
     expect(pages(plan)).toEqual([]);
     expect(attention(plan)).toMatchObject({
       status: "True",
@@ -567,7 +567,7 @@ describe("WorkItem write-back that fails", () => {
         seen(source, [paged]),
       ),
     );
-    expect(again.effects).toEqual([{ key: "comment/1#2", request: comment.request }]);
+    expect(again.effects).toEqual([{ key: "retry/2/comment/1", request: comment.request }]);
     expect(again.status.comment).toEqual(first.status.comment);
   });
 });
@@ -753,5 +753,43 @@ describe("answers from the ticket", () => {
     };
     const plan = reconcile(request(me, seen(workSource(), [asking], { comments })));
     expect(plan.appends).toHaveLength(1);
+  });
+});
+
+describe("WorkItem write-back with ids that look alike", () => {
+  it("plans one effect per key when two declared ids would collide", () => {
+    const finding = (id: string) => ({
+      kind: "Finding",
+      id,
+      title: id,
+      text: "t",
+      severity: "low",
+    });
+    const task = stageTask(
+      "refine",
+      {},
+      {
+        phase: "Briefed",
+        brief: { generation: 1 },
+        declared: [finding("a"), finding("a#2"), finding("retry/2/a"), finding("a")],
+      },
+    );
+    const failed = { receipt: { at: NOW, outcome: { failed: { why: "x" } } } };
+    const plan = reconcile(
+      request(
+        workItem(
+          {},
+          running(
+            0,
+            { refine: { task: { name: task.metadata.name } } },
+            { effects: { [`finding/${ITEM}-refine/a`]: failed } },
+          ),
+        ),
+        seen(workSource(), [task]),
+      ),
+    );
+    const keys = plan.effects.map((e: J) => e.key).filter((key: string) => key.includes("finding"));
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys).toContain(`retry/2/finding/${ITEM}-refine/a`);
   });
 });

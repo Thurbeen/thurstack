@@ -524,9 +524,9 @@ describe.skipIf(!FLEET)("the monitor kinds under a real fleet", { timeout: 300_0
     const page = `page/${triage.metadata.name}/p1`;
     expect(attention(item()).message).toContain(`${page}: Unreadable`);
     expect(Object.keys(item().status.effects).sort()).toEqual(
-      expect.arrayContaining([page, `${page}#2`, `${page}#3`]),
+      expect.arrayContaining([page, `retry/2/${page}`, `retry/3/${page}`]),
     );
-    expect(Object.keys(item().status.effects)).not.toContain(`${page}#4`);
+    expect(Object.keys(item().status.effects)).not.toContain(`retry/4/${page}`);
   });
 
   it("schedules a sweep, turns one alert into one alert Task, and pages a declared Page", () => {

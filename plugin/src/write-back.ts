@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { deliveredAt, nextAttempt } from "./attempts.ts";
+import { MAX_ATTEMPTS, attemptKey, deliveredAt, nextAttempt } from "./attempts.ts";
 import type { ItemSource } from "./item-source.ts";
 import { mark, type TicketComment } from "./ports/tracker.ts";
 import { isDeleting, read, type J } from "./protocol.ts";
@@ -61,7 +61,9 @@ export function writeBack(input: WriteBackInput) {
   const notes = [...input.notes];
   const plan = (key: string, request: J) => {
     const attempt = nextAttempt(key, input.effects, input.sent);
-    if (attempt) effects.push({ key: attempt, request });
+    if (attempt && !effects.some((effect) => effect.key === attempt)) {
+      effects.push({ key: attempt, request });
+    }
   };
   const tracker = ticket && source.tracker ? source.tracker : undefined;
 
@@ -182,14 +184,14 @@ export function statusComment(
     const again = nextAttempt(posted, effects, [posted]);
     return again ? { effect: { key: again, request }, comment: previous } : null;
   }
-  if (Object.entries<J>(effects ?? {}).some(([key, e]) => isAttemptOf(key, posted) && !e.receipt)) {
-    return null;
-  }
+  if (inFlight(effects, posted)) return null;
   return { effect: { key: `comment/${n + 1}`, request }, comment: { n: n + 1, digest } };
 }
 
-function isAttemptOf(journaled: string, key: string): boolean {
-  return journaled === key || journaled.startsWith(`${key}#`);
+function inFlight(effects: J, key: string): boolean {
+  return Array.from({ length: MAX_ATTEMPTS }, (_, n) => effects?.[attemptKey(key, n + 1)]).some(
+    (entry) => entry && !entry.receipt,
+  );
 }
 
 function renderStatus(item: string, status: J): string {
