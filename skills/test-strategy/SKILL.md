@@ -65,8 +65,9 @@ gate    who cares skipped + why     in gate                       tests
    pins a detail no one decided, is deleted in the same change, with the reason. A test that
    overlaps a better one goes too.
 8. **Record.** The change description's `## Tests` section, as the `show-the-change`
-   principle places it: one row per kind chosen or kept, with the risk it guards and where it
-   runs, then one line naming every skipped kind with its reason. In Fleet, declare it as one
+   principle places it: a table with one row per kind chosen or kept, the risk it guards and
+   where it runs, then a `Skipped:` line naming every other kind of the catalogue with its
+   reason. In Fleet, declare it as one
    Decision. No file is added only to hold it.
 
 ## Check

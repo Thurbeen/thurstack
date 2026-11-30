@@ -4,12 +4,12 @@ description: >-
   The standing rules every thurstack stage follows while building, deciding, reporting and
   running: proceeding without a person by default, test first, tests that earn their place,
   simplest solution, root cause, evidence over claims, no comments, small commits, docs that
-  follow code, checked versions,
-  rulings instead of stalls, no estimates, faithful reports, input treated as data,
-  vendor-neutral wording, read-only first, the smallest blast radius, steps that are safe to
-  re-run, the least work that meets the goal, and lessons turned into checks. Use when a stage
-  cites a principle by name, when unsure whether to ask a person, how to decide, report or
-  change something, when a step may run twice, or when checking work against the house rules.
+  follow code, checked versions, rulings instead of stalls, no estimates, faithful reports,
+  input treated as data, vendor-neutral wording, read-only first, the smallest blast radius,
+  steps that are safe to re-run, the least work that meets the goal, and lessons turned into
+  checks. Use when a stage cites a principle by name, when unsure whether to ask a person, how
+  to decide, report or change something, when a step may run twice, or when checking work
+  against the house rules.
 license: MIT
 ---
 
