@@ -33,7 +33,7 @@ From a plan to a proven change on a branch, ready to publish.
    the bug report) and run it. It must fail, and for the reason the criterion describes, not a
    typo or an import. A refactor instead pins today's behaviour with passing tests. The other
    kinds refine chose are set up with the test-strategy skill's `set-up` mode: each proven to
-   fail when its risk happens, wired into the gate, recorded in the `## Tests` table.
+   fail when its risk happens, wired into the gate, recorded in the `## Tests` section.
 2. **Fan out** per the plan's units:
    - short units go to subagents: read-only ones share the checkout, a unit that writes gets
      its own worktree; a fresh subagent with no build context reviews each unit;

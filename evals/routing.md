@@ -125,7 +125,7 @@ These cases check that its description triggers on Fleet work and only on it.
 | tst-kinds | Which kinds of tests should this service have: property, contract, load, mutation? Pick and add them. | `skill:test-strategy` | yes | |
 | tst-bench | Add a benchmark with a regression threshold to the gate so the parser cannot get slower unnoticed. | `skill:test-strategy` | yes | |
 | tst-prune | Half our tests only exist for the coverage number; delete the ones that guard nothing. | `skill:test-strategy` | yes | |
-| tst-e2e | Add an end-to-end test for the checkout flow. | `skill:test-strategy` | no | `playbook:feature` |
+| tst-e2e | Add a CSV export to the report page, with an end-to-end test for it. | `skill:test-strategy` | no | `playbook:feature` |
 | tst-flaky | The login test fails one run in five on CI. | `skill:test-strategy` | no | `playbook:bugfix` |
 | tst-rule | Which house rule says a test must guard a real risk? | `skill:test-strategy` | no | `skill:principles` |
 | tst-preamble | Use the thurstack skill. Playbook: feature. Stage: build. Add a CSV export to the report page. | `skill:test-strategy` | no | `playbook:feature` stage `build`, which sets up the kinds refine chose with test-strategy |

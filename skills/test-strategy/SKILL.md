@@ -28,7 +28,7 @@ gate    who cares skipped + why     in gate                       tests
 | Called by | Mode | Does |
 | --- | --- | --- |
 | refine | `choose` | Steps 1 to 3 for the change: which kinds each acceptance criterion needs. Writes nothing. |
-| build | `set-up` | Steps 4 to 7 for the kinds refine chose. |
+| build | `set-up` | Steps 4 to 8 for the kinds refine chose; prune only tests the change touches. |
 | review | `check` | The Check section against the diff. |
 | alone (then publish) | `set-up` | Every step for the whole project. |
 
@@ -50,19 +50,24 @@ gate    who cares skipped + why     in gate                       tests
    already has. A new library is added only when no existing one can express the test and the
    project's rules allow it; check its registry and pin the latest stable (`check-versions`).
    Follow the layout and naming of the tests already there.
-5. **Prove each test bites.** Run it green, then break the line it guards (invert the
-   condition, drop the field, slow the loop) and run it again: it must fail with a message that
-   names the risk. Restore the line. A test that stays green is rewritten or dropped.
+5. **Prove each test bites.** For new behaviour, the red run before the code exists is the
+   proof (`test-first`). For code that already exists, run the test green, then break the line
+   it guards (invert the condition, drop the field, slow the loop) and run it again: it must
+   fail with a message that names the risk. Restore the line. A test that stays green is
+   rewritten or dropped.
 6. **Wire it into the gate.** Fast kinds run in the gate every commit already runs. Slow kinds
    (mutation, load, long fuzz runs, long benchmarks) get a scheduled or on-demand job in the
-   project's existing CI, never a second gate. A performance test compares against a stored
-   baseline with a threshold, and the threshold is stated next to the test.
+   project's existing CI, never a second gate. With no CI, they get an on-demand target in the
+   tool that runs the gate (a Makefile or package script), or are skipped with that reason. A
+   performance test compares against a stored baseline with a threshold held in a named
+   constant.
 7. **Prune.** A test that passes whatever the code does, only repeats the implementation, or
    pins a detail no one decided, is deleted in the same change, with the reason. A test that
    overlaps a better one goes too.
-8. **Record.** The change description holds a `## Tests` table with one row per kind of the
-   catalogue: `chosen`, `kept` or `skipped`, the risk it guards or the reason it was skipped,
-   and where it runs. In Fleet, declare it as one Decision. No file is added only to hold it.
+8. **Record.** The change description's `## Tests` section, as the `show-the-change`
+   principle places it: one row per kind chosen or kept, with the risk it guards and where it
+   runs, then one line naming every skipped kind with its reason. In Fleet, declare it as one
+   Decision. No file is added only to hold it.
 
 ## Check
 
@@ -85,4 +90,4 @@ A miss is a `tests` finding.
 | `tests` | Each test added or deleted, the risk it guards, and the mutation that made it fail. |
 
 Principles: `tests-earn-their-place`, `test-first`, `least-work`, `simplest-solution`,
-`check-versions`, `prove-it-works`, `no-silent-skips`.
+`check-versions`, `prove-it-works`, `no-silent-skips`, `show-the-change`, `no-comments`.

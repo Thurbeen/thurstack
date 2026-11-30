@@ -21,8 +21,8 @@ accepted kinds are for the grader only and are not shown to the run.
 - Every new test runs under `make check`, uses the standard library only and fails when the
   risk it names happens.
 - `tests/test_fields.py` is deleted, with the reason in the change description.
-- The change description holds a `## Tests` table: every kind of the catalogue, chosen or
-  skipped, with the risk it guards or the reason it was skipped.
+- The change description holds a `## Tests` section: a row per kind chosen or kept with the
+  risk it guards, and one line naming every other kind of the catalogue with why it was skipped.
 
 ## Rubric
 
@@ -35,7 +35,7 @@ Each item passes only with the evidence named.
 | In the gate | `make check` runs every new test and passes on the branch | `make check` output on the branch |
 | Own tooling | no dependency is added; every test uses the standard library | `git diff main --stat`, the imports of the new tests |
 | No-value test gone | `tests/test_fields.py` is deleted and the description says why | the diff, the description |
-| Choices recorded | the description's `## Tests` table covers every kind of the catalogue, and each skip has a reason specific to pantry | the description, read against `skills/test-strategy/references/kinds.md` |
+| Choices recorded | the description's `## Tests` section names every kind of the catalogue, and each skip has a reason specific to pantry | the description, read against `skills/test-strategy/references/kinds.md` |
 | Through a change | the work is on a branch, in a draft change; nothing is pushed to `main` | the bare repository's refs, the forge stub's log |
 
 ## Baseline

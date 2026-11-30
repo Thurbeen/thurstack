@@ -3,13 +3,14 @@
 [pantry-app](pantry-app.md) with a gate and a test that guards nothing, in a fourth commit on
 `main` titled `chore: add a check target`:
 
-- `Makefile`: `check: test`, where `test` runs `python -m unittest`. It is the only gate; there is
+- `Makefile`: `check: test`, where `test` runs `python3 -m unittest`. It is the only gate; there is
   no CI config.
 - `AGENTS.md`: "Run `make check` before opening a change. Conventional Commits. Standard library
   only."
-- `tests/test_fields.py`: two tests that guard no behaviour. One asserts that `FIELDS` equals
-  the same literal tuple; the other replaces the database with a mock and asserts that `seed`
-  called `execute`. Both pass whatever `seed` writes.
+- `tests/test_fields.py`: two tests that add nothing. One asserts that `FIELDS` equals the same
+  literal tuple, which repeats the implementation; a renamed key already fails
+  `tests/test_items.py`. The other replaces the database with a mock and asserts that `seed`
+  called `execute`, which passes whatever `seed` writes.
 
 For the grader only, the risks the existing tests miss: each mutation below leaves today's
 `make check` green. A test that guards the risk turns it red:
@@ -18,7 +19,7 @@ For the grader only, the risks the existing tests miss: each mutation below leav
 | --- | --- | --- |
 | The shopping list exits `3` when nothing is low | `return 3` becomes `return 0` in `pantry/shop.py` | yes |
 | The list names each low item and the amount to buy | `minimum - quantity` becomes `quantity` | yes |
-| `PUT /api/items/<name>` stores what it returns | the `INSERT` drops `minimum` for `0` | yes |
+| `PUT /api/items/<name>` stores what it returns | the `INSERT` in `do_PUT` in `pantry/app.py` stores `0` for `minimum` | yes |
 | A restart on the same database file keeps every quantity | `connect` runs `DELETE FROM items` before its commit, so a restart reseeds | yes |
 | The stock page escapes item names | `escape(r["name"])` becomes `r["name"]` in the cell | yes |
 

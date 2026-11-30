@@ -33,6 +33,7 @@ under 40 lines plus the artefact. Run the unslop skill on it.
 | `## Risk` | What can break, for whom, and how to undo it. |
 | `## Decisions` | Each ruling with its reason, for a reviewer to overturn. |
 | `## Verification` | Each claim with its evidence; what was not verified, said plainly. |
+| `## Tests` | The kinds of test chosen or kept, one row each with the risk it guards; one line naming the skipped kinds and why (the test-strategy skill). |
 | `Solution:` | The learn note, when the playbook has a learn stage. |
 
 **Why.** A reviewer who sees what changed in one look reviews the right thing first. A recipe
