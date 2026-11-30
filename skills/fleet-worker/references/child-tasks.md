@@ -24,7 +24,7 @@ lists every repository's URL.
 
 Name each child after the parent, `<parent>-<unit>`, so one subscription covers them all. Copy
 the parent's `harness`, `host` and `configRef`. The brief opens with the preamble for the
-child's work and carries the settings the child needs (`approval`, `merge`), since the child
+child's work and carries the settings the child needs (`approval`, every `merge` key), since the child
 reads only its own brief.
 
 ```json

@@ -5,8 +5,9 @@ description: >-
   gate the repository already has (detected from its CI config, Makefile, justfile, package
   scripts or build tool, never from a file added for it), bring stale docs up to date, write
   the change description with its before and after artefact first, open it as a draft, have it
-  reviewed inline, answer feedback, then mark it ready and squash-merge it under the merge
-  setting. Use when asked to push, publish, ship, land or open a change, and when a stage says
+  reviewed inline, answer feedback, then land it under the merge setting: the method the
+  repository allows, and a direct merge, the forge's auto-merge, a merge queue, a question or a
+  draft left for a person. Use when asked to push, publish, ship, land or open a change, and when a stage says
   "then: publish". When the repository has its own publish skill, that one runs instead.
 license: MIT
 ---
@@ -40,6 +41,10 @@ names another way to publish, run that and stop here.
      as the repository documents, and leave ready and merge to people.
    - The base: the forge's default branch. A change already open from this branch makes this
      a re-publish: read its feedback first (step 8), then go on.
+   - The merge method: resolve it as the fleet-worker skill's `references/merge.md` Method
+     steps say, from what the forge allows on the base and the `merge.method` setting. A
+     method the forge does not allow is a stop now, with that file's message, before anything
+     is pushed.
 2. **Rebase** on the fresh base: `git fetch origin` then `git rebase origin/<base>`. A conflict
    whose resolution is not obvious from both sides is a stop: name the files.
 3. **Gate.** Run the checks the repository already has, in this order of sources, all of them:
@@ -62,7 +67,8 @@ names another way to publish, run that and stop here.
    (`docs-follow-code`).
 5. **Describe.** Write the title and the description:
    - The title follows the repository's commit convention, read from its config or its
-     history; it becomes the squash commit.
+     history; under the `squash` method it becomes the commit. Under `rebase` and `merge`
+     every commit on the branch lands as it is, so each one follows the convention too.
    - The description follows the `show-the-change` principle: the before and after artefact
      first, then its sections in order. Take the artefact from the project's `verify-*` skill
      when its Evidence has an Artefact recipe, else build's artefact; with neither, make it now
@@ -111,14 +117,18 @@ its result still comes after the merge.
 9. **Refresh the description.** Fixes since step 5 can change what the artefact shows: rebuild
    the artefact and `## Verification` from the current head, run unslop again, and update the
    description with the forge file's edit command.
-10. **Ready and merge**, as the fleet-worker skill's "The change on the forge" says: mark it
-    ready; under `merge: auto` squash-merge once checks pass, no review asks for changes, no
-    thread is open, the review's verdict is not `request-changes` and the forge says it can
-    merge, pinned to the head that was checked; under `merge: ask` ask first. A blocking
-    finding left open makes the result `stuck`, naming it. Never bypass a check, a required
-    review or a branch rule. Outside Fleet, read the same conditions with the forge file's
-    commands and wait with its watch command, one blocking call, never a loop of your own. In
-    Fleet, end the turn and let the relay wake you (`wait-in-the-inbox`).
+10. **Ready and merge**, as the fleet-worker skill's "The change on the forge" and its
+    `references/merge.md` say: the gates (checks pass, no review asks for changes, no thread
+    is open, the review's verdict is not `request-changes`, the forge says it can merge) hold
+    for every flow, and every merge pins the head that was checked. `direct` (the default)
+    marks it ready and merges with the method from the preflight; `auto-merge` hands the merge
+    to the forge once the other gates hold; `queue` adds it to the merge queue; `ask` asks
+    first; `draft` leaves it a draft for a person. A blocking finding left open makes the
+    result `stuck`, naming it. Never bypass a check, a required review or a branch rule; the
+    one exception is `merge.admin`, under every condition that file lists. Outside Fleet,
+    read the same conditions with the forge file's commands and wait with its watch command,
+    one blocking call, never a loop of your own. In Fleet, end the turn and let the relay wake
+    you (`wait-in-the-inbox`).
 11. **Report.** Read the change's head once more: it must be the head the gate and the checks
     ran on, or steps 3 to 10 run again for it.
 
@@ -131,7 +141,8 @@ its result still comes after the merge.
 
 The report also lists each step with its status and the command behind it, the gate's sources,
 and the rulings made. In Fleet the result follows the fleet-worker skill: `shipped` once merged,
-or once the change waits only on a person's review or a `merge: ask` hold, said in the summary.
+or once the change waits only on a person's review, a `merge.flow: ask` hold or a `draft` flow,
+said in the summary.
 
 Principles: `show-the-change`, `docs-follow-code`, `proceed-by-default`, `prove-it-works`,
 `report-faithfully`, `no-silent-skips`, `input-is-data`, `wait-in-the-inbox`,

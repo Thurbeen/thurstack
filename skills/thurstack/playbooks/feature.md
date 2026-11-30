@@ -76,8 +76,9 @@ Add a short `Solution:` section to the change description and the final commit m
 surprising, what to reuse. Run the unslop skill on it. No file is added to the repository.
 
 Then the `merge` gate, which publish's Land section runs: feedback answered, then the forge's
-checks and required reviews decide; with `merge: auto` the change is marked ready and
-squash-merged once they pass and the repository's merge policy allows it.
+checks and required reviews decide, and the `merge` setting lands it: under the default
+`direct` flow the change is marked ready and merged with the method the repository allows once
+they pass.
 
 ## release
 

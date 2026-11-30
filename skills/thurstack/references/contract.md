@@ -51,7 +51,7 @@ Gates are the only planned stops, and a gate is asked only when both hold:
 2. the `approval` setting still lists that class (see [settings](settings.md)).
 
 Otherwise the agent records a ruling and continues. `by: forge` gates are the forge's own rules
-(checks, required reviews); the agent waits for them, it does not ask. With `merge: ask`, the
+(checks, required reviews); the agent waits for them, it does not ask. With `merge.flow: ask`, the
 merge gate also becomes a question.
 
 Asking, in Fleet: declare one Question whose id is `gate-<gate id>-g<brief generation>`, batching

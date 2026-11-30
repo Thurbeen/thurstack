@@ -28,7 +28,9 @@ repository's own rules files always apply.
 | `stages.<id>` | the playbook's `mode` | `inline`, `task` or `off` for one stage. |
 | `gates.<id>` | `auto` | `auto` asks only when an approval class applies; `person` always asks; `off` never asks. |
 | `approval` | the eight classes below | The action classes that need a person. |
-| `merge` | `auto` | `auto` marks ready and merges once checks and required reviews pass, where the repository's merge policy allows it; `ask` makes merging a question. |
+| `merge.flow` | `direct` | How the change lands: `direct` merges once checks and required reviews pass; `auto-merge` uses the forge's auto-merge; `queue` its merge queue; `ask` makes merging a question; `draft` leaves the change a draft for a person. `merge: auto` and `merge: ask` are the older names of `direct` and `ask`. |
+| `merge.method` | the first of `squash`, `rebase`, `merge` the forge allows | The merge method. One the forge does not allow stops the work at publish's preflight, naming both. |
+| `merge.admin` | none | The opt-in administrator-merge exception for required checks that cannot run: `allow`, `reason`, `until`. Never the default. |
 | `facts` | none | Statements the work takes as given, such as "payments is in audit scope". |
 | `gate` | detected | `[{name, run}]` commands that check a change; a list appends to the detected gate, `!replace` replaces it. |
 | `review.mode` | `inline` | `inline`: a fresh subagent reviews the local branch. `task`: a dedicated review Task. `off`: the forge's people review. |
@@ -38,7 +40,10 @@ repository's own rules files always apply.
 | `learn` | `true` | End feature and bugfix with a `Solution:` note. |
 | `release.soak` | from the WorkSource or MonitorSource `release` | How long the release check watches, in rounds the plugin sends as amendments. |
 
-A brief can say the same in words: "review: task", "skip learn", "merge: ask".
+A brief can say the same in words: "review: task", "skip learn", "merge.flow: ask".
+
+The `merge` keys, the flows, and the administrator exception with its conditions and how to
+remove it are in the fleet-worker skill's `references/merge.md`.
 
 ## approval
 
@@ -61,6 +66,6 @@ the repository's merge policy allows still needs a person, whatever this list sa
 ```yaml
 settings:
   approval: !replace [release, deploy, delete, spend, permissions, contradicts-instruction]
-  merge: auto
+  merge: {flow: direct, method: rebase}
   review: {mode: inline, post: false}
 ```

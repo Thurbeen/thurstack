@@ -13,18 +13,41 @@ request number. In Fleet, end every body with the worker mark line.
 | Comment on the change | `gh pr comment <n> --body-file <file>` |
 | Reply in a review thread | `gh api repos/{owner}/{repo}/pulls/<n>/comments/<comment id>/replies -F body=@<file>` |
 | Mark ready | `gh pr ready <n>` |
-| Merge (`merge: auto`, or `ask` answered merge) | `gh pr merge <n> --squash --match-head-commit <head.id>` |
+| Merge (`direct`, or `ask` answered merge) | `gh pr merge <n> --<method> --match-head-commit <head.id>` |
+| Auto-merge (`auto-merge`) | `gh pr merge <n> --auto --<method> --match-head-commit <head.id>` |
+| Turn auto-merge off | `gh pr merge <n> --disable-auto` |
+| Join the merge queue (`queue`) | `gh pr merge <n> --match-head-commit <head.id>` |
+| Checks of the head | `gh pr checks <n> --json name,state,bucket,description,link` |
+| Administrator merge (`merge.admin` only) | `gh pr merge <n> --<method> --admin --match-head-commit <head.id>` |
 
+- `<method>` is `squash`, `rebase` or `merge`, from the merge reference's Method steps.
 - The `<comment id>` of an inline note is the number after `#discussion_r` in the note's URL,
   which the relay quotes. `{owner}` and `{repo}` are filled in by `gh` from the current
   repository.
 - `<head.id>` is the head the ChangeRequest reported with the passing checks, so a push after
   the check cannot be merged unchecked.
-- Never pass `--admin`: it bypasses the repository's rules. Never pass `--auto` either: on a
-  branch whose checks have not passed it queues the merge instead of waiting for them, and the
-  worker waits for them in the inbox.
-- On a branch with a merge queue, `gh pr merge` adds the change to the queue; the merge is done
-  when the ChangeRequest's `state` is `merged`.
+- `--auto` only under `auto-merge`: it hands the merge to the forge once the required checks
+  pass, so set it only once every other gate holds. On a base with a merge queue, `gh pr merge`
+  adds the change to the queue instead of merging; the merge is done when the ChangeRequest's
+  `state` is `merged`.
+- `--admin` goes past the branch's rules. Pass it only under the merge reference's
+  administrator exception, every condition met and its Decision declared. A required check
+  that never ran shows `state` `STARTUP_FAILURE`, or a `description` naming the billing or
+  spending limit; `FAILURE` is a check that ran and failed, which the exception never covers.
+
+## Allowed merge methods
+
+```sh
+gh api repos/{owner}/{repo} \
+  --jq '{squash: .allow_squash_merge, rebase: .allow_rebase_merge, merge: .allow_merge_commit, autoMerge: .allow_auto_merge}'
+gh api repos/{owner}/{repo}/rules/branches/<base>
+```
+
+The first gives the repository's switches; `autoMerge` false means `auto-merge` falls back to
+`direct`. The second lists the rules on the base: a `pull_request` rule's
+`parameters.allowed_merge_methods` narrows the switches, and a `merge_queue` rule means the base
+has a queue whose `parameters.merge_method` is the only method. `gh api` errors with 404 on a
+repository where the token cannot read rules: take the switches alone and say so.
 
 ## Outside Fleet
 
