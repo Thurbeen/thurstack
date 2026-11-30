@@ -46,6 +46,7 @@ snapshot() {
   run_setup --yes
   [ "$status" -eq 0 ]
   [ -n "$(calls_matching '^apt-get install .*git.*tmux')" ]
+  [ -n "$(calls_matching '^apt-get install .*libatomic1')" ]
   for program in jq node npm npx gh fleet runtime-mux thurview; do
     [ -x "$HOME/.local/bin/$program" ]
   done

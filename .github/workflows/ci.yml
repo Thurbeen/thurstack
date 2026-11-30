@@ -144,6 +144,8 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           if (-not (Test-Path "$HOME/.agents/skills/setup/SKILL.md")) { throw 'the setup skill is not installed' }
           if (-not (Select-String -Quiet '^\[plugins\.thurstack\]' "$env:APPDATA/fleet/config.toml")) { throw 'the plugin is not registered' }
+          $plugins = & "$env:LOCALAPPDATA/Programs/thurbox/fleet.exe" list plugins --json | ConvertFrom-Json
+          if (-not ($plugins | Where-Object { $_.name -eq 'thurstack' -and $_.available })) { throw 'Fleet does not list the thurstack plugin as available' }
       - name: A re-run changes and asks nothing
         run: |
           $files = "$env:APPDATA/fleet/config.toml", "$env:APPDATA/thurstack/setup.toml"

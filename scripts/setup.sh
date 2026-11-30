@@ -262,14 +262,27 @@ install_command() {
   esac
 }
 
+node_ready() { has node && version_at_least "$(node --version)" "$NODE_MINIMUM"; }
+
+node_library_package() {
+  [ "$os" = linux ] && ! node_ready || return 0
+  ldconfig -p 2>/dev/null | grep -q 'libatomic\.so\.1' && return 0
+  case $1 in
+    apt-get | zypper) echo libatomic1 ;;
+    dnf | apk) echo libatomic ;;
+  esac
+}
+
 system_packages() {
   missing=""
   for tool in git tmux curl; do
     if has "$tool"; then ok "$tool"; else missing="$missing $tool"; fi
   done
-  [ -n "$missing" ] || return 0
-  manager=$(package_manager) || { fail_step "install$missing; no package manager found"; return 0; }
-  command="$(install_command "$manager")$missing"
+  manager=$(package_manager) || manager=""
+  library=$(node_library_package "$manager")
+  [ -n "$missing$library" ] || return 0
+  [ -n "$manager" ] || { fail_step "install$missing; no package manager found"; return 0; }
+  command="$(install_command "$manager")$missing${library:+ $library}"
   sudo_prefix=""
   if [ "$manager" != brew ] && [ "$(id -u)" != 0 ]; then
     say "needs sudo: sudo $command"
@@ -285,6 +298,7 @@ system_packages() {
   for tool in $missing; do
     if has "$tool"; then installed "$tool"; else fail_step "$tool is still missing after $manager"; fi
   done
+  [ -z "$library" ] || installed "$library, which the Node.js release needs"
 }
 
 install_jq() {
@@ -303,7 +317,7 @@ version_at_least() {
 }
 
 install_node() {
-  if has node && version_at_least "$(node --version)" "$NODE_MINIMUM"; then ok "node"; return 0; fi
+  if node_ready; then ok "node"; return 0; fi
   case $os in linux) node_os=linux ;; macos) node_os=darwin ;; esac
   case $arch in amd64) node_arch=x64 ;; arm64) node_arch=arm64 ;; esac
   name="node-$NODE_VERSION-$node_os-$node_arch"
