@@ -3,9 +3,9 @@ import type { J } from "../protocol.ts";
 import { bearer, getPages } from "./http.ts";
 
 export const gitlab: ListOpenChanges = async (forge, project, env) => {
-  const auth = bearer(forge, env);
-  if ("unknown" in auth) return auth;
   const api = forge.apiUrl ?? `https://${forge.host}/api/v4`;
+  const auth = bearer(forge, api, env);
+  if ("unknown" in auth) return auth;
   const first = `${api}/projects/${encodeURIComponent(project)}/merge_requests?state=opened&per_page=100`;
   const pages = await getPages(first, auth.known, (response) => {
     const next = response.headers.get("x-next-page");
