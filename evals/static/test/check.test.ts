@@ -16,6 +16,20 @@ const brokenRepository = {
     "See [rule](references/none.md).\n",
   ),
   "skills/empty/notes.md": "",
+  "docs/notes.md": "We leverage caches.\n",
+  "skills/figure-it-out/SKILL.md": skillFile("name: figure-it-out\ndescription: Plans."),
+  "skills/figure-it-out/references/playbooks/speed-up.md": [
+    "---",
+    "name: speed-up",
+    "group: misc",
+    "when: a demo",
+    "stages: [{id: measure}]",
+    "done_when: [faster]",
+    "---",
+    "",
+    "## measure",
+    "",
+  ].join("\n"),
   "skills/good/references/forge/github.md": "Use GitHub here.\n",
   "skills/publish/SKILL.md": skillFile("name: publish\ndescription: Ships."),
   "skills/thurstack/SKILL.md": skillFile("name: thurstack\ndescription: Routes."),
@@ -56,6 +70,14 @@ describe("checkRepository", () => {
         },
         { file: "skills/empty", message: "skill directory has no SKILL.md" },
         {
+          file: "docs/notes.md",
+          message: 'line 1: "leverage" is on the unslop word list (plain-words); write "use"',
+        },
+        {
+          file: "skills/figure-it-out/references/playbooks/speed-up.md",
+          message: "/group must be equal to one of the allowed values: deliver, operate",
+        },
+        {
           file: "evals/static/pending-skills.json",
           message: 'skill "publish" exists under skills/; remove it from the pending list',
         },
@@ -81,6 +103,50 @@ describe("the static check command", () => {
     });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("skills/empty: skill directory has no SKILL.md");
-    expect(result.stderr).toMatch(/8 problems/);
+    expect(result.stderr).toMatch(/10 problems/);
+  });
+});
+
+const adHocPlaybook = [
+  "---",
+  "name: speed-up-start",
+  "group: deliver",
+  "when: start-up is too slow",
+  "stages:",
+  "  - {id: baseline}",
+  "  - {id: units, skill: build, then: publish}",
+  "fanout: {units: subagents}",
+  "done_when: [start-up under 300 ms on the reference machine]",
+  "---",
+  "",
+  "## baseline",
+  "",
+  "## units",
+  "",
+].join("\n");
+
+describe("the playbook check command", () => {
+  it("accepts an ad-hoc playbook that follows the contract", () => {
+    const root = writeRepository({ "speed-up-start.md": adHocPlaybook });
+    const result = spawnSync("node", [cli, "--playbook", join(root, "speed-up-start.md")], {
+      encoding: "utf8",
+    });
+    expect(result.stderr).toBe("");
+    expect(result.stdout).toMatch(/playbook passed/);
+    expect(result.status).toBe(0);
+  });
+
+  it("lists what an ad-hoc playbook breaks and exits 1", () => {
+    const root = writeRepository({
+      "slow.md": adHocPlaybook.replace("skill: build", "skill: tune"),
+    });
+    const result = spawnSync("node", [cli, "--playbook", join(root, "slow.md")], {
+      encoding: "utf8",
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('name "speed-up-start" must match its file name "slow"');
+    expect(result.stderr).toContain(
+      'stage "units" names skill "tune", which is neither under skills/ nor pending',
+    );
   });
 });

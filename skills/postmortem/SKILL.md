@@ -26,7 +26,8 @@ new folder by default.
 5. **Actions**: each one specific, with its owner team and the risk it removes. No action
    without a reason.
 
-Then declare each action as a Finding; the plugin files each as a ticket.
+Run the unslop skill on the write-up, then declare each action as a Finding; the plugin files
+each as a ticket.
 
 ## Outputs
 

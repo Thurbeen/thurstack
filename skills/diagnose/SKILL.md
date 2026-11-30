@@ -23,6 +23,11 @@ Explain why it broke, with evidence. Change nothing.
    Keep the one every piece of evidence agrees with; say so when none does.
 5. **Root cause, not symptom.** Ask why until the answer is something a change can fix.
 
+When no hypothesis fits all the evidence and only an experiment can tell them apart, return
+`rootCause` "unknown" with the evidence, and hand the hypotheses to the figure-it-out skill. Its
+experiments run on a reproduction or a branch; a write to a live system still goes through the
+playbook's gate.
+
 ## Outputs
 
 | Output | Content |

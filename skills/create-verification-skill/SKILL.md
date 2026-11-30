@@ -103,6 +103,13 @@ and when to use it) and these six `##` sections, each from what step 1 found, no
   - mocks only where a production boundary already isolates the external system;
   - a dry-run or test mode is checked by observing what it skips (files, network, git refs),
     never trusted by its name.
+
+  Evidence ends with an **Artefact** part: the recipe for the before and after artefact a
+  change request opens with (the `show-the-change` principle). "Before" comes from the base
+  commit in a separate worktree, "after" from the branch, both driven by this skill's own
+  Launch and Drive. It names the tool, the output format the forge renders (a diagram as
+  code, an image or a short recording, a transcript or a table) and where the files go, in the
+  run directory, never the checkout.
 - **Cleanup:** stop what this run started, by the process id or handle it recorded; never by
   process name. Remove instances and scratch state; the evidence survives.
 - **Helpers:** every script is executable, runs from the repository root as
@@ -134,6 +141,8 @@ Run the skill's own instructions once, end to end:
    id and entry point.
 5. Cleanup; nothing this run started is still running, no port it took is still held.
 6. The evidence is still at the named location.
+7. Run the Artefact recipe once for a change on a scratch branch: a before and an after, both
+   readable, both outside the checkout.
 
 Fix what fails and run Cleanup after every failed attempt. Then check the shape: the six
 sections, `features/README.md`, the four sections in each feature file, every helper executable.

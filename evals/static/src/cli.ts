@@ -1,12 +1,19 @@
 import { resolve } from "node:path";
-import { checkRepository } from "./check.ts";
+import { checkPlaybookFile, checkRepository, type Problem } from "./check.ts";
 
-const root = resolve(process.argv[2] ?? ".");
-const problems = checkRepository(root);
+const [first, second] = process.argv.slice(2);
+const checkingPlaybook = first === "--playbook" && second !== undefined;
+const problems = checkingPlaybook
+  ? checkPlaybookFile(resolve(second))
+  : checkRepository(resolve(first ?? "."));
 
-if (problems.length === 0) {
-  console.log("static checks passed");
-} else {
+report(problems, checkingPlaybook ? "playbook passed" : "static checks passed");
+
+function report(problems: Problem[], passed: string): void {
+  if (problems.length === 0) {
+    console.log(passed);
+    return;
+  }
   for (const { file, message } of problems) console.error(`${file}: ${message}`);
   console.error(`${problems.length} problems`);
   process.exitCode = 1;

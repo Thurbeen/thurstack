@@ -69,7 +69,7 @@ the findings are fixed before the change leaves draft.
 ## learn
 
 Add a `Solution:` section to the change description and the final commit message: the root
-cause and how to spot it next time. Then the forge's `merge` gate.
+cause and how to spot it next time, run through the unslop skill. Then the forge's `merge` gate.
 
 ## release
 

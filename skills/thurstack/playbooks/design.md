@@ -48,8 +48,8 @@ rules out. Drop options that fail a stated constraint, and say why.
 ## design
 
 Recommend one option. Write the design: the problem, the decision and its reason, a diagram,
-the pieces and their interfaces, the acceptance criteria, and what is left out. In Fleet,
-declare it as a Draft; `designUrl` points to it.
+the pieces and their interfaces, the acceptance criteria, and what is left out. Run the unslop
+skill on it. In Fleet, declare it as a Draft; `designUrl` points to it.
 
 The `approval` gate is asked only when the recommended design falls in an approval class;
 otherwise the recommendation is a ruling and the work goes on.
