@@ -27,7 +27,12 @@ const alert = (key: string) => ({ key, title: `${key} firing`, severity: "high",
 describe("MonitorSource probes", () => {
   it("reads its WorkItems, then the alerts and the versions when each is due", () => {
     expect(probes(request(monitor()))).toEqual([
-      { id: "items", type: "list", kind: "WorkItem", labels: { "thurstack.dev/monitor-source": "prod" } },
+      {
+        id: "items",
+        type: "list",
+        kind: "WorkItem",
+        labels: { "thurstack.dev/monitor-source": "prod" },
+      },
     ]);
     expect(probes(request(monitor(), items([])))).toEqual([
       { id: "alerts", type: "plugin", request: { op: "listAlerts", alerts: { adapter: "fake" } } },
@@ -79,7 +84,10 @@ describe("MonitorSource alerts", () => {
   it("creates one alert WorkItem per firing alert key, once", () => {
     const quiet = monitor({ sweep: undefined, platform: undefined });
     const first = reconcile(
-      request(quiet, { ...items([]), alerts: { known: { alerts: [alert("a1"), alert("a1"), alert("a2")] } } }),
+      request(quiet, {
+        ...items([]),
+        alerts: { known: { alerts: [alert("a1"), alert("a1"), alert("a2")] } },
+      }),
     );
     expect(first.creates.map((c: J) => c.spec.playbook)).toEqual(["alert", "alert"]);
     expect(first.creates[0].spec.input).toMatchObject({ title: "a1 firing" });

@@ -28,7 +28,11 @@ export function probes(req: J): J[] {
   const polled: Polled = me.status?.polledAt ?? {};
   const wanted: J[] = [];
   if (me.spec.alerts && isDue(polled.alerts, alertsPoll(me), now)) {
-    wanted.push({ id: "alerts", type: "plugin", request: { op: "listAlerts", alerts: me.spec.alerts } });
+    wanted.push({
+      id: "alerts",
+      type: "plugin",
+      request: { op: "listAlerts", alerts: me.spec.alerts },
+    });
   }
   if (me.spec.platform && isDue(polled.versions, versionsPoll(me), now)) {
     wanted.push({
@@ -73,7 +77,8 @@ export function reconcile(req: J): J {
   if (observations.alerts) {
     status.polledAt.alerts = now;
     const alerts = read<{ alerts: Alert[] }>(observations.alerts);
-    if (alerts.ok) status.alerts = firingAlerts(me, status.alerts, alerts.value.alerts, creates, now);
+    if (alerts.ok)
+      status.alerts = firingAlerts(me, status.alerts, alerts.value.alerts, creates, now);
     else problems.push({ reason: "AlertsUnknown", why: alerts.why });
   }
   if (observations.versions) {

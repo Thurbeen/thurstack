@@ -34,7 +34,9 @@ describe("the protocol", () => {
   });
 
   it("performs an effect through its adapter, and fails one it does not know", async () => {
-    expect(await answer("perform", { id: "e", effect: { key: "k", request: { op: "x" } } })).toEqual({
+    expect(
+      await answer("perform", { id: "e", effect: { key: "k", request: { op: "x" } } }),
+    ).toEqual({
       id: "e",
       ok: true,
       outcome: { failed: { why: "unknown effect x" } },

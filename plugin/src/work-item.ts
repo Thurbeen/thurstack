@@ -56,11 +56,24 @@ export function probes(req: J): J[] {
     { id: "source", type: "object", kind: me.spec.source.kind, name: me.spec.source.name },
     { id: "tasks", type: "list", kind: "Task", labels: { [LABEL_WORKITEM]: name } },
     { id: "children", type: "list", kind: "WorkItem", labels: { [LABEL_PARENT]: name } },
-    ...(!me.status?.playbook && !isDeleting(me)
-      ? [{ id: "playbook", type: "plugin", request: { op: "readPlaybook", name: me.spec.playbook } }]
+    ...(me.spec.playbook && !me.status?.playbook && !isDeleting(me)
+      ? [
+          {
+            id: "playbook",
+            type: "plugin",
+            request: { op: "readPlaybook", name: me.spec.playbook },
+          },
+        ]
       : []),
     ...(waitsForRollout(me) && me.spec.change?.changeRequest
-      ? [{ id: "changeRequest", type: "object", kind: "ChangeRequest", name: me.spec.change.changeRequest }]
+      ? [
+          {
+            id: "changeRequest",
+            type: "object",
+            kind: "ChangeRequest",
+            name: me.spec.change.changeRequest,
+          },
+        ]
       : []),
   ].filter((probe) => !(probe.id in observations));
   if (wanted.length || isDeleting(me)) return wanted;
@@ -133,6 +146,7 @@ export function reconcile(req: J): J {
   const plan: J = { status, notBefore: now + FOLLOW_MS };
   const tasks = tasksRead.value.filter((task) => !isDeleting(task));
 
+  if (!status.playbook && me.spec.skill) status.playbook = skillPlan(me.spec.skill);
   if (!status.playbook) {
     const contract = read(observations.playbook);
     const frozen = contract.ok ? freeze(contract.value, source.settings) : { error: contract.why };
@@ -146,7 +160,16 @@ export function reconcile(req: J): J {
     status.playbook = frozen;
   }
 
-  const ctx: Context = { me, source, status, plan, tasks, children: childrenRead.value, observations, now };
+  const ctx: Context = {
+    me,
+    source,
+    status,
+    plan,
+    tasks,
+    children: childrenRead.value,
+    observations,
+    now,
+  };
   recordChange(status, tasks);
   if (!TERMINAL.includes(status.phase)) advance(ctx);
 
@@ -162,7 +185,11 @@ export function reconcile(req: J): J {
   });
   status.notes = back.notes;
   if (back.appends.length) plan.appends = back.appends;
-  if (!TERMINAL.includes(status.phase) && openQuestions(tasks).length && status.phase === "Running") {
+  if (
+    !TERMINAL.includes(status.phase) &&
+    openQuestions(tasks).length &&
+    status.phase === "Running"
+  ) {
     status.phase = "Asking";
   }
   const effects: Effect[] = [...back.effects];
@@ -171,7 +198,12 @@ export function reconcile(req: J): J {
     if (update) {
       effects.push({
         key: update.effect.key,
-        request: { op: "comment", tracker: source.tracker, ticket: me.spec.ticket.key, ...update.effect.request },
+        request: {
+          op: "comment",
+          tracker: source.tracker,
+          ticket: me.spec.ticket.key,
+          ...update.effect.request,
+        },
       });
       status.comment = update.comment;
     }
@@ -336,7 +368,9 @@ function soakMore(ctx: Context, task: J, record: StageRecord, outputs: J): boole
   const { status, now, source } = ctx;
   const rounds = source.release.rounds;
   const round = roundOf(task);
-  const verdict = String(outputs.verdict ?? "").trim().toLowerCase();
+  const verdict = String(outputs.verdict ?? "")
+    .trim()
+    .toLowerCase();
   if (round >= rounds || !verdict.startsWith(HEALTHY)) return false;
   const interval = Math.floor(source.release.soakMs / Math.max(1, rounds - 1));
   record.nextRoundAt ??= now + interval;
@@ -375,7 +409,7 @@ function stageTask(ctx: Context, step: TaskStep, name: string): J {
       labels: {
         [LABEL_WORKITEM]: me.metadata.name,
         [LABEL_STAGE]: step.id,
-        [LABEL_PLAYBOOK]: me.spec.playbook,
+        ...(me.spec.playbook ? { [LABEL_PLAYBOOK]: me.spec.playbook } : {}),
         [sourceLabel(source.kind)]: source.name,
         ...(source.route ? { [ROUTE_LABEL]: source.route } : {}),
         ...(step.reviewSource ? { [LABEL_REVIEW_SOURCE]: step.reviewSource } : {}),
@@ -387,6 +421,7 @@ function stageTask(ctx: Context, step: TaskStep, name: string): J {
       brief: stageBrief({
         item: me.metadata.name,
         playbook: me.spec.playbook,
+        skill: me.spec.skill,
         step,
         settings,
         input: me.spec.input,
@@ -401,6 +436,10 @@ function stageTask(ctx: Context, step: TaskStep, name: string): J {
         : {}),
     },
   };
+}
+
+function skillPlan(skill: string): Frozen {
+  return { name: skill, group: "skill", stages: [{ id: skill, skill, mode: "task", outputs: {} }] };
 }
 
 function isRolloutStep(me: J, status: J): boolean {
@@ -455,9 +494,7 @@ function rolloutReady(ctx: Context): boolean {
 
 function rolloutFacts(ctx: Context): string[] {
   const { me, status, source } = ctx;
-  const where = (status.rollout?.deployments ?? []).map(
-    (d: J) => `${d.environment}: ${d.version}`,
-  );
+  const where = (status.rollout?.deployments ?? []).map((d: J) => `${d.environment}: ${d.version}`);
   return [
     ...(me.spec.change?.url ? [`The change ${me.spec.change.url} is merged.`] : []),
     ...(where.length ? [`It runs in ${where.join(", ")}.`] : []),
@@ -512,12 +549,20 @@ function conditions(ctx: Context, old: J) {
           : "None";
   const waitingOn =
     status.phase === "Asking"
-      ? (ctx.me.spec.ticket?.url ?? (ctx.source.route ? `route ${ctx.source.route}` : "the Gateway"))
+      ? (ctx.me.spec.ticket?.url ??
+        (ctx.source.route ? `route ${ctx.source.route}` : "the Gateway"))
       : "";
   return [
     condition(old.conditions, "Done", status.phase === "Done", status.phase, "", now),
     condition(old.conditions, "NeedsAttention", why !== "None", why, "", now),
-    condition(old.conditions, "WaitingOnPerson", !!waitingOn, waitingOn ? "Question" : "None", waitingOn, now),
+    condition(
+      old.conditions,
+      "WaitingOnPerson",
+      !!waitingOn,
+      waitingOn ? "Question" : "None",
+      waitingOn,
+      now,
+    ),
   ];
 }
 
@@ -525,7 +570,11 @@ function finalize(me: J, sourceRead: J, tasksRead: J, childrenRead: J, now: numb
   if (!tasksRead.ok || !childrenRead.ok) return { notBefore: now + SOON_MS };
   const live = (objects: J[]) => objects.filter((o) => !isDeleting(o));
   const deletes = [
-    ...live(tasksRead.value).map((t: J) => ({ kind: "Task", name: t.metadata.name, uid: t.metadata.uid })),
+    ...live(tasksRead.value).map((t: J) => ({
+      kind: "Task",
+      name: t.metadata.name,
+      uid: t.metadata.uid,
+    })),
     ...live(childrenRead.value).map((c: J) => ({
       kind: "WorkItem",
       name: c.metadata.name,
@@ -560,4 +609,3 @@ function finalize(me: J, sourceRead: J, tasksRead: J, childrenRead: J, now: numb
 function push(plan: J, verb: string, entry: J) {
   (plan[verb] ??= []).push(entry);
 }
-

@@ -284,9 +284,7 @@ function sweepUntil(fleet: Fleet, what: string, done: () => boolean, passes = 8)
 }
 
 function stageTask(fleet: Fleet, stage: string): J | undefined {
-  return fleet
-    .list("Task")
-    .find((t) => t.metadata.labels?.["thurstack.dev/stage"] === stage);
+  return fleet.list("Task").find((t) => t.metadata.labels?.["thurstack.dev/stage"] === stage);
 }
 
 function briefed(fleet: Fleet, stage: string, amendments = 0): J {
@@ -383,7 +381,11 @@ describe.skipIf(!FLEET)("the delivery loop under a real fleet", { timeout: 300_0
       "declare",
       refine.metadata.name,
       "--json",
-      JSON.stringify({ kind: "Question", id: "gate-scope-g1", text: "Ship CSV only? A yes, B no." }),
+      JSON.stringify({
+        kind: "Question",
+        id: "gate-scope-g1",
+        text: "Ship CSV only? A yes, B no.",
+      }),
     );
     fleet.run(
       "declare",
@@ -504,7 +506,10 @@ describe.skipIf(!FLEET)("the monitor kinds under a real fleet", { timeout: 300_0
 
     fleet.sweep();
     fleet.sweep();
-    const items = fleet.list("WorkItem").map((item) => item.spec.playbook).sort();
+    const items = fleet
+      .list("WorkItem")
+      .map((item) => item.spec.playbook)
+      .sort();
     expect(items).toEqual(["alert", "health-sweep"]);
     expect(fleet.get("monitorsource", "prod").status.sweeps.skipped).toBeGreaterThan(0);
 

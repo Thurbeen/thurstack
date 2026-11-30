@@ -17,13 +17,23 @@ export type TicketComment = { id: string; author: string; body: string; at: numb
 export type NewTicket = { title: string; body: string; labels: string[] };
 
 export type Tracker = {
-  listTickets(ref: TrackerRef, labels: string[], env: Env): Promise<Observation<{ tickets: Ticket[] }>>;
+  listTickets(
+    ref: TrackerRef,
+    labels: string[],
+    env: Env,
+  ): Promise<Observation<{ tickets: Ticket[] }>>;
   readComments(
     ref: TrackerRef,
     key: string,
     env: Env,
   ): Promise<Observation<{ comments: TicketComment[] }>>;
-  comment(ref: TrackerRef, key: string, body: string, marker: string | null, env: Env): Promise<Outcome>;
+  comment(
+    ref: TrackerRef,
+    key: string,
+    body: string,
+    marker: string | null,
+    env: Env,
+  ): Promise<Outcome>;
   file(ref: TrackerRef, ticket: NewTicket, env: Env): Promise<Outcome>;
 };
 

@@ -36,7 +36,7 @@ repository's own rules files always apply.
 | `review.engine` | the pinned engine when it runs, else `generic` | What reviews an opened change: an engine under the review skill's `references/engines/`, or `generic`, the review skill's own steps. |
 | `review.approveAt` | none | Approve on the forge when the review's confidence reaches this score with nothing open. Without it nothing is approved. |
 | `learn` | `true` | End feature and bugfix with a `Solution:` note. |
-| `release.soak` | from the MonitorSource | How long the release check watches. |
+| `release.soak` | from the WorkSource or MonitorSource `release` | How long the release check watches, in rounds the plugin sends as amendments. |
 
 A brief can say the same in words: "review: task", "skip learn", "merge: ask".
 

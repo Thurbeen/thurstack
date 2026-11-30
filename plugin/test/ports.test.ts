@@ -31,9 +31,13 @@ describe("the playbook probe", () => {
   it("reads a playbook's frontmatter from the pinned skills checkout", async () => {
     const got = await observe({ op: "readPlaybook", name: "feature" }, {});
     expect(got).toMatchObject({ known: { name: "feature", group: "deliver" } });
-    expect((got as { known: { stages: { id: string }[] } }).known.stages.map((s) => s.id)).toEqual(
-      ["refine", "build", "review", "learn", "release"],
-    );
+    expect((got as { known: { stages: { id: string }[] } }).known.stages.map((s) => s.id)).toEqual([
+      "refine",
+      "build",
+      "review",
+      "learn",
+      "release",
+    ]);
   });
 
   it("is Unknown for a playbook that does not exist or a name that is not one", async () => {

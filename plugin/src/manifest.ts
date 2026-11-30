@@ -48,7 +48,11 @@ const approvalClasses = [
 ];
 const modes = ["inline", "task", "off"];
 
-function adapterRef(registry: Record<string, unknown>, more: Record<string, unknown> = {}, required: string[] = []) {
+function adapterRef(
+  registry: Record<string, unknown>,
+  more: Record<string, unknown> = {},
+  required: string[] = [],
+) {
   return object(
     { adapter: { enum: Object.keys(registry) }, apiUrl: url, tokenEnv: envName, ...more },
     ["adapter", ...required],
@@ -56,7 +60,9 @@ function adapterRef(registry: Record<string, unknown>, more: Record<string, unkn
 }
 
 const tracker = adapterRef(trackers, { project: text }, ["project"]);
-const paging = adapterRef(pagings, { target: text, severities: { ...texts, minItems: 1 } }, ["target"]);
+const paging = adapterRef(pagings, { target: text, severities: { ...texts, minItems: 1 } }, [
+  "target",
+]);
 const placement = object({ taskConfig: resourceName, host: text });
 const byIdentifier = (value: unknown) => ({
   type: "object",
@@ -81,7 +87,10 @@ const settings = {
     facts: texts,
     gate: { type: "array", items: object({ name: text, run: text }, ["name", "run"]) },
   }),
-  if: { required: ["review"], properties: { review: { required: ["mode"], properties: { mode: { const: "task" } } } } },
+  if: {
+    required: ["review"],
+    properties: { review: { required: ["mode"], properties: { mode: { const: "task" } } } },
+  },
   then: { properties: { review: { required: ["source"] } } },
 };
 
@@ -106,7 +115,10 @@ const workSourceSpec = object(
     tracker,
     intake: object({ labels: texts, types: { ...texts, minItems: 1 } }),
     workspace: { type: "array", minItems: 1, items: text },
-    playbooks: { type: "object", additionalProperties: identifier },
+    playbooks: {
+      type: "object",
+      additionalProperties: { type: "string", pattern: "^(skill:)?[a-z0-9]+(-[a-z0-9]+)*$" },
+    },
     ...delivery,
     ready: object({ policy: { type: ["string", "null"] } }, ["policy"]),
     release,
@@ -115,26 +127,30 @@ const workSourceSpec = object(
   ["tracker", "workspace", "playbooks"],
 );
 
-const workItemSpec = object(
-  {
-    source: object({ kind: { enum: ["WorkSource", "MonitorSource"] }, name: resourceName }, [
-      "kind",
-      "name",
-    ]),
-    playbook: identifier,
-    input: object({ title: { type: "string" }, text: { type: "string" }, url: text }, [
-      "title",
-      "text",
-    ]),
-    ticket: object({ key: text, url: text }, ["key", "url"]),
-    workspace: { type: "array", items: text },
-    parent: resourceName,
-    depth: { type: "integer", minimum: 0, maximum: 4 },
-    change: object({ url: text, changeRequest: text }, ["url"]),
-    handoff: { type: "object" },
-  },
-  ["source", "playbook", "input", "workspace"],
-);
+const workItemSpec = {
+  ...object(
+    {
+      source: object({ kind: { enum: ["WorkSource", "MonitorSource"] }, name: resourceName }, [
+        "kind",
+        "name",
+      ]),
+      playbook: identifier,
+      skill: identifier,
+      input: object({ title: { type: "string" }, text: { type: "string" }, url: text }, [
+        "title",
+        "text",
+      ]),
+      ticket: object({ key: text, url: text }, ["key", "url"]),
+      workspace: { type: "array", items: text },
+      parent: resourceName,
+      depth: { type: "integer", minimum: 0, maximum: 4 },
+      change: object({ url: text, changeRequest: text }, ["url"]),
+      handoff: { type: "object" },
+    },
+    ["source", "input", "workspace"],
+  ),
+  oneOf: [{ required: ["playbook"] }, { required: ["skill"] }],
+};
 
 const monitorSourceSpec = object(
   {
@@ -148,7 +164,10 @@ const monitorSourceSpec = object(
     platform: adapterRef(platforms, { pollMs: millis(60_000) }),
     tracker,
     ...delivery,
-    release: object({ soakMs: millis(60_000), rounds: { type: "integer", minimum: 1, maximum: 24 } }),
+    release: object({
+      soakMs: millis(60_000),
+      rounds: { type: "integer", minimum: 1, maximum: 24 },
+    }),
     workspace: { type: "array", items: text },
   },
   ["scopes"],

@@ -19,7 +19,12 @@ const seen = (items: J[], more: J = {}) => ({ items: { known: items }, ...more }
 describe("WorkSource probes", () => {
   it("reads its WorkItems, then lists the tickets when due", () => {
     expect(probes(request(workSource()))).toEqual([
-      { id: "items", type: "list", kind: "WorkItem", labels: { "thurstack.dev/work-source": "app" } },
+      {
+        id: "items",
+        type: "list",
+        kind: "WorkItem",
+        labels: { "thurstack.dev/work-source": "app" },
+      },
     ]);
     expect(probes(request(workSource(), seen([])))).toEqual([
       {
@@ -77,7 +82,9 @@ describe("WorkSource reconcile", () => {
     const name = itemName("app", "acme/app#1");
     const mine = workItem({}, {}, { name, uid: "uid-1" });
     const child = workItem({ parent: name }, {}, { name: `${name}-release`, uid: "uid-c" });
-    const kept = reconcile(request(workSource(), seen([mine, child], { tickets: listed([ticket(1)]) })));
+    const kept = reconcile(
+      request(workSource(), seen([mine, child], { tickets: listed([ticket(1)]) })),
+    );
     expect(kept.creates).toBeUndefined();
     expect(kept.deletes).toBeUndefined();
 
@@ -104,5 +111,16 @@ describe("WorkSource reconcile", () => {
     const plan = reconcile(request(workSource(), seen([], { tickets: listed(many) })));
     expect(plan.creates).toHaveLength(20);
     expect(plan.notBefore).toBe(NOW + 5_000);
+  });
+});
+
+describe("WorkSource for one skill", () => {
+  it("maps a ticket type to a skill that runs alone", () => {
+    const source = workSource({ playbooks: { default: "feature", spike: "skill:figure-it-out" } });
+    const plan = reconcile(
+      request(source, seen([], { tickets: listed([ticket(1, { type: "spike" })]) })),
+    );
+    expect(plan.creates[0].spec).toMatchObject({ skill: "figure-it-out" });
+    expect(plan.creates[0].spec.playbook).toBeUndefined();
   });
 });

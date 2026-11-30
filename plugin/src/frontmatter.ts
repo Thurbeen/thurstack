@@ -18,7 +18,9 @@ export function frontmatter(markdown: string): Value {
 }
 
 function parseBlock(lines: Line[], at: number, indent: number): [Value, number] {
-  return isItem(lines[at]!.text) ? parseSequence(lines, at, indent) : parseMapping(lines, at, indent);
+  return isItem(lines[at]!.text)
+    ? parseSequence(lines, at, indent)
+    : parseMapping(lines, at, indent);
 }
 
 function parseSequence(lines: Line[], at: number, indent: number): [Value[], number] {

@@ -5,7 +5,8 @@ export type Input = { title: string; text: string; url?: string };
 
 export type StageBrief = {
   item: string;
-  playbook: string;
+  playbook?: string;
+  skill?: string;
   step: TaskStep;
   settings: J;
   input: Input;
@@ -23,12 +24,14 @@ export function stageBrief(brief: StageBrief): string {
     .map((s) => `- ${s.id} only when ${s.when}; otherwise skip it and say so.`);
   const settings = settingLines(brief.settings);
   return [
-    `Use the thurstack skill. Playbook: ${brief.playbook}. Stage: ${first.id}.`,
+    brief.skill
+      ? `Use the thurstack skill. Skill: ${brief.skill}.`
+      : `Use the thurstack skill. Playbook: ${brief.playbook}. Stage: ${first.id}.`,
     "",
-    `The work item ${brief.item} follows this Task. It runs the stages ${stages.join(", ")}.`,
-    ...(first.when
-      ? [`Run it only when ${first.when}; otherwise record not-applicable.`]
-      : []),
+    brief.skill
+      ? `The work item ${brief.item} follows this Task.`
+      : `The work item ${brief.item} follows this Task. It runs the stages ${stages.join(", ")}.`,
+    ...(first.when ? [`Run it only when ${first.when}; otherwise record not-applicable.`] : []),
     ...(conditions.length ? ["", ...conditions] : []),
     ...(brief.facts.length ? ["", ...brief.facts] : []),
     ...(settings.length ? ["", "Settings:", "", ...settings.map((line) => `- ${line}`)] : []),

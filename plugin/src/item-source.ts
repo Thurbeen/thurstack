@@ -33,9 +33,7 @@ export function itemSource(object: J): ItemSource {
     kind: object.kind,
     name: object.metadata.name,
     ...(spec.tracker ? { tracker: spec.tracker } : {}),
-    ...(spec.paging
-      ? { paging: { severities: DEFAULT_PAGE_SEVERITIES, ...spec.paging } }
-      : {}),
+    ...(spec.paging ? { paging: { severities: DEFAULT_PAGE_SEVERITIES, ...spec.paging } } : {}),
     ...(release.platform || spec.platform ? { platform: release.platform ?? spec.platform } : {}),
     release: {
       environments: release.environments ?? [],

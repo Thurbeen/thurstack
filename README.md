@@ -3,9 +3,8 @@
 A software-factory skill set for coding agents, built for the Fleet orchestrator and neutral about
 everything else: the agent harness, the forge, the ticket tracker and the monitoring stack.
 
-> Status: under construction. The evals beyond the static tier and the Fleet plugin's pipeline
-> and monitor kinds land in the pull requests that follow.
-> [Pending wiring](docs/pending-wiring.md) lists what they must do for the skills already here.
+> Status: under construction. The evals beyond the static tier and the vendor adapters for the
+> tracker, platform, alerts and paging ports land in the pull requests that follow.
 
 A project that uses thurstack adds no file to its repository. The one exception is a verification
 skill, and only when the team asks for one (see [Verification skill](#verification-skill)).
@@ -172,11 +171,24 @@ envFrom = [{ name = "thurstack-adapters" }]
 
 | Kind | Applied by | Holds | Creates |
 | --- | --- | --- | --- |
+| `WorkSource` | a person | tracker, intake filter, workspaces, playbook per ticket type, TaskConfig and place per stage, settings, ready policy, release platform and soak, capacity, Question route | one `WorkItem` per matching ticket |
+| `WorkItem` | the plugin | the playbook frozen from its frontmatter, the current stage, each stage's outcome and outputs, the change, the rollout | one Task per stage (inline stages share it), a child `WorkItem` per chained playbook, and the write-back to the ticket |
+| `MonitorSource` | a person | scopes and objectives, sweep interval, alert source, platform, paging, read-only place | a `WorkItem` per sweep, per firing alert and per new version |
 | `ReviewSource` | a person | forge listing, repositories, filters, `review.post`, `review.engine`, `review.approveAt`, TaskConfig, capacity, Question route | one `Review` per open change it admits, and one per change a build Task under `review.mode: task` declares |
 | `Review` | the plugin | the change, the head reviewed, the verdict and the confidence | one Task running the review skill in task mode, amended on each push |
 
-Vendors sit behind ports: the forge listing (`fake`, `github`, `gitlab`) and the review engine.
-[docs/plugin.md](docs/plugin.md) has the diagram, every field and the tests.
+```text
+ticket ─► WorkItem ─► refine Task ─[gate: Question, answered on the ticket]─► build Task
+          (frozen     → publish, inline review, learn, merge ─► release WorkItem ─► merged?
+           playbook)  ─► where it runs (platform) ─► check Task, one amendment per soak round
+                      ─► healthy: Done, ticket comment │ degraded: bugfix │ broken: incident
+```
+
+Only a `shipped` result moves a WorkItem on. Vendors sit behind ports: the forge listing
+(`fake`, `github`, `gitlab`), the review engine, the tracker, the platform, the alert source and
+paging (`fake` for now). Teams without the plugin get the operate triggers from
+[`templates/`](templates): a CronTask for health sweeps and a Gateway route for alerts.
+[docs/plugin.md](docs/plugin.md) has the diagrams, every field and the tests.
 
 ## When no playbook fits
 

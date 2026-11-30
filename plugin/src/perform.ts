@@ -6,7 +6,13 @@ const performers: Record<string, (request: J, env: Env) => Promise<Outcome>> = {
   async comment(request, env) {
     const tracker = trackers[request.tracker?.adapter];
     if (!tracker) return noAdapter("tracker", request.tracker);
-    return tracker.comment(request.tracker, request.ticket, request.body, request.marker ?? null, env);
+    return tracker.comment(
+      request.tracker,
+      request.ticket,
+      request.body,
+      request.marker ?? null,
+      env,
+    );
   },
   async file(request, env) {
     const tracker = trackers[request.tracker?.adapter];

@@ -6,6 +6,7 @@ export const DEFAULT_POLL_MS = 300_000;
 const MORE_TO_CREATE_MS = 5_000;
 const MAX_CREATES = 20;
 const MAX_INPUT = 16_000;
+const SKILL_PREFIX = "skill:";
 
 type TicketEntry = { url: string; type?: string | null; item?: string; excluded?: string };
 
@@ -18,7 +19,12 @@ export function probes(req: J): J[] {
   const observations = req.observations ?? {};
   if (!("items" in observations)) {
     return [
-      { id: "items", type: "list", kind: "WorkItem", labels: { [LABEL_WORK_SOURCE]: me.metadata.name } },
+      {
+        id: "items",
+        type: "list",
+        kind: "WorkItem",
+        labels: { [LABEL_WORK_SOURCE]: me.metadata.name },
+      },
     ];
   }
   const now = Number(req.now);
@@ -29,7 +35,11 @@ export function probes(req: J): J[] {
     {
       id: "tickets",
       type: "plugin",
-      request: { op: "listTickets", tracker: me.spec.tracker, labels: me.spec.intake?.labels ?? [] },
+      request: {
+        op: "listTickets",
+        tracker: me.spec.tracker,
+        labels: me.spec.intake?.labels ?? [],
+      },
     },
   ];
 }
@@ -52,14 +62,18 @@ export function reconcile(req: J): J {
   };
   const plan: J = { status, notBefore: now + pollMs };
   if (!items.ok) {
-    status.conditions = [condition(old.conditions, "Listed", false, "StoreUnknown", items.why, now)];
+    status.conditions = [
+      condition(old.conditions, "Listed", false, "StoreUnknown", items.why, now),
+    ];
     return plan;
   }
   if (!observations.tickets) return plan;
   const listing = read<{ tickets: Ticket[] }>(observations.tickets);
   if (!listing.ok) {
     status.unknown = { why: listing.why, at: now };
-    status.conditions = [condition(old.conditions, "Listed", false, "TrackerUnknown", listing.why, now)];
+    status.conditions = [
+      condition(old.conditions, "Listed", false, "TrackerUnknown", listing.why, now),
+    ];
     return plan;
   }
 
@@ -87,7 +101,14 @@ export function reconcile(req: J): J {
   status.listedAt = now;
   delete status.unknown;
   status.conditions = [
-    condition(old.conditions, "Listed", true, "Complete", `${Object.keys(tickets).length} tickets`, now),
+    condition(
+      old.conditions,
+      "Listed",
+      true,
+      "Complete",
+      `${Object.keys(tickets).length} tickets`,
+      now,
+    ),
   ];
   if (creates.length) plan.creates = creates.slice(0, MAX_CREATES);
   if (creates.length > MAX_CREATES) plan.notBefore = now + MORE_TO_CREATE_MS;
@@ -109,7 +130,9 @@ function newItem(me: J, ticket: Ticket, playbook: string, name: string): J {
     metadata: { name, labels: { [LABEL_WORK_SOURCE]: me.metadata.name } },
     spec: {
       source: { kind: "WorkSource", name: me.metadata.name },
-      playbook,
+      ...(playbook.startsWith(SKILL_PREFIX)
+        ? { skill: playbook.slice(SKILL_PREFIX.length) }
+        : { playbook }),
       input: { title: ticket.title, text: ticket.body.slice(0, MAX_INPUT), url: ticket.url },
       ticket: { key: ticket.key, url: ticket.url },
       workspace: me.spec.workspace,
