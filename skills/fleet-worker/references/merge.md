@@ -94,7 +94,7 @@ Every merge pins that head, so a push after the check cannot merge unchecked.
   hold in the summary: the change is done, the merge is the person's.
 - **draft.** Never mark it ready and never merge. The change stays open as a draft. A Fleet
   resource whose ready policy marks changes ready on a `shipped` result would undo that: under
-  `draft` its `ready.policy` is `null`. A worker whose Task's `spec.forge.draft.policy` is set
+  `draft` its `ready.policy` is `null`. A worker whose Task's `spec.forge.draft.policy` (in `fleet get task <task>`) is set
   records `stuck`, naming it, instead of a `shipped` that would mark the change ready.
 
 Only `ask` asks. Every other flow is a Ruling, never a Question (`proceed-by-default`).
@@ -118,7 +118,9 @@ An administrator merge goes past the forge's rules. The worker uses one only und
    the forge's own message that its job was never started (the runners refused it for a
    billing or spending limit, or the account has no runner), read with the forge file's "Why a
    check did not run" commands, and the base's latest commit shows the same block, so the cause
-   is the account, not the change. The change touches no CI configuration: a broken workflow
+   is the account, not the change. Where the checks run only on changes, the base has none: take
+   the head of another open change instead, and with no other change the exception does not
+   apply. The change touches no CI configuration: a broken workflow
    file also stops checks from starting. One check that failed on the code, one still running,
    or one without that message rules the exception out.
 5. **The forge kind has one.** The forge file names an "Administrator merge" command. A kind
