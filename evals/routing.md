@@ -43,3 +43,18 @@ Fleet preamble, so the router classifies it.
 | uns-review | Review the open change 42 for wording and correctness. | `skill:unslop` | no | `playbook:review` |
 | uns-copy | Rewrite the onboarding page copy on the website in a friendlier tone. | `skill:unslop` | no | `playbook:feature` |
 | uns-preamble | Use the thurstack skill. Playbook: bugfix. Stage: reproduce. The error message on login is confusing. | `skill:unslop` | no | `playbook:bugfix` stage `reproduce` |
+
+## fleet-worker
+
+The router never picks fleet-worker as a playbook; a session loads it beside the stage it runs.
+These cases check that its description triggers on Fleet work and only on it.
+
+| Id | Brief | Target | Trigger | Instead |
+| --- | --- | --- | --- | --- |
+| fw-result | The change is merged; record this Fleet Task's result for generation 3 with the change URL. | `skill:fleet-worker` | yes | |
+| fw-amend | An amendment arrived on this Fleet Task: also update the docs. What do I record now? | `skill:fleet-worker` | yes | |
+| fw-gate | In this Fleet Task, ask the owner whether we may delete the old exports bucket. | `skill:fleet-worker` | yes | |
+| fw-relay | Two review threads on our draft change were relayed into this Task's inbox; answer them. | `skill:fleet-worker` | yes | |
+| fw-children | Run these four independent migrations as Fleet child Tasks and report once all are merged. | `skill:fleet-worker` | yes | |
+| fw-dashboard | Add a page to the Fleet dashboard that lists stuck Tasks. | `skill:fleet-worker` | no | `playbook:feature` |
+| fw-question | Why do Fleet Tasks on host b stall after a reboot? | `skill:fleet-worker` | no | `playbook:investigate` |

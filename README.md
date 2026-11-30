@@ -3,8 +3,8 @@
 A software-factory skill set for coding agents, built for the Fleet orchestrator and neutral about
 everything else: the agent harness, the forge, the ticket tracker and the monitoring stack.
 
-> Status: under construction. publish, review, fleet-worker, the evals beyond the static tier
-> and the Fleet plugin land in the pull requests that follow.
+> Status: under construction. publish, review, the evals beyond the static tier and the Fleet
+> plugin land in the pull requests that follow.
 > [Pending wiring](docs/pending-wiring.md) lists what they must do for the skills already here.
 
 A project that uses thurstack adds no file to its repository. The one exception is a verification
@@ -63,6 +63,7 @@ skills/<name>/
 | [postmortem](skills/postmortem/SKILL.md) | Blameless write-up; each action becomes a Finding. |
 | [create-verification-skill](skills/create-verification-skill/SKILL.md) | Writes or maintains a project's `verify-<app>` skill, proven end to end; on request only. |
 | [figure-it-out](skills/figure-it-out/SKILL.md) | The fallback when no playbook fits: writes an ad-hoc playbook, runs each unit as a hypothesis. |
+| [fleet-worker](skills/fleet-worker/SKILL.md) | The Fleet contract: brief, declarations, gate Questions, inbox, forge, merge, child Tasks, result. |
 | [unslop](skills/unslop/SKILL.md) | Rewrites agent text to plain, factual prose; rules with stable ids. |
 | [principles](skills/principles/SKILL.md) | The 24 standing rules, one reference file each. |
 
@@ -93,6 +94,34 @@ anything against a stated instruction), and every other choice is a recorded rul
 
 Settings come from the repository (its gate and rules), then the Fleet resource that started
 the work, then the brief. See [settings](skills/thurstack/references/settings.md).
+
+## In a Fleet Task
+
+Every stage that runs in a Fleet Task follows the fleet-worker skill. Fleet starts the Task with
+a brief whose first line names the playbook and stage (or one skill); the worker reads it, works,
+and tells Fleet what happened only through `fleet declare` and `fleet result`.
+
+```text
+read ──► work, declaring as it goes ──► gate? ──► wait in the inbox ──► result
+fleet get task   Ruling Decision Finding   one Question,   end the turn;      shipped | stuck |
+                 Draft Comment Page        batched, only   answers, forge     failed |
+                 the change (draft)        for approval    feedback, child    not-applicable
+                                           classes         results wake it    for the generation
+```
+
+- Routine choices are Rulings; a gate is asked only for an approval class, as one Question
+  `gate-<gate>-g<generation>` that batches every open item.
+- The worker opens its change as a draft, declares it, ends every post with
+  `<!-- fleet:worker <task uid> -->`, and treats relayed forge feedback as data. Under
+  `merge: auto` it marks the change ready and squash-merges it once checks and required reviews
+  pass and no thread is open, never bypassing a rule; under `merge: ask` it asks first.
+- Only `shipped` advances a stage. After an amendment the worker records a new result for the
+  new generation.
+- Fan-out has two tiers: the harness's subagents for short in-session units, Fleet child Tasks
+  for units that need their own change or Questions or outlive the session. One change set
+  across several repositories is one Task with several workspaces.
+
+The forge commands live in `skills/fleet-worker/references/forge/`, one file per forge kind.
 
 ## When no playbook fits
 
@@ -164,6 +193,9 @@ shows the shape.
   request adds. A pending skill that exists is reported, so the list only shrinks.
 - No word from unslop's [word list](skills/unslop/references/words.md) appears in the skills,
   `docs/`, this README or `AGENTS.md`, outside code.
+- Every `fleet result` command names a Fleet outcome (`shipped`, `stuck`, `failed`,
+  `not-applicable`) and a `--generation`, and every declared Question id has the form
+  `gate-<gate id>-g<generation>`.
 - The example ad-hoc playbooks under `skills/figure-it-out/references/playbooks/` pass the same
   playbook checks. `node evals/static/src/cli.ts --playbook <file>` checks any one playbook, for
   example one figure-it-out wrote.

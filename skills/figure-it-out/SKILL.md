@@ -111,7 +111,8 @@ wins.
 **Fan-out** follows the playbook's `fanout` and the `fan-out` principle. Independent hypotheses
 go to subagents, each in its own worktree with a fresh subagent that re-runs the measure as the
 judge. A unit that needs its own change, its own Question or outlives the session becomes a child
-Task. Units that touch the same files run one after another.
+Task, as the fleet-worker skill's child Tasks reference says. Units that touch the same files run
+one after another.
 
 ## 4. Verify the whole
 
@@ -137,7 +138,8 @@ A correction that came back more than once becomes a test, a lint rule or a chec
   ```
 
   `verified` is `shipped`; `not-verified` is `failed`; `inconclusive` is `stuck`, with the
-  missing measure named in the summary.
+  missing measure named in the summary. After an amendment, record a new result for the new
+  generation.
 
 ## Outputs
 

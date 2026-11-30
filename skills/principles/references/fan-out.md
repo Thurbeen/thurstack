@@ -7,7 +7,8 @@
   run the units one after another.
 - Units that need their own change, their own questions, or that outlive the session become
   Fleet child Tasks. The parent subscribes to their results and reads each child's change from
-  what it declared.
+  what it declared. The fleet-worker skill has the commands.
+- One change set across several repositories is one Task with several workspaces, not a fan-out.
 
 **Why.** In-session subagents are cheap and fast; child Tasks survive restarts and can wait for
 people. Using the wrong tier either loses work or wastes it.
