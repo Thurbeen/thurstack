@@ -281,8 +281,10 @@ export function reconcile(req: J): J {
       observedGeneration: me.metadata.generation,
       ...(account ? { account } : {}),
       repositories,
-      changes: keepAtMost(changes, MAX_CHANGES, (entry) =>
-        keepRank(entry, claimed.has(nameOf(entry))),
+      changes: keepAtMost(
+        changes,
+        Math.max(MAX_CHANGES, Object.values(changes).filter((e) => claimed.has(nameOf(e))).length),
+        (entry) => keepRank(entry, claimed.has(nameOf(entry))),
       ),
       headDates: headDates(old, spec, relisted, changes),
       conditions: [

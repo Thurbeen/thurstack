@@ -401,6 +401,33 @@ describe("ReviewSource filters on the account, deleted authors and head age", ()
     expect(plan.status.headDates).toEqual(dated);
   });
 
+  it("keeps every reviewed change when a build's Review takes it past 200", () => {
+    const numbers = Array.from({ length: 201 }, (_, at) => at + 1).filter((n) => n !== 7);
+    const build = task(
+      "build-1",
+      {},
+      { phase: "Briefed", declared: [{ kind: "ChangeRequest", name: "cr-7", url: "u" }] },
+      { labels: { [LABEL_REVIEW_SOURCE]: "app" } },
+    );
+    const plan = reconcile(
+      request(source(), {
+        ...storeAnswers,
+        reviews: {
+          known: numbers.map((number) =>
+            review({}, {}, { name: reviewName("forge.test", "acme/app", number) }),
+          ),
+        },
+        builds: { known: [build] },
+        "cr/cr-7": { known: changeRequest("cr-7", "draft") },
+        "list/acme/app": listed([...numbers, 7].map((number) => change(number))),
+      }),
+    );
+    expect(createdNames(plan)).toEqual([reviewName("forge.test", "acme/app", 7)]);
+    for (const number of [...numbers, 7]) {
+      expect(plan.status.changes[`acme/app#${number}`]?.review).toBeDefined();
+    }
+  });
+
   it("keeps every reviewed change in status and creates no Review past 200", () => {
     const numbers = Array.from({ length: 250 }, (_, at) => at + 1);
     const reviews = (count: number) => ({
