@@ -3,8 +3,8 @@
 A software-factory skill set for coding agents, built for the Fleet orchestrator and neutral about
 everything else: the agent harness, the forge, the ticket tracker and the monitoring stack.
 
-> Status: under construction. publish, review, the evals beyond the static tier and the Fleet
-> plugin land in the pull requests that follow.
+> Status: under construction. The evals beyond the static tier and the Fleet plugin land in the
+> pull requests that follow.
 > [Pending wiring](docs/pending-wiring.md) lists what they must do for the skills already here.
 
 A project that uses thurstack adds no file to its repository. The one exception is a verification
@@ -56,6 +56,8 @@ skills/<name>/
 | [thurstack](skills/thurstack/SKILL.md) | The router: picks a playbook, resolves the settings, runs the stages. |
 | [refine](skills/refine/SKILL.md) | Request to decisions, acceptance criteria and a plan; rulings over questions. |
 | [build](skills/build/SKILL.md) | Failing end-to-end test first, fan-out, proof with evidence, `Solution:` notes. |
+| [publish](skills/publish/SKILL.md) | Committed work to a merged change: rebase, detected gate, docs, artefact-first draft, review, ready and merge. |
+| [review](skills/review/SKILL.md) | Architecture-first review with a confidence and a verdict; inline by default, posted or its own Task on request. |
 | [monitor](skills/monitor/SKILL.md) | Live signals for a scope or a release to a healthy, degraded or broken verdict. |
 | [triage](skills/triage/SKILL.md) | Groups alerts, assesses severity, decides ignore, ticket or incident. |
 | [diagnose](skills/diagnose/SKILL.md) | Root cause from signals, changes and deploys; read-only. |
@@ -121,7 +123,39 @@ fleet get task   Ruling Decision Finding   one Question,   end the turn;      sh
   for units that need their own change or Questions or outlive the session. One change set
   across several repositories is one Task with several workspaces.
 
-The forge commands live in `skills/fleet-worker/references/forge/`, one file per forge kind.
+The forge commands live in `skills/fleet-worker/references/forge/`, one file per forge kind;
+publish and review use the same files.
+
+## Publish and review
+
+publish takes committed work to a merged change. It runs the gate the repository already has,
+detected from its CI config, Makefile, justfile, package scripts or build tool, or given by the
+Fleet resource or the brief. It never adds a file to hold it.
+
+```text
+open                                              review         land
+rebase ─► gate ─► stale docs ─► description ─► draft ─► inline ─► feedback ─► ready ─► squash-merge
+                                artefact first,          fresh             merge: auto, or
+                                unslop                   subagent          a question under ask
+```
+
+The description opens with the before and after artefact, from the project's `verify-*`
+Artefact recipe when it has one. In the feature and bugfix playbooks, the review stage is
+publish's review step and Land is the `merge` gate after learn.
+
+review reads architecture first, then correctness, security, failure modes, tests and docs.
+Each finding carries its evidence and a failure scenario. It ends with a confidence from 1 to 5
+and a verdict.
+
+| `review.mode` | What happens |
+| --- | --- |
+| `inline` (default) | A fresh subagent reviews the local branch; the worker fixes the findings before the change leaves draft. Nothing is posted unless `review.post` is true. |
+| `task` | A Task of its own reviews the open change and re-reviews it on every push, posting one summary and one thread per finding when `review.post` is true. |
+| `off` | The forge's people review. |
+
+On an open change the review drives an external engine, pinned in
+`skills/review/references/engines/`, and falls back to its own steps when the engine cannot run.
+Every post goes through unslop and, in Fleet, ends with the worker mark.
 
 ## When no playbook fits
 

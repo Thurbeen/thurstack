@@ -52,7 +52,7 @@ export function checkPlaybookFile(path: string): Problem[] {
 function playbookContext(root: string, files: string[]): PlaybookContext {
   return {
     skills: new Set(listSkills(root)),
-    pendingSkills: new Set(loadPendingSkills()),
+    pendingSkills: new Set(loadPendingSkills(root)),
     playbooks: new Set(files.flatMap((file) => playbookFile.exec(file)?.[1] ?? [])),
   };
 }
@@ -80,8 +80,9 @@ function isSkillFile(file: string): boolean {
   return /^skills\/[^/]+\/SKILL\.md$/.test(file);
 }
 
-function loadPendingSkills(): string[] {
-  return JSON.parse(readFileSync(new URL("../pending-skills.json", import.meta.url), "utf8"));
+function loadPendingSkills(root: string): string[] {
+  const file = join(root, pendingSkillsFile);
+  return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : [];
 }
 
 function checkPendingSkills({ skills, pendingSkills }: PlaybookContext): Problem[] {

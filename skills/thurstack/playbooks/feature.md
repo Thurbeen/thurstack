@@ -64,17 +64,20 @@ and learn are done.
 
 ## review
 
-`mode: inline` by default: a fresh subagent with no build context reviews the local branch, and
-the findings are fixed and pushed before the change leaves draft. Nothing is posted on the change
-unless `review.post` is true. `review.mode: task` hands the change to a dedicated review Task
+Run the review skill. `mode: inline` by default: a fresh subagent with no build context reviews
+the local branch, and the findings are fixed and pushed before the change leaves draft. This is
+publish's review step; it does not run twice. Nothing is posted on the change unless
+`review.post` is true. `review.mode: task` hands the change to a dedicated review Task
 instead; `off` leaves review to the forge's people.
 
 ## learn
 
 Add a short `Solution:` section to the change description and the final commit message: what was
-surprising, what to reuse. Run the unslop skill on it. No file is added to the repository. Then the `merge` gate: the forge's
-checks and required reviews decide; with `merge: auto` the change is marked ready and merged
-once they pass and the repository's merge policy allows it.
+surprising, what to reuse. Run the unslop skill on it. No file is added to the repository.
+
+Then the `merge` gate, which publish's Land section runs: feedback answered, then the forge's
+checks and required reviews decide; with `merge: auto` the change is marked ready and
+squash-merged once they pass and the repository's merge policy allows it.
 
 ## release
 

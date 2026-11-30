@@ -63,13 +63,14 @@ shows the report no longer happens, alongside the test.
 
 ## review
 
-Inline by default, as in the feature playbook: a fresh subagent reviews the local branch and
-the findings are fixed before the change leaves draft.
+Run the review skill, inline by default, as in the feature playbook: a fresh subagent reviews
+the local branch and the findings are fixed before the change leaves draft.
 
 ## learn
 
 Add a `Solution:` section to the change description and the final commit message: the root
-cause and how to spot it next time, run through the unslop skill. Then the forge's `merge` gate.
+cause and how to spot it next time, run through the unslop skill. Then the `merge` gate, run by
+publish's Land section as in the feature playbook.
 
 ## release
 

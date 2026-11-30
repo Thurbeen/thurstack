@@ -66,8 +66,9 @@ how to undo it, and a recommendation.
 
 ## remediate
 
-Run the remediate skill: the lasting fix as a reviewed change, then publish. A rollback that is
-already merged elsewhere counts.
+Run the remediate skill: the lasting fix as a reviewed change, then publish. With no review
+stage after it here, publish runs its own inline review before the change leaves draft. A
+rollback that is already merged elsewhere counts.
 
 ## postmortem
 

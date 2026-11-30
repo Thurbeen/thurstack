@@ -58,3 +58,25 @@ These cases check that its description triggers on Fleet work and only on it.
 | fw-children | Run these four independent migrations as Fleet child Tasks and report once all are merged. | `skill:fleet-worker` | yes | |
 | fw-dashboard | Add a page to the Fleet dashboard that lists stuck Tasks. | `skill:fleet-worker` | no | `playbook:feature` |
 | fw-question | Why do Fleet Tasks on host b stall after a reboot? | `skill:fleet-worker` | no | `playbook:investigate` |
+
+## publish
+
+| Id | Brief | Target | Trigger | Instead |
+| --- | --- | --- | --- | --- |
+| pub-push | Push my branch and open a change for it. | `skill:publish` | yes | |
+| pub-land | The rounding fix is committed on `fix/rounding`; get it merged. | `skill:publish` | yes | |
+| pub-ship | Ship this branch: run the checks, update the docs it touched and land it. | `skill:publish` | yes | |
+| pub-build | Add a `--json` flag to the export command and open a change. | `skill:publish` | no | `playbook:feature` |
+| pub-release | Cut release 2.4.0 and publish it to the package registry. | `skill:publish` | no | `playbook:release` |
+| pub-preamble | Use the thurstack skill. Playbook: feature. Stage: build. Add a CSV export to the report page. | `skill:publish` | no | `playbook:feature` stage `build`, with publish as its `then:` |
+
+## review
+
+| Id | Brief | Target | Trigger | Instead |
+| --- | --- | --- | --- | --- |
+| rev-local | Before I push, have a fresh pair of eyes review my branch against main. | `skill:review` | yes | |
+| rev-design | Does this branch put the retry logic in the right module? Review it before it goes out. | `skill:review` | yes | |
+| rev-open | Review change 128; the author asked for a second opinion. | `playbook:review` | yes | |
+| rev-preamble | Use the thurstack skill. Playbook: review. Stage: review. Change 128, head 4e1c2a9. | `playbook:review` stage `review` | yes | |
+| rev-feedback | The reviewers asked for changes on our change 77; address their comments. | `skill:review` | no | `skill:publish` |
+| rev-audit | Audit the whole codebase for injection risks and list what you find. | `skill:review` | no | `playbook:investigate` |

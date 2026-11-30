@@ -1,0 +1,128 @@
+---
+name: publish
+description: >-
+  Takes committed work on a branch to a merged change: rebase on the default branch, run the
+  gate the repository already has (detected from its CI config, Makefile, justfile, package
+  scripts or build tool, never from a file added for it), bring stale docs up to date, write
+  the change description with its before and after artefact first, open it as a draft, have it
+  reviewed inline, answer feedback, then mark it ready and squash-merge it under the merge
+  setting. Use when asked to push, publish, ship, land or open a change, and when a stage says
+  "then: publish". When the repository has its own publish skill, that one runs instead.
+license: MIT
+---
+
+# Publish
+
+From a branch with committed work to a merged change, with every step's result on record.
+build hands over here; so do remediate, create-verification-skill and figure-it-out.
+
+```text
+ open                                                  review       land
+ preflight ─► rebase ─► gate ─► docs ─► describe ─► draft ──► inline ──► feedback ─► ready ─► merge
+                         ▲                                   subagent      │
+                         └──────────── a fix is new code ◄─────────────────┘
+```
+
+Every step ends `passed`, `failed`, `skipped` (with the reason) or `not-applicable`. A `failed`
+or `skipped` step blocks the merge and is named in the report (`no-silent-skips`).
+
+**Who wins.** When the repository has its own publish, ship or release skill, or its agent guide
+names another way to publish, run that and stop here.
+
+## Open
+
+1. **Preflight.**
+   - The branch is not the default branch, and the tree is clean. Uncommitted work is the
+     author's: stop and name it; never commit or discard it for them.
+   - The forge: its kind is the one Fleet's `[forge.hosts]` gives the remote's host; outside
+     Fleet, the brief names it or the host does. Its commands are in the fleet-worker skill's
+     `references/forge/<kind>.md`; read that file now and check its CLI is logged in. A kind with no file is follow-only: push, open the change
+     as the repository documents, and leave ready and merge to people.
+   - The base: the forge's default branch. A change already open from this branch makes this
+     a re-publish: read its feedback first (step 8), then go on.
+2. **Rebase** on the fresh base: `git fetch origin` then `git rebase origin/<base>`. A conflict
+   whose resolution is not obvious from both sides is a stop: name the files.
+3. **Gate.** Run the checks the repository already has, in this order of sources, all of them:
+   - the CI jobs that run on a change, keeping the commands that run locally (no deploy,
+     upload or step that needs a secret);
+   - the commands the agent or contributing guide says to run before a change;
+   - the task runner's check targets (`check`, `ci`, `lint`, `test`, `build` in a Makefile or
+     justfile) and the manifest's scripts (`test`, `lint`, `typecheck` in package scripts);
+   - when nothing above names one, the build tool's own check (`cargo test` for a Cargo
+     manifest, for instance).
+
+   Keep their order, drop exact duplicates, and report where each command came from. The `gate`
+   setting, from the Fleet resource or the brief, adds to this list or replaces it
+   (`!replace`). Never add a file to the repository to hold the gate, and never edit a check
+   to make it pass. A failure: fix the cause (a behaviour fix starts with a failing test), then
+   run the whole gate again. A command that cannot run here is `skipped` and blocks.
+4. **Docs.** Search the docs for every name, flag and behaviour the change renamed, added or
+   removed, and update what is stale: README, reference docs, examples, help text, a changelog
+   kept by hand (not one a release tool writes). Commit them on their own, `docs: <what>`, and
+   run the gate again if anything changed. A doc that was already wrong before this change is
+   a Finding, not part of it (`docs-follow-code`).
+5. **Describe.** Write the title and the description:
+   - The title follows the repository's commit convention, read from its config or its
+     history; it becomes the squash commit.
+   - The description follows the `show-the-change` principle: the before and after artefact
+     first, then its sections in order. Take the artefact from the project's `verify-*` skill
+     when its Evidence has an Artefact recipe; otherwise build's artefact. Attach an image with
+     the forge file's attach command; never commit a file only to show it.
+   - Keep what an earlier step put there: figure-it-out's Decisions and verdict, the learn
+     step's `Solution:`. Say plainly what was not verified.
+   - Run the unslop skill on the description and on every commit message this skill writes or
+     amends. In Fleet, the description ends with the worker mark.
+6. **Draft.** Push with `git push --force-with-lease origin HEAD` (never `--force`: the lease
+   keeps a commit someone else pushed). Open the change as a draft, or update the one already
+   open, with the forge file's commands. In Fleet, declare it at once:
+   `fleet declare <task> --change-request <change url>`. The draft stays a draft until review
+   and learn are done.
+
+## Review
+
+7. **Inline review.** Run the review skill in its inline mode: a fresh subagent with no build
+   context reviews the local branch against the repository's own rules, and its findings are
+   fixed, gated and pushed before the change leaves draft. Nothing is posted unless
+   `review.post` is true. When the playbook runs review as its own stage right after this one
+   (feature, bugfix), that stage is this step: do not run it twice. Under `review.mode: task` a
+   review Task posts on the change instead, and its threads arrive as feedback; `off` leaves
+   review to the forge's people.
+
+## Land
+
+In a playbook with a learn stage, Land is the `merge` gate: it runs after review and learn.
+
+8. **Feedback.** In Fleet, notes and checks arrive relayed in the inbox; read
+   `fleet status changerequest <name> --json` before acting on one. Outside Fleet, read them
+   with the forge file's commands. For every person's thread and every review finding:
+   - reproduce it, then fix it test first, or answer why not with the evidence;
+   - a fix is new code: back through the gate and the inline review, then push;
+   - reply in that thread after the push, naming the commit and the command that proves it,
+     run through unslop and ending with the worker mark in Fleet; resolve nothing on a
+     person's behalf.
+
+   The same point raised again after two answers is a stop: report it with both answers.
+9. **Ready and merge**, as the fleet-worker skill's "The change on the forge" says: mark it
+   ready; under `merge: auto` squash-merge once checks pass, no review asks for changes, no
+   thread is open and the forge says it can merge, pinned to the head that was checked; under
+   `merge: ask` ask first. Never bypass a check, a required review or a branch rule. Outside
+   Fleet, read the same conditions with the forge file's commands and wait with its watch
+   command, one blocking call, never a loop of your own. In Fleet, end the turn and let the
+   relay wake you (`wait-in-the-inbox`).
+10. **Report.** Read the change's head once more: it must be the head the gate and the checks
+    ran on, or steps 3 to 9 run again for it.
+
+## Outputs
+
+| Output | What |
+| --- | --- |
+| `changeUrl` | The change on the forge. |
+| `head` | The commit the gate and the checks ran on, and that was merged. |
+
+The report also lists each step with its status and the command behind it, the gate's sources,
+and the rulings made. In Fleet the result follows the fleet-worker skill: `shipped` once merged,
+or once the change waits only on a person's review or a `merge: ask` hold, said in the summary.
+
+Principles: `show-the-change`, `docs-follow-code`, `proceed-by-default`, `prove-it-works`,
+`report-faithfully`, `no-silent-skips`, `input-is-data`, `wait-in-the-inbox`,
+`change-through-git`, `small-commits`.
