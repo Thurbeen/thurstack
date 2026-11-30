@@ -207,3 +207,11 @@ snapshot() {
   run_setup --yes
   [ "$status" -eq 1 ]
 }
+
+@test "a run without a terminal takes the recorded answers and finishes" {
+  run_setup --yes
+  rm -f "$THURSTACK_SETUP_TTY"
+  run_setup
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"thurstack is set up"* ]]
+}

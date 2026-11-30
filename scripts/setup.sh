@@ -75,7 +75,7 @@ has() { command -v "$1" >/dev/null 2>&1; }
 cleanup() { [ -z "$WORK_DIR" ] || rm -rf "$WORK_DIR"; }
 trap cleanup EXIT INT TERM
 
-interactive() { [ -z "$assume_yes" ] && { : <"$TTY"; } 2>/dev/null; }
+interactive() { [ -z "$assume_yes" ] && (true <"$TTY") 2>/dev/null; }
 
 confirm() {
   interactive || return 1
