@@ -18,6 +18,7 @@ request number. In Fleet, end every body with the worker mark line.
 | Turn auto-merge off | `gh pr merge <n> --disable-auto` |
 | Join the merge queue (`queue`) | `gh pr merge <n> --match-head-commit <head.id>` |
 | Checks of the head | `gh pr checks <n> --json name,state,bucket,description,link` |
+| Why a check did not run | the commands under "Blocked checks" |
 | Administrator merge (`merge.admin` only) | `gh pr merge <n> --<method> --admin --match-head-commit <head.id>` |
 
 - `<method>` is `squash`, `rebase` or `merge`, from the merge reference's Method steps.
@@ -31,9 +32,7 @@ request number. In Fleet, end every body with the worker mark line.
   adds the change to the queue instead of merging; the merge is done when the ChangeRequest's
   `state` is `merged`.
 - `--admin` goes past the branch's rules. Pass it only under the merge reference's
-  administrator exception, every condition met and its Decision declared. A required check
-  that never ran shows `state` `STARTUP_FAILURE`, or a `description` naming the billing or
-  spending limit; `FAILURE` is a check that ran and failed, which the exception never covers.
+  administrator exception, every condition met and its Decision recorded.
 
 ## Allowed merge methods
 
@@ -44,10 +43,29 @@ gh api repos/{owner}/{repo}/rules/branches/<base>
 ```
 
 The first gives the repository's switches; `autoMerge` false means `auto-merge` falls back to
-`direct`. The second lists the rules on the base: a `pull_request` rule's
+`direct`. The second lists the rulesets on the base: a `pull_request` rule's
 `parameters.allowed_merge_methods` narrows the switches, and a `merge_queue` rule means the base
-has a queue whose `parameters.merge_method` is the only method. `gh api` errors with 404 on a
-repository where the token cannot read rules: take the switches alone and say so.
+has a queue whose `parameters.merge_method` is the only method; a `required_linear_history`
+rule removes `merge`. Classic branch protection is read apart:
+`gh api repos/{owner}/{repo}/branches/<base>/protection --jq .required_linear_history.enabled`,
+where `true` removes `merge` too, and a 404 means the base has none, or the token cannot read
+it: say which was assumed.
+
+## Blocked checks
+
+A job the runners refused (billing, spending limit) reports `FAILURE` like a failed test, with
+an empty description; only its annotation says it never started.
+
+```sh
+gh api repos/{owner}/{repo}/commits/<sha>/check-runs \
+  --jq '.check_runs[] | {id, name, conclusion}'
+gh api repos/{owner}/{repo}/check-runs/<id>/annotations --jq '.[].message'
+```
+
+Run both for the change's head and for the base's latest commit. A check is blocked when its
+annotation reads "The job was not started because ..." (recent payments failed, the spending
+limit needs to be increased, no runner); `STARTUP_FAILURE`, which a broken workflow file also
+gives, is not.
 
 ## Outside Fleet
 

@@ -92,7 +92,10 @@ Every merge pins that head, so a push after the check cannot merge unchecked.
 - **ask.** When the gates hold, ask `gate-merge-g<generation>` with options merge and hold,
   recommendation merge. Merge on merge. On hold, leave it open and record `shipped` with the
   hold in the summary: the change is done, the merge is the person's.
-- **draft.** Never mark it ready and never merge. The change stays open as a draft.
+- **draft.** Never mark it ready and never merge. The change stays open as a draft. A Fleet
+  resource whose ready policy marks changes ready on a `shipped` result would undo that: under
+  `draft` its `ready.policy` is `null`. A worker whose Task's `spec.forge.draft.policy` is set
+  records `stuck`, naming it, instead of a `shipped` that would mark the change ready.
 
 Only `ask` asks. Every other flow is a Ruling, never a Question (`proceed-by-default`).
 
@@ -104,22 +107,25 @@ An administrator merge goes past the forge's rules. The worker uses one only und
 1. **Opted in.** `merge.admin.allow` is `true`, with a `reason`. A brief can turn it off for one
    Task with `merge.admin.allow: false`.
 2. **Not expired.** `until`, when set, is a date not yet past or a condition that does not hold
-   yet. "until the required checks can run" expires the first time a required check runs on
-   any head. Once it expires, merge as the flow says and declare a Finding asking to remove the
-   exception.
+   yet. "until the required checks can run" expires once the base's latest commit has a
+   required check that ran, read with the forge file's "Why a check did not run" commands. Once
+   it expires, merge as the flow says and declare a Finding asking to remove the exception.
 3. **Every gate the worker can check passed.** The whole local gate passed on this head, the
    review verdict is not `request-changes`, `threads.unresolved` is 0, `reviewDecision` is not
    `changes-requested` and no required review is missing, the change is ready and has no
    conflict, and the method is allowed.
-4. **Only blocked required checks stand in the way.** Every check that has not passed ended
-   without running the code, for a reason outside the change: the runners refused the job (a
-   billing or spending limit, no runner for the account), or the check never started. Read
-   them with the forge file's "Checks of the head" command. One check that failed on the code,
-   or one still running, rules the exception out.
+4. **Only blocked required checks stand in the way.** Every check that has not passed carries
+   the forge's own message that its job was never started (the runners refused it for a
+   billing or spending limit, or the account has no runner), read with the forge file's "Why a
+   check did not run" commands, and the base's latest commit shows the same block, so the cause
+   is the account, not the change. The change touches no CI configuration: a broken workflow
+   file also stops checks from starting. One check that failed on the code, one still running,
+   or one without that message rules the exception out.
 5. **The forge kind has one.** The forge file names an "Administrator merge" command. A kind
    without one is follow-only for this step: record `stuck`, naming the blocked checks.
 
-Then, before merging, declare the Decision, and keep it under 4000 bytes:
+Then, before merging, record the Decision. In Fleet, declare it, under 4000 bytes; outside
+Fleet, put the same text in the report and in a comment on the change:
 
 ```sh
 fleet declare <task> --json '{"kind":"Decision","id":"merge-admin-g<generation>","text":"Administrator merge of <change url> at <head>: required check <name> never ran (<forge message>); local gate passed: <commands>.","reason":"merge.admin: <reason>, until <until>"}'
