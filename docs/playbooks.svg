@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 270" role="img" aria-labelledby="title desc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="13">
+  <title id="title">The feature playbook</title>
+  <desc id="desc">refine runs in the first Task and may stop at the scope gate, asked only for an approval class. build, publish, an inline review and learn run in the second Task, which opens the change as a draft. The merge gate is decided by the forge's checks and required reviews. The release playbook then follows the change live in a third Task.</desc>
+  <style>
+    .box { fill: #f6f8fa; stroke: #57606a; stroke-width: 1.5; }
+    .gate { fill: #fff8c5; stroke: #9a6700; stroke-width: 1.5; }
+    .task { fill: none; stroke: #8c959f; stroke-width: 1.2; stroke-dasharray: 5 4; }
+    .icon { fill: none; stroke: #0969da; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .gicon { fill: none; stroke: #9a6700; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .label { fill: #1f2328; text-anchor: middle; font-weight: 600; }
+    .note { fill: #57606a; text-anchor: middle; font-size: 11px; }
+    .out { fill: #1a7f37; text-anchor: middle; font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .start { text-anchor: start; }
+    .edge { stroke: #57606a; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .back { stroke-dasharray: 4 3; }
+    .head { fill: #57606a; }
+    @media (prefers-color-scheme: dark) {
+      .box { fill: #161b22; stroke: #8b949e; }
+      .gate { fill: #2e2410; stroke: #d29922; }
+      .task { stroke: #6e7681; }
+      .icon { stroke: #58a6ff; }
+      .gicon { stroke: #d29922; }
+      .label { fill: #e6edf3; }
+      .note, .head { fill: #8b949e; }
+      .out { fill: #3fb950; }
+      .edge { stroke: #8b949e; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path class="head" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+    <symbol id="list" viewBox="0 0 24 24">
+      <rect class="icon" x="4" y="3" width="16" height="18" rx="2"/>
+      <path class="icon" d="M8 8 h8 M8 12 h8 M8 16 h5"/>
+    </symbol>
+    <symbol id="code" viewBox="0 0 24 24">
+      <path class="icon" d="M8 7 l-5 5 l5 5 M16 7 l5 5 l-5 5 M14 4 l-4 16"/>
+    </symbol>
+    <symbol id="upload" viewBox="0 0 24 24">
+      <path class="icon" d="M12 16 V4 M7 9 l5 -5 l5 5 M4 20 h16"/>
+    </symbol>
+    <symbol id="search" viewBox="0 0 24 24">
+      <circle class="icon" cx="11" cy="11" r="6"/>
+      <path class="icon" d="M15.5 15.5 L21 21"/>
+    </symbol>
+    <symbol id="bulb" viewBox="0 0 24 24">
+      <path class="icon" d="M9 18 h6 M10 21 h4 M12 3 a6 6 0 0 0 -3.5 10.9 V16 h7 v-2.1 A6 6 0 0 0 12 3 z"/>
+    </symbol>
+    <symbol id="pulse" viewBox="0 0 24 24">
+      <path class="icon" d="M2 12 h4 l3 -7 l4 14 l3 -7 h6"/>
+    </symbol>
+    <symbol id="person" viewBox="0 0 24 24">
+      <circle class="gicon" cx="12" cy="8" r="4"/>
+      <path class="gicon" d="M4 21 a8 8 0 0 1 16 0"/>
+    </symbol>
+    <symbol id="check" viewBox="0 0 24 24">
+      <path class="gicon" d="M4 12 l5 5 l11 -11"/>
+    </symbol>
+  </defs>
+
+  <rect class="task" x="10" y="30" width="112" height="180" rx="10"/>
+  <rect class="task" x="178" y="30" width="448" height="180" rx="10"/>
+  <rect class="task" x="692" y="30" width="112" height="180" rx="10"/>
+  <text class="note" x="66" y="228">Task 1</text>
+  <text class="note" x="402" y="228">Task 2: one deliverable, the change</text>
+  <text class="note" x="748" y="228">Task 3: release playbook</text>
+
+  <g transform="translate(20 70)">
+    <rect class="box" width="92" height="74" rx="8"/>
+    <use href="#list" x="32" y="8" width="28" height="28"/>
+    <text class="label" x="46" y="54">refine</text>
+  </g>
+  <text class="out" x="66" y="164">decisions!</text>
+  <text class="out" x="66" y="178">acceptance!</text>
+  <text class="out" x="66" y="192">plan!</text>
+
+  <g transform="translate(188 70)">
+    <rect class="box" width="92" height="74" rx="8"/>
+    <use href="#code" x="32" y="8" width="28" height="28"/>
+    <text class="label" x="46" y="54">build</text>
+    <text class="note" x="46" y="67">test first</text>
+  </g>
+  <text class="out" x="234" y="164">evidence!</text>
+
+  <g transform="translate(300 70)">
+    <rect class="box" width="92" height="74" rx="8"/>
+    <use href="#upload" x="32" y="8" width="28" height="28"/>
+    <text class="label" x="46" y="54">publish</text>
+    <text class="note" x="46" y="67">draft change</text>
+  </g>
+  <text class="out" x="346" y="164">changeUrl!</text>
+
+  <g transform="translate(412 70)">
+    <rect class="box" width="92" height="74" rx="8"/>
+    <use href="#search" x="32" y="8" width="28" height="28"/>
+    <text class="label" x="46" y="54">review</text>
+    <text class="note" x="46" y="67">inline subagent</text>
+  </g>
+  <text class="out" x="458" y="164">verdict!</text>
+
+  <g transform="translate(524 70)">
+    <rect class="box" width="92" height="74" rx="8"/>
+    <use href="#bulb" x="32" y="8" width="28" height="28"/>
+    <text class="label" x="46" y="54">learn</text>
+    <text class="note" x="46" y="67">inline</text>
+  </g>
+  <text class="note" x="570" y="164">Solution: note</text>
+
+  <g transform="translate(702 70)">
+    <rect class="box" width="92" height="74" rx="8"/>
+    <use href="#pulse" x="32" y="8" width="28" height="28"/>
+    <text class="label" x="46" y="54">release</text>
+    <text class="note" x="46" y="67">follows it live</text>
+  </g>
+  <text class="note" x="748" y="164">healthy: done</text>
+  <text class="note" x="748" y="178">degraded: bugfix</text>
+  <text class="note" x="748" y="192">broken: incident</text>
+
+  <polygon class="gate" points="150,87 170,107 150,127 130,107"/>
+  <use href="#person" x="142" y="99" width="16" height="16"/>
+  <text class="label" x="150" y="148">scope?</text>
+  <text class="note" x="150" y="162">approval</text>
+  <text class="note" x="150" y="174">class only</text>
+
+  <polygon class="gate" points="664,87 684,107 664,127 644,107"/>
+  <use href="#check" x="656" y="99" width="16" height="16"/>
+  <text class="label" x="664" y="148">merge</text>
+  <text class="note" x="664" y="162">forge</text>
+  <text class="note" x="664" y="174">checks</text>
+
+  <path class="edge" d="M112 107 H128"/>
+  <path class="edge" d="M170 107 H186"/>
+  <path class="edge" d="M280 107 H298"/>
+  <path class="edge" d="M392 107 H410"/>
+  <path class="edge" d="M504 107 H522"/>
+  <path class="edge" d="M616 107 H642"/>
+  <path class="edge" d="M684 107 H700"/>
+  <path class="edge back" d="M150 87 C150 48 66 44 66 68"/>
+  <text class="note" x="94" y="46">revise</text>
+
+  <text class="note start" x="10" y="256">◇ gate: a person gate is asked only for an approval class still in the approval setting; name! is a required output</text>
+</svg>
