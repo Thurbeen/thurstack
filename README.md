@@ -5,6 +5,7 @@ everything else: the agent harness, the forge, the ticket tracker and the monito
 
 > Status: under construction. publish, review, fleet-worker, the evals beyond the static tier
 > and the Fleet plugin land in the pull requests that follow.
+> [Pending wiring](docs/pending-wiring.md) lists what they must do for the skills already here.
 
 A project that uses thurstack adds no file to its repository. The one exception is a verification
 skill, and only when the team asks for one (see [Verification skill](#verification-skill)).
@@ -61,7 +62,9 @@ skills/<name>/
 | [remediate](skills/remediate/SKILL.md) | A diagnosis to a reviewed change. |
 | [postmortem](skills/postmortem/SKILL.md) | Blameless write-up; each action becomes a Finding. |
 | [create-verification-skill](skills/create-verification-skill/SKILL.md) | Writes or maintains a project's `verify-<app>` skill, proven end to end; on request only. |
-| [principles](skills/principles/SKILL.md) | The 23 standing rules, one reference file each. |
+| [figure-it-out](skills/figure-it-out/SKILL.md) | The fallback when no playbook fits: writes an ad-hoc playbook, runs each unit as a hypothesis. |
+| [unslop](skills/unslop/SKILL.md) | Rewrites agent text to plain, factual prose; rules with stable ids. |
+| [principles](skills/principles/SKILL.md) | The 24 standing rules, one reference file each. |
 
 Skills name ports ("the forge", "the tracker"), never vendors. Vendor names are allowed only in
 `skills/*/references/{forge,harness,engines}/` and `plugin/src/adapters/`.
@@ -91,11 +94,40 @@ anything against a stated instruction), and every other choice is a recorded rul
 Settings come from the repository (its gate and rules), then the Fleet resource that started
 the work, then the brief. See [settings](skills/thurstack/references/settings.md).
 
+## When no playbook fits
+
+The router falls back to `figure-it-out` when no playbook fits, and refine and diagnose hand
+over to it when a request or a failure stays unclear.
+
+```text
+frame ─► write the playbook ─► run units ─► verify the whole ─► hand back
+done as a check   ad-hoc, same contract,   hypothesis, smallest change,
+that can fail     a Draft in Fleet         measure, keep or revert
+```
+
+The ad-hoc playbook lives outside the checkout and is never committed; in Fleet it is a Draft
+and every kept or reverted unit is a declared Decision. The verdict is `verified`,
+`not-verified` or `inconclusive`, and inconclusive is not a pass.
+[An example playbook](skills/figure-it-out/references/playbooks/cut-test-time.md).
+
+## Plain text
+
+`unslop` edits what an agent wrote before it leaves the session: the change description, commit
+messages, `Solution:` notes, docs, design docs, release reports and postmortems. Each rule has a
+stable id (`no-filler`, `one-hedge`, `numbers-over-adjectives`, ...) that other skills cite. Its
+[word list](skills/unslop/references/words.md) is the one part a program can check, so the static
+checker runs it over thurstack's own skills and docs.
+
 ## Verification skill
 
 A `verify-<app>` skill is a project's scripted way to drive its real app and keep the evidence.
 build uses it to prove a change when the repository has one; otherwise build derives the proof
 from the repository's own tests and docs.
+
+Every change request opens with a before and after artefact (the `show-the-change` principle).
+When the project has a repeatable way to make one, the verify skill's Evidence holds it as an
+Artefact recipe; build proposes that recipe through create-verification-skill when it is
+missing.
 
 `create-verification-skill` writes one, and is the only skill that adds files to a project. It
 runs only when the team asks ("create a verification skill", "audit the verify skill"):
@@ -130,6 +162,11 @@ shows the shape.
   skill a stage names exists under `skills/` or is listed in
   [`evals/static/pending-skills.json`](evals/static/pending-skills.json), the skills a later pull
   request adds. A pending skill that exists is reported, so the list only shrinks.
+- No word from unslop's [word list](skills/unslop/references/words.md) appears in the skills,
+  `docs/`, this README or `AGENTS.md`, outside code.
+- The example ad-hoc playbooks under `skills/figure-it-out/references/playbooks/` pass the same
+  playbook checks. `node evals/static/src/cli.ts --playbook <file>` checks any one playbook, for
+  example one figure-it-out wrote.
 - A `verify-*` skill, in any `skills/` folder, has the six sections and `features/README.md`;
   each of its feature files, and each file of the feature-map example, has the four sections
   in order.

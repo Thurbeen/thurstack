@@ -16,4 +16,30 @@ Fleet preamble, so the router classifies it.
 | cvs-prove-fix | Check that the login fix from yesterday works. | `skill:create-verification-skill` | no | `playbook:investigate` |
 | cvs-e2e-test | Add an end-to-end test for the checkout flow. | `skill:create-verification-skill` | no | `playbook:feature` |
 | cvs-bug | The export button produces an empty CSV. | `skill:create-verification-skill` | no | `playbook:bugfix` |
+| cvs-artefact | Add a recipe to verify-shop that records a before and after GIF of the checkout page for every change. | `skill:create-verification-skill` | yes | |
+| cvs-artefact-once | Attach a before and after screenshot of the new header to the open change. | `skill:create-verification-skill` | no | `playbook:feature` |
 | cvs-preamble | Use the thurstack skill. Playbook: feature. Stage: build. Make the report page faster. | `skill:create-verification-skill` | no | `playbook:feature` stage `build` |
+
+## figure-it-out
+
+| Id | Brief | Target | Trigger | Instead |
+| --- | --- | --- | --- | --- |
+| fio-start-time | Pantry takes almost two seconds to start; get it under 300 ms. Nobody knows why it got slow. | `skill:figure-it-out` | yes | |
+| fio-cost | Cut the staging cluster's monthly bill by a third without slowing the test environments. | `skill:figure-it-out` | yes | |
+| fio-experiment | Find out whether a different JSON parser makes the API faster, and keep it if it does. | `skill:figure-it-out` | yes | |
+| fio-preamble | Use the thurstack skill. Skill: figure-it-out. Bring the test job under 5 minutes. | `skill:figure-it-out` | yes | |
+| fio-feature | Add a dark mode toggle to the settings page. | `skill:figure-it-out` | no | `playbook:feature` |
+| fio-design | We are not sure how to split billing out of the monolith; propose an approach. | `skill:figure-it-out` | no | `playbook:design` |
+| fio-question | Why does the cache hit rate drop every Monday? | `skill:figure-it-out` | no | `playbook:investigate` |
+| fio-bug | Saving a recipe with an emoji in its title returns 500. | `skill:figure-it-out` | no | `playbook:bugfix` |
+
+## unslop
+
+| Id | Brief | Target | Trigger | Instead |
+| --- | --- | --- | --- | --- |
+| uns-description | This change description reads like a chatbot wrote it; clean it up. | `skill:unslop` | yes | |
+| uns-tighten | Tighten this paragraph for the postmortem, it is full of filler and hedges. | `skill:unslop` | yes | |
+| uns-commit | Rewrite my commit message so it says what changed, plainly. | `skill:unslop` | yes | |
+| uns-review | Review the open change 42 for wording and correctness. | `skill:unslop` | no | `playbook:review` |
+| uns-copy | Rewrite the onboarding page copy on the website in a friendlier tone. | `skill:unslop` | no | `playbook:feature` |
+| uns-preamble | Use the thurstack skill. Playbook: bugfix. Stage: reproduce. The error message on login is confusing. | `skill:unslop` | no | `playbook:bugfix` stage `reproduce` |
