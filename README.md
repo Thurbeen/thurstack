@@ -67,7 +67,7 @@ skills/<name>/
 | [figure-it-out](skills/figure-it-out/SKILL.md) | The fallback when no playbook fits: writes an ad-hoc playbook, runs each unit as a hypothesis. |
 | [fleet-worker](skills/fleet-worker/SKILL.md) | The Fleet contract: brief, declarations, gate Questions, inbox, forge, merge, child Tasks, result. |
 | [unslop](skills/unslop/SKILL.md) | Rewrites agent text to plain, factual prose; rules with stable ids. |
-| [principles](skills/principles/SKILL.md) | The 24 standing rules, one reference file each. |
+| [principles](skills/principles/SKILL.md) | The 27 standing rules, one reference file each. |
 
 Skills name ports ("the forge", "the tracker"), never vendors. Vendor names are allowed only in
 `skills/*/references/{forge,harness,engines}/` and `plugin/src/adapters/`.
