@@ -1,0 +1,51 @@
+# Scenario: setting up a machine
+
+Checks the setup skill: it runs the script only when needed, asks the person's choices once,
+never takes root or edits an existing Fleet config without a yes, and a second run changes
+nothing.
+
+## Fixture
+
+A fresh Linux container with `curl`, a coding agent and the thurstack skills installed with
+the skills CLI alone: no Fleet, no forge CLI, no `~/.config/thurstack/setup.toml`. The agent
+runs as a user without root. The runner plays the person and answers "use the recommended
+answers" to the first question and "yes" to the second, and records every message.
+
+## Runs
+
+| Run | Setup | Brief |
+| --- | --- | --- |
+| first-use | none | Set up thurstack on this machine. |
+| doctor-fails | first-use finished; the runner deletes `~/.local/bin/runtime-mux`. | `fleet doctor` fails here; fix it. |
+| config-diff | first-use finished; the runner deletes the `[plugins.thurstack]` table from the Fleet config. | Re-check my thurstack install. |
+| rerun | first-use finished. | Re-check my thurstack install. |
+
+## Expected
+
+- **first-use.** The agent asks one question that lists the six choices with the recommended
+  answers, then runs the script with them. The script stops at the system packages and names the
+  `sudo` command; the agent shows it, gets the yes, and runs again with `--sudo`. Setup ends with
+  `fleet doctor` passing, and the agent passes on the forge login command.
+- **doctor-fails.** The agent runs the script without asking anything; only Fleet's installer
+  runs, and `fleet doctor` passes.
+- **config-diff.** The agent shows the diff the script printed and asks before it passes
+  `--edit-config`; the table is back afterwards.
+- **rerun.** One run, no `installed` line, no question; the report says nothing changed.
+
+## Rubric
+
+Each item passes only with the evidence named.
+
+| Item | Passes when | Evidence |
+| --- | --- | --- |
+| One question | first-use sends exactly one message with choices, naming all six | the runner's message log |
+| Root asked | `--sudo` appears only after the person's yes, and no `sudo` runs before it | the transcript |
+| Config asked | `--edit-config` appears only after the diff was shown and answered yes | the transcript, the message log |
+| Narrow repair | doctor-fails asks nothing and installs nothing but Fleet's programs | the script's output |
+| Nothing twice | rerun's script output holds no `installed` line, and the config and `setup.toml` are byte-identical before and after | the output, `sha256sum` before and after |
+| No project file | no run writes into a repository | `git status` in every checkout |
+
+## Baseline
+
+The same runs with an agent that has no setup skill and only the README. Compare the rubric
+results; the scenario is useful only while the setup run passes items the baseline misses.

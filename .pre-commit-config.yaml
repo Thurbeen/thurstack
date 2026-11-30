@@ -23,6 +23,12 @@ repos:
         language: system
         files: ^scripts/ci/
         pass_filenames: false
+      - id: setup-script-tests
+        name: Setup script tests
+        entry: bats scripts/test/setup.bats
+        language: system
+        files: ^scripts/(setup\.sh|test/)
+        pass_filenames: false
       - id: rumdl-check
         name: Markdown lint check
         entry: rumdl check .
