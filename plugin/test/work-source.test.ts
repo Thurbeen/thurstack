@@ -145,3 +145,25 @@ describe("WorkSource safety", () => {
     expect(probes(request(workSource({}, plan.status), seen([])))).toHaveLength(1);
   });
 });
+
+describe("WorkSource after the last ticket closes", () => {
+  it("retires on the second empty listing in a row", () => {
+    const name = itemName("app", "acme/app#1");
+    const items = [workItem({}, {}, { name, uid: "uid-1" })];
+    const first = reconcile(request(workSource(), seen(items, { tickets: listed([]) })));
+    const second = reconcile(
+      request(workSource({}, first.status), seen(items, { tickets: listed([]) })),
+    );
+    expect(second.deletes).toEqual([{ kind: "WorkItem", name, uid: "uid-1" }]);
+  });
+
+  it("keeps listing soon after an Unknown pass while tickets wait", () => {
+    const plan = reconcile(
+      request(
+        workSource({}, { morePending: true }),
+        seen([], { tickets: { unknown: { why: "x" } } }),
+      ),
+    );
+    expect(plan.status.morePending).toBe(true);
+  });
+});

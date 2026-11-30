@@ -121,7 +121,8 @@ every intake label, and creates one `WorkItem` per ticket, named `wi-<ticket>-<h
 ticket's type picks the playbook. When a ticket leaves the listing (closed, or a label removed),
 the source deletes its `WorkItem`, whose finalizer retires its Tasks and posts a last comment.
 An Unknown listing deletes nothing, and neither does an empty one while WorkItems exist: that
-raises `NeedsAttention` (`EmptyListing`) for a person to check the intake.
+raises `NeedsAttention` (`EmptyListing`); a second empty listing in a row retires them, as
+when the last ticket closes.
 
 ```json
 {

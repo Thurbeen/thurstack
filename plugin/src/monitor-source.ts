@@ -106,7 +106,11 @@ export function reconcile(req: J): J {
   ];
   const plan: J = { status, notBefore: nextPass(me, status, now) };
   if (creates.planned.length) plan.creates = creates.planned;
-  if (creates.deferred) plan.notBefore = now + SOON_MS;
+  if (creates.deferred) {
+    plan.notBefore = now + SOON_MS;
+    if (observations.alerts) status.polledAt.alerts = 0;
+    if (observations.versions) status.polledAt.versions = 0;
+  }
   return plan;
 }
 

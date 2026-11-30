@@ -194,3 +194,13 @@ describe("MonitorSource after a lost or capped create", () => {
     expect(again.creates?.[0]?.metadata.name).toBe("sweep-prod-1");
   });
 });
+
+describe("MonitorSource with deferred alerts", () => {
+  it("asks for the alerts again on the next pass", () => {
+    const many = Array.from({ length: 25 }, (_, i) => alert(`a${i}`));
+    const quiet = monitor({ sweep: undefined, platform: undefined });
+    const plan = reconcile(request(quiet, { ...items([]), alerts: { known: { alerts: many } } }));
+    const next = monitor({ sweep: undefined, platform: undefined }, plan.status);
+    expect(probes(request(next, items(plan.creates))).map((p: J) => p.id)).toEqual(["alerts"]);
+  });
+});

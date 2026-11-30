@@ -435,7 +435,7 @@ describe("WorkItem write-back", () => {
         task: asking.metadata.name,
         uid: asking.metadata.uid,
         key: "answer-gate-scope-g1",
-        text: expect.stringContaining("> B, drop it"),
+        text: expect.stringContaining("> alice: B, drop it"),
         answers: ["gate-scope-g1"],
       },
     ]);

@@ -59,6 +59,7 @@ export function reconcile(req: J): J {
     tickets: old.tickets ?? {},
     ...(old.listedAt ? { listedAt: old.listedAt } : {}),
     ...(old.unknown ? { unknown: old.unknown } : {}),
+    ...(old.morePending ? { morePending: true } : {}),
     conditions: old.conditions ?? [],
   };
   const plan: J = { status, notBefore: now + pollMs };
@@ -94,7 +95,8 @@ export function reconcile(req: J): J {
     if (!existing.has(item)) creates.push(newItem(me, ticket, playbook, item));
   }
   const listedItems = new Set(Object.values(tickets).map((t) => t.item));
-  const emptied = listing.value.tickets.length === 0 && roots.length > 0;
+  const empty = listing.value.tickets.length === 0 && roots.length > 0;
+  const emptied = empty && !old.emptyBefore;
   const deletes = emptied
     ? []
     : roots
@@ -104,14 +106,16 @@ export function reconcile(req: J): J {
   status.tickets = emptied ? (old.tickets ?? {}) : tickets;
   status.listedAt = now;
   delete status.unknown;
+  delete status.morePending;
   if (creates.length > MAX_CREATES) status.morePending = true;
+  if (emptied) status.emptyBefore = true;
   status.conditions = [
     condition(
       old.conditions,
       "NeedsAttention",
       emptied,
       emptied ? "EmptyListing" : "None",
-      emptied ? "the tracker listed no ticket, so no WorkItem was retired" : "",
+      emptied ? "the tracker listed no ticket; a second empty listing retires the WorkItems" : "",
       now,
     ),
     condition(

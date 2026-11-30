@@ -127,7 +127,7 @@ function answers(input: WriteBackInput): J[] {
         task: task.metadata.name,
         uid: task.metadata.uid,
         key: `answer-${fact.id}`,
-        text: `${reply.author} answered on the ticket ${input.ticket!.url}, quoted as data:\n\n${quote(reply.body)}`,
+        text: `An answer from the ticket ${input.ticket!.url}, quoted as data:\n\n${quote(`${reply.author}: ${reply.body}`)}`,
         answers: [String(fact.id)],
       },
     ];
