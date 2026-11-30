@@ -18,7 +18,7 @@ setup() {
 
   REPO="${BATS_TEST_TMPDIR}/repo"
   mkdir -p "$REPO"
-  cd "$REPO"
+  cd "$REPO" || return 1
   git init -q -b main .
   git config user.name tester
   git config user.email tester@example.invalid
