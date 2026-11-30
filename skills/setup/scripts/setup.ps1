@@ -7,6 +7,7 @@ param(
     [switch]$Service,
     [switch]$Vega,
     [string]$Ref,
+    [switch]$Upgrade,
     [switch]$EditConfig
 )
 
@@ -14,15 +15,6 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 
-$FleetVersion = 'v3.31.12'
-$PsmuxVersion = 'v3.4.0'
-$PsmuxSha256 = @{
-    'x64'   = 'a66b6be7c13c6fa0dc3660a267b9e34eaa91a4eb7f07fbd55a0468018bd0f721'
-    'arm64' = 'b123398e3b37408032bc268b4da6e7a6eab5b56461e0c3414914513a57a7a5cf'
-}
-$NodeMinimum = [version]'22.20'
-$ThurviewVersion = '0.43.1'
-$SkillsCliVersion = '1.9.1'
 $VegaCommit = '99ae7d5b6d2e13ddaae8fc7154f2dbbbcdcdb126'
 $WingetIds = @{
     git  = 'Git.Git'
@@ -48,6 +40,7 @@ $script:Notes = @()
 $script:ConfigCreated = $false
 $script:ConfigChanged = $false
 $script:CheckoutUpgraded = $false
+$script:BelowFloor = ''
 
 function Say([string]$Line) { Write-Host $Line }
 function Ok([string]$What) { Say "ok         $What" }
@@ -159,68 +152,134 @@ function Resolve-Choices {
     $choices
 }
 
-function Install-Winget([string]$Program) {
-    if (Has $Program) { Ok $Program; return }
-    if (-not (Has winget)) { Fail-Step "$Program is missing and winget is not available: install $($WingetIds[$Program])"; return }
-    winget install --exact --id $WingetIds[$Program] --silent --accept-package-agreements --accept-source-agreements | Out-Null
-    Update-SessionPath
-    if (Has $Program) { Installed $Program } else { Fail-Step "$Program is still missing after winget" }
+function Get-Pinned([string]$Tool) { [Environment]::GetEnvironmentVariable("THURSTACK_${Tool}_VERSION") }
+
+function Invoke-Lookup([string]$Uri) {
+    $headers = @{}
+    $token = if ($env:GITHUB_TOKEN) { $env:GITHUB_TOKEN } else { $env:GH_TOKEN }
+    if ($token -and $Uri.StartsWith('https://api.github.com/')) { $headers.Authorization = "Bearer $token" }
+    Invoke-RestMethod -Uri $Uri -Headers $headers
 }
 
-function Install-Node {
-    if ((Has node) -and ([version]((node --version).TrimStart('v')) -ge $NodeMinimum)) { Ok 'node'; return }
-    if (-not (Has winget)) { Fail-Step "node $NodeMinimum or later is missing and winget is not available"; return }
-    winget install --exact --id $WingetIds.node --silent --accept-package-agreements --accept-source-agreements | Out-Null
+function Resolve-Version([string]$Tool, [string]$Uri, [scriptblock]$Pick) {
+    $version = Get-Pinned $Tool
+    if (-not $version) {
+        try { $version = & $Pick (Invoke-Lookup $Uri) } catch { $version = $null }
+    }
+    if (-not $version) {
+        throw "could not look up its latest release at $Uri (offline, or rate limited?); retry, set GITHUB_TOKEN for GitHub's limit, or pin one with `$env:THURSTACK_${Tool}_VERSION = '<version>'"
+    }
+    "$version".TrimStart('v')
+}
+
+function Get-Floor([string]$File, [string]$Pattern) {
+    $path = Join-Path $Checkout $File
+    if (-not (Test-Path $path)) { return $null }
+    $found = Select-String -Path $path -Pattern $Pattern | Select-Object -First 1
+    if ($found) { [version]$found.Matches[0].Groups[1].Value }
+}
+
+function Get-InstalledVersion([string]$Program) {
+    $PSNativeCommandUseErrorActionPreference = $false
+    $text = & $Program --version 2>$null | Select-Object -First 1
+    if ("$text" -match '(\d+\.\d+(\.\d+)?)') { [version]$Matches[1] }
+}
+
+function Test-Keep([string]$Program, $Floor) {
+    $script:BelowFloor = ''
+    if (-not (Has $Program)) { return $false }
+    $current = Get-InstalledVersion $Program
+    if ($Floor -and $current -and $current -lt $Floor) { $script:BelowFloor = " (was $current, below $Floor)"; return $false }
+    if ($Upgrade) { return $false }
+    Ok ("$Program $current".TrimEnd())
+    $true
+}
+
+function Test-Current([string]$Program, [string]$Version) {
+    if (-not (Has $Program)) { return $false }
+    $current = Get-InstalledVersion $Program
+    if (-not $current -or $current -lt [version]$Version) { return $false }
+    Ok "$Program $current"
+    $true
+}
+
+function Install-Winget([string]$Program, $Floor = $null) {
+    if (Test-Keep $Program $Floor) { return }
+    if (-not (Has winget)) { Fail-Step "$Program is missing or out of date and winget is not available: install $($WingetIds[$Program])"; return }
+    $arguments = @('install', '--exact', '--id', $WingetIds[$Program], '--silent', '--accept-package-agreements', '--accept-source-agreements')
+    $pinned = Get-Pinned $Program.ToUpper()
+    if ($pinned) { $arguments += @('--version', $pinned.TrimStart('v')) }
+    $PSNativeCommandUseErrorActionPreference = $false
+    winget @arguments | Out-Null
     Update-SessionPath
-    Installed 'node'
+    if (Has $Program) { Installed "$Program $(Get-InstalledVersion $Program)$script:BelowFloor" } else { Fail-Step "$Program is still missing after winget" }
 }
 
 function Install-Fleet([bool]$WithThurbox) {
-    $ready = (Has fleet) -and ((fleet --version) -match ' 3\.') -and (Has runtime-mux)
-    if ($ready -and (-not $WithThurbox -or (Has thurbox))) { Ok "fleet $((fleet --version).Split(' ')[1])"; return }
+    $parts = (Has runtime-mux) -and (-not $WithThurbox -or (Has thurbox))
+    $script:BelowFloor = ''
+    if ($parts -and (Test-Keep fleet (Get-Floor 'fleet-plugin.toml' '^requires_fleet *= *">= *([0-9.]+)"'))) { return }
+    $version = Resolve-Version FLEET 'https://api.github.com/repos/Thurbeen/thurbox/releases/latest' { param($release) $release.tag_name }
+    if ($parts -and (Test-Current fleet $version)) { return }
     $installer = Join-Path ([IO.Path]::GetTempPath()) 'thurbox-install.ps1'
-    Invoke-WebRequest "https://raw.githubusercontent.com/Thurbeen/thurbox/$FleetVersion/scripts/install.ps1" -OutFile $installer
-    $arguments = @('-NoProfile', '-File', $installer, '-Version', $FleetVersion)
+    Invoke-WebRequest "https://raw.githubusercontent.com/Thurbeen/thurbox/v$version/scripts/install.ps1" -OutFile $installer
+    $arguments = @('-NoProfile', '-File', $installer, '-Version', "v$version")
     if (-not $WithThurbox) { $arguments += '-FleetOnly' }
     & (Get-Process -Id $PID).Path @arguments
     if ($LASTEXITCODE -ne 0) { throw "Fleet's installer exited with $LASTEXITCODE" }
     Update-SessionPath
-    Installed "fleet $FleetVersion, runtime-mux$(if ($WithThurbox) { ', thurbox' })"
+    Installed "fleet $version$script:BelowFloor, runtime-mux$(if ($WithThurbox) { ', thurbox' })"
 }
 
 function Install-Psmux {
-    if (Has psmux) { Ok 'psmux'; return }
+    if ((Has psmux) -and -not $Upgrade) { Ok 'psmux'; return }
+    $pinned = Get-Pinned PSMUX
+    $uri = if ($pinned) { "https://api.github.com/repos/psmux/psmux/releases/tags/v$($pinned.TrimStart('v'))" } else { 'https://api.github.com/repos/psmux/psmux/releases/latest' }
+    try { $release = Invoke-Lookup $uri }
+    catch { throw "could not look up the psmux release at $uri (offline, or rate limited?); retry, set GITHUB_TOKEN for GitHub's limit, or pin one with `$env:THURSTACK_PSMUX_VERSION = '<version>'" }
+    $tag = $release.tag_name
     $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
-    $zip = Join-Path ([IO.Path]::GetTempPath()) "psmux-$PsmuxVersion-windows-$arch.zip"
-    Invoke-WebRequest "https://github.com/psmux/psmux/releases/download/$PsmuxVersion/psmux-$PsmuxVersion-windows-$arch.zip" -OutFile $zip
-    if ((Get-FileHash -Algorithm SHA256 $zip).Hash.ToLower() -ne $PsmuxSha256[$arch]) { Fail-Step 'psmux: checksum mismatch'; return }
-    $unpacked = Join-Path ([IO.Path]::GetTempPath()) "psmux-$PsmuxVersion"
+    $asset = $release.assets | Where-Object { $_.name -eq "psmux-$tag-windows-$arch.zip" } | Select-Object -First 1
+    $digest = if ($asset -and $asset.PSObject.Properties['digest']) { $asset.digest }
+    if (-not $digest) { throw "psmux $tag has no checksummed psmux-$tag-windows-$arch.zip" }
+    $zip = Join-Path ([IO.Path]::GetTempPath()) $asset.name
+    Invoke-WebRequest $asset.browser_download_url -OutFile $zip
+    if ("sha256:$((Get-FileHash -Algorithm SHA256 $zip).Hash.ToLower())" -ne $digest) { Fail-Step 'psmux: checksum mismatch'; return }
+    $unpacked = Join-Path ([IO.Path]::GetTempPath()) "psmux-$tag"
     Expand-Archive -Force $zip $unpacked
     New-Item -ItemType Directory -Force -Path $FleetBinDir | Out-Null
     Get-ChildItem -Recurse -Filter *.exe $unpacked | Copy-Item -Destination $FleetBinDir -Force
     Update-SessionPath
     if (-not (Has psmux)) { $env:Path = "$env:Path;$FleetBinDir" }
-    Installed "psmux $PsmuxVersion"
+    Installed "psmux $tag"
 }
 
 function Install-Thurview {
-    if (Has thurview) { Ok 'thurview'; return }
-    npm install --global --no-fund --no-audit --loglevel=error "thurview@$ThurviewVersion" | Out-Null
+    if (Test-Keep thurview $null) { return }
+    $version = Resolve-Version THURVIEW 'https://registry.npmjs.org/thurview/latest' { param($package) $package.version }
+    if (Test-Current thurview $version) { return }
+    npm install --global --no-fund --no-audit --loglevel=error "thurview@$version" | Out-Null
     Update-SessionPath
-    Installed "thurview $ThurviewVersion"
+    Installed "thurview $version"
+}
+
+function Get-LatestRelease {
+    (Invoke-Lookup 'https://api.github.com/repos/Thurbeen/thurstack/releases/latest').tag_name
 }
 
 function Install-Checkout {
+    $target = $Ref
     if (Test-Path (Join-Path $Checkout '.git')) {
-        if (-not $Ref) { Ok "thurstack $(git -C $Checkout rev-parse HEAD)"; return }
+        if (-not $Ref -and -not $Upgrade) { Ok "thurstack $(git -C $Checkout rev-parse HEAD)"; return }
         git -C $Checkout fetch --quiet --tags origin
-        if ((git -C $Checkout rev-parse HEAD) -eq (git -C $Checkout rev-parse "$Ref^{commit}")) { Ok "thurstack $Ref"; return }
+        if (-not $target) { $target = Get-LatestRelease }
+        if ((git -C $Checkout rev-parse HEAD) -eq (git -C $Checkout rev-parse "$target^{commit}")) { Ok "thurstack $target"; return }
         $script:CheckoutUpgraded = $true
     } else {
         New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
         git clone --quiet $Repository $Checkout
     }
-    $target = if ($Ref) { $Ref } else { (Invoke-RestMethod 'https://api.github.com/repos/Thurbeen/thurstack/releases/latest').tag_name }
+    if (-not $target) { $target = Get-LatestRelease }
     git -C $Checkout checkout --quiet --detach $target
     Installed "thurstack $target in $Checkout"
 }
@@ -232,8 +291,9 @@ function Install-Skills([string[]]$AgentList) {
         if ($AgentList -contains 'claude-code' -and -not (Test-Path (Join-Path $HOME ".claude\skills\$($skill.Name)"))) { $present = $false }
     }
     if ($present -and -not $script:CheckoutUpgraded) { Ok 'thurstack skills'; return }
+    $version = Resolve-Version SKILLS 'https://registry.npmjs.org/skills/latest' { param($package) $package.version }
     Push-Location $HOME
-    try { npx --yes "skills@$SkillsCliVersion" add $Checkout --global --skill '*' --agent universal @(if ($AgentList -contains 'claude-code') { 'claude-code' }) --yes | Out-Null }
+    try { npx --yes "skills@$version" add $Checkout --global --skill '*' --agent universal @(if ($AgentList -contains 'claude-code') { 'claude-code' }) --yes | Out-Null }
     finally { Pop-Location }
     Installed "thurstack skills for $($AgentList -join ' ')"
 }
@@ -322,13 +382,13 @@ Update-SessionPath
 try { $choices = Resolve-Choices } catch { Write-Error "setup: $($_.Exception.Message)" -ErrorAction Continue; exit 2 }
 
 Invoke-Step 'git' { Install-Winget git }
+Invoke-Step 'checkout' { Install-Checkout }
 Invoke-Step 'jq' { Install-Winget jq }
-Invoke-Step 'node' { Install-Node }
+Invoke-Step 'node' { Install-Winget node (Get-Floor 'package.json' '"node": *">= *([0-9.]+)"') }
 foreach ($forge in $choices.forges) { Invoke-Step $forge { Install-Winget (@{ github = 'gh'; gitlab = 'glab' }[$forge]) } }
 Invoke-Step 'fleet' { Install-Fleet $choices.thurbox }
 Invoke-Step 'psmux' { Install-Psmux }
 Invoke-Step 'thurview' { Install-Thurview }
-Invoke-Step 'checkout' { Install-Checkout }
 Invoke-Step 'skills' { Install-Skills $choices.agents }
 Invoke-Step 'config' { Set-FleetConfig $choices.forges }
 Invoke-Step 'logins' { Confirm-Logins $choices.forges }

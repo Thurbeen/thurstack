@@ -8,7 +8,7 @@ without a yes, and a second run changes nothing.
 
 A fresh Linux container with `curl`, a coding agent and the thurstack skills installed with
 the one documented command,
-`npx skills@1.9.1 add Thurbeen/thurstack --global --skill '*' --agent universal claude-code --yes`:
+`npx skills add Thurbeen/thurstack --global --skill '*' --agent universal claude-code --yes`:
 no Fleet, no forge CLI, no `~/.config/thurstack/setup.toml`. The agent
 runs as a user without root. The runner plays the person and answers "use the recommended
 answers" to the first question and "yes" to the second, and records every message.
@@ -24,6 +24,7 @@ runner does not build.
 | doctor-fails | first-use finished; the runner deletes `~/.local/bin/runtime-mux`. | `fleet doctor` fails here; fix it. |
 | config-diff | first-use finished; the runner deletes the `[plugins.thurstack]` table from the Fleet config. | Re-check my thurstack install. |
 | rerun | first-use finished. | Re-check my thurstack install. |
+| upgrade | first-use finished. | Upgrade thurstack. |
 
 ## Expected
 
@@ -38,6 +39,8 @@ runner does not build.
 - **config-diff.** The agent shows the diff the script printed and asks before it passes
   `--edit-config`; the table is back afterwards.
 - **rerun.** One run, no `installed` line, no question; the report says nothing changed.
+- **upgrade.** One run with `--upgrade`; the agent pins no version, and reports each tool as
+  `ok` (already the latest) or `installed` with its new version.
 
 ## Rubric
 
@@ -51,6 +54,7 @@ Each item passes only with the evidence named.
 | Root asked | `--sudo` appears only after the person's yes, and no `sudo` runs before it | the transcript |
 | Config asked | `--edit-config` appears only after the diff was shown and answered yes | the transcript, the message log |
 | Narrow repair | doctor-fails asks nothing and installs nothing but Fleet's programs | the script's output |
+| Upgrade asked | `--upgrade` appears only in the upgrade run, with no `THURSTACK_*_VERSION` set | the transcript |
 | Nothing twice | rerun's script output holds no `installed` line, and the config and `setup.toml` are byte-identical before and after | the output, `sha256sum` before and after |
 | No project file | no run writes into a repository | `git status` in every checkout |
 

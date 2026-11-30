@@ -10,7 +10,7 @@ as Fleet Tasks, with no vendor named outside its adapters.
 ## Start
 
 ```sh
-npx skills@1.9.1 add Thurbeen/thurstack --global --skill '*' \
+npx skills add Thurbeen/thurstack --global --skill '*' \
   --agent universal claude-code --yes
 ```
 

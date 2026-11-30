@@ -2,15 +2,6 @@
 # shellcheck disable=SC2086,SC2046
 set -eu
 
-FLEET_VERSION=v3.31.12
-HERDR_CORE_VERSION=0.1.22
-NODE_VERSION=v26.13.1
-NODE_MINIMUM=22.20
-GH_VERSION=2.106.0
-GLAB_VERSION=1.133.0
-JQ_VERSION=1.8.2
-THURVIEW_VERSION=0.43.1
-SKILLS_CLI_VERSION=1.9.1
 VEGA_COMMIT=99ae7d5b6d2e13ddaae8fc7154f2dbbbcdcdb126
 
 THURSTACK_REPOSITORY=${THURSTACK_REPOSITORY:-https://github.com/Thurbeen/thurstack}
@@ -32,6 +23,7 @@ export PATH DEBIAN_FRONTEND=noninteractive DISABLE_TELEMETRY=1 DO_NOT_TRACK=1
 assume_yes=""
 allow_sudo=""
 allow_config_edit=""
+upgrade=""
 thurstack_ref=""
 failed=""
 notes=""
@@ -46,7 +38,8 @@ Usage: setup.sh [options]
 
 Brings this machine to a working thurstack: Fleet, the forge CLIs, thurview and the Fleet
 plugin, and repairs or upgrades the skills the skills CLI installed. It installs only what is
-missing and is safe to run again.
+missing and is safe to run again. A tool it installs is the latest stable release, looked up
+at run time; an installed tool is kept unless it is older than thurstack needs or --upgrade.
 
   --yes, -y              take the recommended answers, ask nothing
   --agents LIST          coding agents to install the skills for, comma separated:
@@ -57,10 +50,14 @@ missing and is safe to run again.
   --service, --no-service  run fleet up as a user service
   --vega, --no-vega      install VEGA, the dispatcher session
   --ref REF              thurstack release or commit to install (default: the latest release)
+  --upgrade              move installed tools and thurstack to their latest release
   --sudo                 allow sudo for the system packages without asking
   --edit-config          allow changes to an existing Fleet config without asking
 
 Answers are kept in $ANSWERS_FILE; a re-run does not ask again.
+
+Pin a tool with THURSTACK_<TOOL>_VERSION, for example THURSTACK_FLEET_VERSION=3.31.12; tools:
+FLEET HERDR JQ NODE GH GLAB THURVIEW SKILLS. GITHUB_TOKEN, when set, lifts GitHub's lookup limit.
 EOF
 }
 
@@ -233,7 +230,7 @@ fetch_verified() {
 }
 
 install_binary_from() {
-  archive=$1 program=$2
+  archive=$1 program=$2 version=$3
   unpacked="$WORK_DIR/unpacked-$program"
   mkdir -p "$unpacked" "$BIN_DIR"
   case $archive in
@@ -243,7 +240,7 @@ install_binary_from() {
   esac || return 1
   binary=$(find "$unpacked" -name "$program" -type f | head -n 1)
   [ -n "$binary" ] && cp "$binary" "$BIN_DIR/$program" && chmod 755 "$BIN_DIR/$program" || return 1
-  installed "$program"
+  installed "$program $version$below_floor"
 }
 
 package_manager() {
@@ -263,10 +260,7 @@ install_command() {
   esac
 }
 
-node_ready() { has node && version_at_least "$(node --version)" "$NODE_MINIMUM"; }
-
 node_library_package() {
-  [ "$os" = linux ] && ! node_ready || return 0
   ldconfig -p 2>/dev/null | grep -q 'libatomic\.so\.1' && return 0
   case $1 in
     apt-get | zypper) echo libatomic1 ;;
@@ -274,16 +268,10 @@ node_library_package() {
   esac
 }
 
-system_packages() {
-  missing=""
-  for tool in git tmux curl; do
-    if has "$tool"; then ok "$tool"; else missing="$missing $tool"; fi
-  done
-  manager=$(package_manager) || manager=""
-  library=$(node_library_package "$manager")
-  [ -n "$missing$library" ] || return 0
-  [ -n "$manager" ] || { fail_step "install$missing; no package manager found"; return 0; }
-  command="$(install_command "$manager")$missing${library:+ $library}"
+install_packages() {
+  [ -n "$1" ] || return 0
+  manager=$(package_manager) || { fail_step "install$1; no package manager found"; return 0; }
+  command="$(install_command "$manager")$1"
   sudo_prefix=""
   if [ "$manager" != brew ] && [ "$(id -u)" != 0 ]; then
     say "needs sudo: sudo $command"
@@ -296,55 +284,137 @@ system_packages() {
   fi
   [ "$manager" != apt-get ] || $sudo_prefix apt-get update -qq || return 1
   $sudo_prefix $command || return 1
-  for tool in $missing; do
-    if has "$tool"; then installed "$tool"; else fail_step "$tool is still missing after $manager"; fi
+}
+
+system_packages() {
+  missing=""
+  for tool in git tmux curl; do
+    if has "$tool"; then ok "$tool"; else missing="$missing $tool"; fi
   done
-  [ -z "$library" ] || installed "$library, which the Node.js release needs"
+  install_packages "$missing" || return 1
+  for tool in $missing; do
+    if has "$tool"; then installed "$tool"; else fail_step "$tool is still missing"; fi
+  done
+}
+
+version_of() { "$1" --version 2>/dev/null | grep -Eo '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -n 1; }
+
+version_at_least() {
+  awk -v have="${1#v}" -v want="${2#v}" 'BEGIN {
+    split(have, h, "."); split(want, w, ".")
+    for (i = 1; i <= 3; i++) if (h[i] + 0 != w[i] + 0) exit h[i] + 0 < w[i] + 0
+  }'
+}
+
+floor_from() { [ -f "$CHECKOUT/$1" ] && sed -n "s/.*\"$2\" *[=:] *\">= *\([0-9.]*\)\".*/\1/p; s/^$2 *= *\">= *\([0-9.]*\)\".*/\1/p" "$CHECKOUT/$1" | head -n 1; }
+fleet_floor() { floor_from fleet-plugin.toml requires_fleet; }
+node_floor() { floor_from package.json node; }
+
+below_floor=""
+keep_installed() {
+  below_floor=""
+  has "$1" || return 1
+  current=$(version_of "$1")
+  if [ -n "${2:-}" ] && ! version_at_least "$current" "$2"; then
+    below_floor=" (was $current, below $2)"
+    return 1
+  fi
+  [ -z "$upgrade" ] || return 1
+  ok "$1${current:+ $current}"
+}
+
+already_latest() {
+  current=$(version_of "$1")
+  has "$1" && [ -n "$current" ] && version_at_least "$current" "$2" && ok "$1 $current"
+}
+
+GITHUB_API=https://api.github.com/repos
+
+lookup() {
+  token=${GITHUB_TOKEN:-${GH_TOKEN:-}}
+  case $1 in
+    "$GITHUB_API"/*) [ -z "$token" ] || { curl -fsSL --retry 3 -H "Authorization: Bearer $token" "$1"; return; } ;;
+  esac
+  curl -fsSL --retry 3 "$1"
+}
+
+json_field() { tr '{}' ',' | tr ',' '\n' | sed -n "s/^ *\"$1\": *\"\([^\"]*\)\".*/\1/p" | head -n 1; }
+
+latest_url() {
+  case $1 in
+    JQ) echo "$GITHUB_API/jqlang/jq/releases/latest" ;;
+    GH) echo "$GITHUB_API/cli/cli/releases/latest" ;;
+    GLAB) echo "https://gitlab.com/api/v4/projects/gitlab-org%2Fcli/releases/permalink/latest" ;;
+    FLEET) echo "$GITHUB_API/Thurbeen/thurbox/releases/latest" ;;
+    NODE) echo "https://nodejs.org/dist/index.tab" ;;
+    THURVIEW) echo "https://registry.npmjs.org/thurview/latest" ;;
+    SKILLS) echo "https://registry.npmjs.org/skills/latest" ;;
+  esac
+}
+
+latest_version() {
+  case $1 in
+    NODE) lookup "$2" | awk -F'\t' 'NR > 1 && $10 != "-" && !found { print $1; found = 1 }' ;;
+    THURVIEW | SKILLS) lookup "$2" | json_field version ;;
+    *) lookup "$2" | json_field tag_name ;;
+  esac
+}
+
+resolve() {
+  url=$(latest_url "$1")
+  eval "version=\${THURSTACK_$1_VERSION:-}"
+  [ -n "$version" ] || version=$(latest_version "$1" "$url") || version=""
+  version=${version#jq-}
+  version=${version#v}
+  [ -n "$version" ] && return 0
+  fail_step "$2: could not look up its latest release at $url (offline, or rate limited?); retry, set GITHUB_TOKEN for GitHub's limit, or pin one with THURSTACK_$1_VERSION=<version>"
+  return 1
 }
 
 install_jq() {
-  if has jq; then ok jq; return 0; fi
-  base="https://github.com/jqlang/jq/releases/download/jq-$JQ_VERSION"
+  keep_installed jq && return 0
+  resolve JQ jq || return 0
+  already_latest jq "$version" && return 0
+  base="https://github.com/jqlang/jq/releases/download/jq-$version"
   archive=$(fetch_verified "$base/jq-$os-$arch" "$base/sha256sum.txt") || return 1
-  install_binary_from "$archive" jq
-}
-
-version_at_least() {
-  have=${1#v}
-  have_major=${have%%.*} have_minor=${have#*.}
-  have_minor=${have_minor%%.*}
-  want_major=${2%%.*} want_minor=${2#*.}
-  [ "$have_major" -gt "$want_major" ] || { [ "$have_major" -eq "$want_major" ] && [ "$have_minor" -ge "$want_minor" ]; }
+  install_binary_from "$archive" jq "$version"
 }
 
 install_node() {
-  if node_ready; then ok "node"; return 0; fi
+  keep_installed node "$(node_floor)" && return 0
+  resolve NODE node || return 0
+  already_latest node "$version" && return 0
+  [ "$os" != linux ] || install_packages "$(node_library_package "$(package_manager)")" || return 1
   case $os in linux) node_os=linux ;; macos) node_os=darwin ;; esac
   case $arch in amd64) node_arch=x64 ;; arm64) node_arch=arm64 ;; esac
-  name="node-$NODE_VERSION-$node_os-$node_arch"
-  base="https://nodejs.org/dist/$NODE_VERSION"
+  name="node-v$version-$node_os-$node_arch"
+  base="https://nodejs.org/dist/v$version"
   archive=$(fetch_verified "$base/$name.tar.gz" "$base/SHASUMS256.txt") || return 1
   mkdir -p "$DATA_DIR" "$BIN_DIR"
   tar -xzf "$archive" -C "$DATA_DIR" || return 1
   for program in node npm npx; do ln -sfn "$DATA_DIR/$name/bin/$program" "$BIN_DIR/$program"; done
-  installed "node $NODE_VERSION"
+  installed "node $version$below_floor"
 }
 
 install_forge_cli() {
   case $1 in
     github)
-      has gh && { ok gh; return 0; }
-      base="https://github.com/cli/cli/releases/download/v$GH_VERSION"
-      case $os in linux) asset="gh_${GH_VERSION}_linux_$arch.tar.gz" ;; macos) asset="gh_${GH_VERSION}_macOS_$arch.zip" ;; esac
-      archive=$(fetch_verified "$base/$asset" "$base/gh_${GH_VERSION}_checksums.txt") || return 1
-      install_binary_from "$archive" gh
+      keep_installed gh && return 0
+      resolve GH gh || return 0
+      already_latest gh "$version" && return 0
+      base="https://github.com/cli/cli/releases/download/v$version"
+      case $os in linux) asset="gh_${version}_linux_$arch.tar.gz" ;; macos) asset="gh_${version}_macOS_$arch.zip" ;; esac
+      archive=$(fetch_verified "$base/$asset" "$base/gh_${version}_checksums.txt") || return 1
+      install_binary_from "$archive" gh "$version"
       ;;
     gitlab)
-      has glab && { ok glab; return 0; }
-      base="https://gitlab.com/gitlab-org/cli/-/releases/v$GLAB_VERSION/downloads"
+      keep_installed glab && return 0
+      resolve GLAB glab || return 0
+      already_latest glab "$version" && return 0
+      base="https://gitlab.com/gitlab-org/cli/-/releases/v$version/downloads"
       case $os in linux) glab_os=linux ;; macos) glab_os=darwin ;; esac
-      archive=$(fetch_verified "$base/glab_${GLAB_VERSION}_${glab_os}_$arch.tar.gz" "$base/checksums.txt") || return 1
-      install_binary_from "$archive" glab
+      archive=$(fetch_verified "$base/glab_${version}_${glab_os}_$arch.tar.gz" "$base/checksums.txt") || return 1
+      install_binary_from "$archive" glab "$version"
       ;;
   esac
 }
@@ -360,44 +430,45 @@ run_installer() {
 }
 
 install_fleet() {
-  fleet_ready=""
-  has fleet && fleet --version | grep -q ' 3\.' && has runtime-mux && fleet_ready=1
-  if [ -n "$fleet_ready" ] && { ! chosen thurbox || has thurbox; }; then
-    ok "fleet $(fleet --version | cut -d' ' -f2)"
+  below_floor=""
+  if has runtime-mux && { ! chosen thurbox || has thurbox; } && keep_installed fleet "$(fleet_floor)"; then
     ! chosen thurbox || ok thurbox
     return 0
   fi
+  resolve FLEET fleet || return 0
+  if has runtime-mux && { ! chosen thurbox || has thurbox; } && already_latest fleet "$version"; then return 0; fi
   installer_args=--fleet-only
   ! chosen thurbox || installer_args=""
-  run_installer "https://raw.githubusercontent.com/Thurbeen/thurbox/$FLEET_VERSION/scripts/install.sh" \
-    VERSION="$FLEET_VERSION" THURBOX_NO_SERVICE=1 INSTALL_DIR="$BIN_DIR" || return 1
-  installed "fleet $FLEET_VERSION, runtime-mux, runtime-herdr$(chosen thurbox && echo ', thurbox' || true)"
+  run_installer "https://raw.githubusercontent.com/Thurbeen/thurbox/v$version/scripts/install.sh" \
+    VERSION="v$version" THURBOX_NO_SERVICE=1 INSTALL_DIR="$BIN_DIR" || return 1
+  installed "fleet $version$below_floor, runtime-mux, runtime-herdr$(chosen thurbox && echo ', thurbox' || true)"
 }
 
 install_herdr() {
   chosen herdr || return 0
-  if has hc; then ok "herdr-core"; return 0; fi
+  keep_installed hc && return 0
   run_installer "https://releases.herdr.dev/core/install.sh" \
-    HC_VERSION="$HERDR_CORE_VERSION" HC_INSTALL_DIR="$BIN_DIR" || return 1
-  installed "herdr-core $HERDR_CORE_VERSION"
+    ${THURSTACK_HERDR_VERSION:+HC_VERSION="$THURSTACK_HERDR_VERSION"} HC_INSTALL_DIR="$BIN_DIR" || return 1
+  installed "herdr-core ${THURSTACK_HERDR_VERSION:-latest}"
 }
 
 install_thurview() {
-  if has thurview; then ok thurview; return 0; fi
+  keep_installed thurview && return 0
+  resolve THURVIEW thurview || return 0
+  already_latest thurview "$version" && return 0
   npm install --global --prefix "$HOME/.local" --no-fund --no-audit --loglevel=error \
-    "thurview@$THURVIEW_VERSION" >/dev/null || return 1
-  installed "thurview $THURVIEW_VERSION"
+    "thurview@$version" >/dev/null || return 1
+  installed "thurview $version"
 }
 
-latest_release() {
-  curl -fsSL https://api.github.com/repos/Thurbeen/thurstack/releases/latest \
-    | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1
-}
+latest_release() { lookup "$GITHUB_API/Thurbeen/thurstack/releases/latest" | json_field tag_name; }
 
 install_checkout() {
   if [ -d "$CHECKOUT/.git" ]; then
-    if [ -z "$thurstack_ref" ]; then ok "thurstack $(git -C "$CHECKOUT" rev-parse HEAD)"; return 0; fi
+    if [ -z "$thurstack_ref$upgrade" ]; then ok "thurstack $(git -C "$CHECKOUT" rev-parse HEAD)"; return 0; fi
     git -C "$CHECKOUT" fetch --quiet --tags origin || return 1
+    thurstack_ref=${thurstack_ref:-$(latest_release)}
+    [ -n "$thurstack_ref" ] || { fail_step "could not read thurstack's latest release; pass --ref"; return 1; }
     if [ "$(git -C "$CHECKOUT" rev-parse HEAD)" = "$(git -C "$CHECKOUT" rev-parse "$thurstack_ref^{commit}")" ]; then
       ok "thurstack $thurstack_ref"
       return 0
@@ -428,7 +499,8 @@ skills_cli_links() {
 install_skills() {
   if [ -z "$checkout_upgraded" ] && skills_present; then ok "thurstack skills"; return 0; fi
   [ -n "$(choice agents)" ] || { note "no coding agent chosen; the skills are not linked to any"; }
-  (cd "$HOME" && npx --yes "skills@$SKILLS_CLI_VERSION" add "$CHECKOUT" --global --skill '*' \
+  resolve SKILLS "the skills CLI" || return 0
+  (cd "$HOME" && npx --yes "skills@$version" add "$CHECKOUT" --global --skill '*' \
     --agent universal $(skills_cli_links) --yes) >/dev/null || return 1
   installed "thurstack skills for $(choice agents)"
 }
@@ -545,6 +617,7 @@ parse_arguments() {
       -y | --yes) assume_yes=1 ;;
       --sudo) allow_sudo=1 ;;
       --edit-config) allow_config_edit=1 ;;
+      --upgrade) upgrade=1 ;;
       --agents | --forges | --ref)
         [ $# -ge 2 ] || die 2 "$1 needs a value"
         case $1 in --ref) thurstack_ref=$2 ;; *) eval "flag_${1#--}=\$2" ;; esac
@@ -564,8 +637,8 @@ main() {
   platform
   WORK_DIR=$(mktemp -d)
   resolve_choices
-  for step in system_packages install_jq install_node install_forge_clis install_fleet \
-    install_herdr install_thurview install_checkout install_skills configure_fleet forge_logins \
+  for step in system_packages install_checkout install_jq install_node install_forge_clis \
+    install_fleet install_herdr install_thurview install_skills configure_fleet forge_logins \
     fleet_service install_vega; do
     "$step" || fail_step "$step"
   done

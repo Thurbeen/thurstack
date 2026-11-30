@@ -107,6 +107,7 @@ jobs:
         scenario: [fresh, partial]
     env:
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      GITHUB_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Fresh machine, then a re-run that must change and ask nothing
@@ -125,6 +126,7 @@ jobs:
     runs-on: macos-latest
     env:
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      GITHUB_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: bash scripts/test/setup-e2e.sh fresh --ref "$HEAD_SHA"
@@ -135,6 +137,7 @@ jobs:
     runs-on: windows-latest
     env:
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      GITHUB_TOKEN: ${{ github.token }}
     defaults:
       run:
         shell: pwsh

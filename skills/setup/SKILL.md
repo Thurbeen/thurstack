@@ -15,7 +15,13 @@ The skills CLI already installed the skills; this skill does the rest. One scrip
 work, shipped in this skill's folder: `scripts/setup.sh` on Linux and macOS, `scripts/setup.ps1`
 on Windows. It detects first and installs only what is missing, so running it again is always
 safe (`idempotent-steps`). It reinstalls the skills only to repair a missing one or to upgrade
-them with `--ref`. This file says when to run it, how, and what to do with its output.
+them with `--ref` or `--upgrade`. This file says when to run it, how, and what to do with its
+output.
+
+It pins no version. What it installs is the latest stable release, looked up at run time; an
+installed tool is kept unless it is older than the checkout needs (`requires_fleet`,
+`engines.node`) or the run passes `--upgrade`. `THURSTACK_<TOOL>_VERSION` pins a tool; the
+script's `--help` lists them.
 
 ## 1. When
 
@@ -26,6 +32,7 @@ Run it when any of these holds, and only then (`least-work`):
   (`fleet list plugins --json`).
 - A command a stage needs is not found.
 - The person asks to install, set up, repair or re-check thurstack.
+- The person asks to upgrade thurstack or its tools: pass `--upgrade` (`-Upgrade` on Windows).
 
 A project never needs it: setup writes nothing into a repository.
 
@@ -71,6 +78,7 @@ answers as parameters (`-Agents a,b -Forges x -Thurbox` ...).
 
 Each line starts with `ok`, `installed`, `note` or `failed`; `fleet doctor`'s report follows.
 Report what was installed, every `note` the person must act on, and every `failed` line with
-its reason (`report-faithfully`, `no-silent-skips`). The script exits non-zero when a step
+its reason (`report-faithfully`, `no-silent-skips`). A `failed` line that could not look up a
+release says how to get past it; pass that on, and never pin a version on your own. The script exits non-zero when a step
 failed or `fleet doctor` reports a failure: fix the cause, then run it again. A run that changes
 nothing prints no `installed` line.

@@ -10,8 +10,49 @@
   "internalChecksFilter": "strict",
   "osvVulnerabilityAlerts": true,
   "packageRules": [
-    { "matchManagers": ["github-actions"], "pinDigests": true },
-    { "matchPackageNames": ["*"], "semanticCommitType": "fix" },
-    { "matchManagers": ["npm"], "minimumReleaseAge": "14 days" }
+    {
+      "matchManagers": ["github-actions"],
+      "pinDigests": true
+    },
+    {
+      "matchPackageNames": ["*"],
+      "semanticCommitType": "fix"
+    },
+    {
+      "matchManagers": ["npm"],
+      "minimumReleaseAge": "14 days"
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Fleet release the plugin's end-to-end tests download in CI",
+      "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
+      "matchStrings": ["FLEET_VERSION: (?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "depNameTemplate": "Thurbeen/thurbox",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "thurview version the review engine reference pins",
+      "managerFilePatterns": ["/^skills/review/references/engines/thurview\\.md$/"],
+      "matchStrings": ["thurview@(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "depNameTemplate": "thurview",
+      "datasourceTemplate": "npm"
+    },
+    {
+      "customType": "regex",
+      "description": "VEGA commit the setup scripts install",
+      "managerFilePatterns": ["/^skills/setup/scripts/setup\\.(sh|ps1)$/"],
+      "matchStrings": [
+        "VEGA_COMMIT=(?<currentDigest>[0-9a-f]{40})",
+        "\\$VegaCommit = '(?<currentDigest>[0-9a-f]{40})'"
+      ],
+      "depNameTemplate": "vega",
+      "packageNameTemplate": "https://github.com/Thurbeen/vega",
+      "currentValueTemplate": "main",
+      "datasourceTemplate": "git-refs"
+    }
   ]
 }
