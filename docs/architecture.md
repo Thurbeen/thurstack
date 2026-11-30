@@ -7,7 +7,7 @@ plugin that turns tickets, alerts and open changes into Fleet Tasks that run tho
 
 | Part | Where | What it does | Doc |
 | --- | --- | --- | --- |
-| Skills | `skills/` | The router, the stage skills, fleet-worker, principles, setup, docs, unslop. | [skills](skills.md) |
+| Skills | `skills/` | The router, the stage skills, fleet-worker, principles, setup, docs, unslop, test-strategy. | [skills](skills.md) |
 | Playbooks | `skills/thurstack/playbooks/` | Which stages a kind of work goes through, and where it stops for a person. | [playbooks](playbooks.md) |
 | Fleet contract | `skills/fleet-worker/`, `templates/` | How a stage talks to Fleet: brief, declarations, Questions, inbox, result. | [fleet](fleet.md) |
 | Plugin | `plugin/` | Five resource kinds that create and chain the Tasks, with ports and adapters. | [plugin](plugin/README.md) |

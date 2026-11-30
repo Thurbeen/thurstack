@@ -31,7 +31,9 @@ From a plan to a proven change on a branch, ready to publish.
 
 1. **Failing test first.** Write the end-to-end test for the first acceptance criterion (or
    the bug report) and run it. It must fail, and for the reason the criterion describes, not a
-   typo or an import. A refactor instead pins today's behaviour with passing tests.
+   typo or an import. A refactor instead pins today's behaviour with passing tests. The other
+   kinds refine chose are set up with the test-strategy skill's `set-up` mode: each proven to
+   fail when its risk happens, wired into the gate, recorded in the `## Tests` table.
 2. **Fan out** per the plan's units:
    - short units go to subagents: read-only ones share the checkout, a unit that writes gets
      its own worktree; a fresh subagent with no build context reviews each unit;
@@ -72,4 +74,4 @@ repository; refine and diagnose find these with `git log --grep='Solution:'`.
 
 Principles: `test-first`, `prove-it-works`, `simplest-solution`, `no-comments`,
 `small-commits`, `docs-follow-code`, `check-versions`, `fan-out`, `change-through-git`,
-`idempotent-steps`, `least-work`, `lessons-become-checks`.
+`idempotent-steps`, `least-work`, `lessons-become-checks`, `tests-earn-their-place`.

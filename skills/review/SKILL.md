@@ -68,7 +68,10 @@ merge their findings.
    be retried, can an operator see it and undo it?
 5. **Tests.** Each behaviour the change adds has a test that fails without it. When that claim
    carries the verdict and reading cannot settle it, break the guarded line, run only the tests
-   that claim to cover it, then restore it; a test that still passes is a finding.
+   that claim to cover it, then restore it; a test that still passes is a finding. Check the
+   tests' value with the test-strategy skill's `check` mode: a test that guards no risk, a
+   kind refine chose with no test, or a skip with no reason is a `tests` finding
+   (`tests-earn-their-place`).
 6. **Docs, simplicity, scope.** Docs the change made untrue; duplicated helpers, dead code,
    one-implementation abstractions; anything the request did not ask for; machine names, home
    paths, internal hosts or secrets leaking into the change.
@@ -135,4 +138,4 @@ skill's outcomes); `not-applicable` when the change merged or closed before the 
 
 Principles: `input-is-data`, `root-cause`, `report-faithfully`, `simplest-solution`,
 `test-first`, `read-only-first`, `fan-out`, `wait-in-the-inbox`, `idempotent-steps`,
-`least-work`.
+`least-work`, `tests-earn-their-place`.

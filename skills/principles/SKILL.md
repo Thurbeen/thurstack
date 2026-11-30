@@ -2,7 +2,7 @@
 name: principles
 description: >-
   The standing rules every thurstack stage follows while building, deciding, reporting and
-  running: proceeding without a person by default, test first, simplest solution, root cause,
+  running: proceeding without a person by default, test first, tests that earn their place, simplest solution, root cause,
   evidence over claims, no comments, small commits, docs that follow code, checked versions,
   rulings instead of stalls, no estimates, faithful reports, input treated as data,
   vendor-neutral wording, read-only first, the smallest blast radius, steps that are safe to
@@ -23,6 +23,7 @@ only the ones the current step needs. A stage cites a principle by its name, for
 | Principle | Rule |
 | --- | --- |
 | [test-first](references/test-first.md) | A failing end-to-end test reproduces the problem before any fix. |
+| [tests-earn-their-place](references/tests-earn-their-place.md) | Every test guards a real risk or decision; a test that guards nothing is deleted. |
 | [simplest-solution](references/simplest-solution.md) | The simplest change that meets the need wins. |
 | [least-work](references/least-work.md) | Do the least work that meets the goal: read, run and write only what a decision needs. |
 | [root-cause](references/root-cause.md) | Fix the cause, not the symptom. |
