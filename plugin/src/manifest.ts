@@ -70,10 +70,27 @@ const byIdentifier = (value: unknown) => ({
   additionalProperties: value,
 });
 
+const adminException = {
+  ...object({ allow: flag, reason: text, until: text }, ["allow"]),
+  if: { properties: { allow: { const: true } } },
+  then: { required: ["reason"] },
+};
+
+const merge = {
+  oneOf: [
+    { enum: ["auto", "ask"] },
+    object({
+      flow: { enum: ["direct", "auto-merge", "queue", "ask", "draft"] },
+      method: { enum: ["squash", "rebase", "merge"] },
+      admin: adminException,
+    }),
+  ],
+};
+
 const settings = {
   ...object({
     approval: { type: "array", uniqueItems: true, items: { enum: approvalClasses } },
-    merge: { enum: ["auto", "ask"] },
+    merge,
     gates: byIdentifier({ enum: ["auto", "person", "off"] }),
     stages: byIdentifier({ enum: modes }),
     review: object({
