@@ -271,7 +271,7 @@ node_library_package() {
 install_packages() {
   [ -n "$1" ] || return 0
   manager=$(package_manager) || { fail_step "install$1; no package manager found"; return 0; }
-  command="$(install_command "$manager")$1"
+  command="$(install_command "$manager") $1"
   sudo_prefix=""
   if [ "$manager" != brew ] && [ "$(id -u)" != 0 ]; then
     say "needs sudo: sudo $command"
