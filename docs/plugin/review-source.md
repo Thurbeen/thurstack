@@ -67,9 +67,9 @@ source skips it; `filters.workerChanges: true` reviews it anyway.
 | --- | --- |
 | `phase` | `Listing`, or `Suspended`. |
 | `observedGeneration` | The spec generation the last pass read. |
-| `account` | The login `filters.ownChanges` compares with: `forge.login`, or the one read, with `checkedAt`. When the read fails, `unknown` holds why and when, and the plugin asks again after `pollMs`. |
+| `account` | The login `filters.ownChanges` compares with: `forge.login`, or the one read, with `checkedAt`. When the read fails, `unknown` holds why and when, and the plugin asks again after `pollMs`. It holds the `tokenEnv` it was read with, and is read again when `forge.tokenEnv` changes. |
 | `repositories.<project>` | `listedAt`, the last complete listing, and `open`, the changes it held; `unknown` (`why`, `at`) when the last try failed. |
-| `changes.<project>#<number>` | An open change: `project`, `number`, `url`, `head`, `base`, `headAt` once known, the filter that `excluded` it, its `review`, and `elsewhere` when another source's Review has it. Past 200, the changes the filters admit that have no Review yet are kept first. |
+| `changes.<project>#<number>` | An open change: `project`, `number`, `url`, `head`, `base`, `headAt` once known, the filter that `excluded` it, its `review`, and `elsewhere` when another source's Review has it. Past 200, the changes with a Review are kept first, then the ones the filters admit, so a Review never loses its change. No Review is created past 200. |
 | `headDates.<project>#<number>` | The head commit's date read for `filters.staleAfterDays`: `head` and `at`, kept for up to 1000 changes, so a date is read once per head. |
 | `conditions` | `Listed` (every repository has a complete listing), `Overlap` (a change already has a Review another source created; it is reviewed once, under that source's settings. Before it creates a Review, the source reads that name on the next pass, 5 seconds later, for up to 100 changes the filters admit, never a draft or an excluded change, and creates up to 20 a pass) and `NeedsAttention` (`TooMany` past 200 open changes, `AccountUnknown` when the token's login cannot be read, `InvalidSpec`, `VerbRefused`, `StoreUnknown`). |
 

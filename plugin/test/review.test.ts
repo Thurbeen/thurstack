@@ -72,6 +72,22 @@ describe("Review under a suspended source", () => {
     expect(plan.patches).toBeUndefined();
     expect(probes(request(review(), observed(suspended(), queued)))).toEqual([]);
   });
+
+  it("still records a result", () => {
+    const st = { task: { name: "review-1", uid: "uid-review-1", head: HEAD1 } };
+    const done = reviewTask(
+      {},
+      {
+        result: {
+          outcome: "shipped",
+          generation: 1,
+          outputs: { verdict: "approve", confidence: 5 },
+        },
+      },
+    );
+    const plan = reconcile(request(review({}, st), observed(suspended(), done)));
+    expect(plan.status.reviewed).toMatchObject({ head: HEAD1, verdict: "approve", confidence: 5 });
+  });
 });
 
 describe("Review reconcile", () => {

@@ -255,6 +255,17 @@ describe("the GitLab listing", () => {
           reviewers: [{ username: "bob" }],
           description: "",
         },
+        {
+          iid: 4,
+          web_url: "https://forge.test/acme/app/-/merge_requests/4",
+          sha: "b".repeat(40),
+          target_branch: "main",
+          draft: false,
+          author: { username: "ghost" },
+          labels: [],
+          reviewers: [],
+          description: "",
+        },
       ]);
     });
     expect(await observe(list("gitlab", base), { FORGE_TOKEN: "t" })).toEqual({
@@ -265,6 +276,12 @@ describe("the GitLab listing", () => {
             head: "b".repeat(40),
             labels: ["ready"],
             requestedReviewers: ["bob"],
+          }),
+          change(4, {
+            url: "https://forge.test/acme/app/-/merge_requests/4",
+            head: "b".repeat(40),
+            author: "ghost",
+            deleted: true,
           }),
         ],
       },

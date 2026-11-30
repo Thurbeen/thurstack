@@ -135,7 +135,7 @@ function ownReviewNames(observations: J): Set<string> {
 
 function needsWhoami(spec: SourceSpec, status: J, now: number): boolean {
   if (spec.filters.ownChanges || spec.forge.login || !spec.forge.tokenEnv) return false;
-  const account = status?.account;
+  const account = accountFor(spec, status);
   if (account?.unknown && now - account.unknown.at < spec.pollMs) return false;
   return !(account?.checkedAt && now - account.checkedAt < ACCOUNT_FRESH_MS);
 }
@@ -150,14 +150,21 @@ function knownHeadAt(status: J, project: string, change: OpenChange): number | u
 
 function accountOf(spec: SourceSpec, old: J, observations: J, now: number): J | null {
   if (spec.forge.login) return { login: spec.forge.login };
-  const checked = old.account?.checkedAt
-    ? { login: old.account.login, checkedAt: old.account.checkedAt }
-    : {};
+  const tokenEnv = spec.forge.tokenEnv;
+  const previous = accountFor(spec, old);
+  const checked = previous?.checkedAt
+    ? { login: previous.login, checkedAt: previous.checkedAt, tokenEnv }
+    : { tokenEnv };
   const whoami = read<{ login: string }>(observations.whoami);
-  if (whoami.ok) return { login: whoami.value.login, checkedAt: now };
+  if (whoami.ok) return { login: whoami.value.login, checkedAt: now, tokenEnv };
   if (observations.whoami) return { ...checked, unknown: { why: whoami.why, at: now } };
-  if (old.account?.unknown) return { ...checked, unknown: old.account.unknown };
-  return old.account?.checkedAt ? checked : null;
+  if (previous?.unknown) return { ...checked, unknown: previous.unknown };
+  return previous?.checkedAt ? checked : null;
+}
+
+function accountFor(spec: SourceSpec, status: J): J | undefined {
+  const account = status?.account;
+  return account?.tokenEnv === spec.forge.tokenEnv ? account : undefined;
 }
 
 function filterAccount(spec: SourceSpec, account: J | null): Account {
@@ -211,7 +218,7 @@ export function reconcile(req: J): J {
   }
 
   const account = accountOf(spec, old, observations, now);
-  const { repositories, changes } = mergeListings(spec, old, observations, {
+  const { repositories, changes, relisted } = mergeListings(spec, old, observations, {
     account: filterAccount(spec, account),
     now,
   });
@@ -221,7 +228,9 @@ export function reconcile(req: J): J {
   const fromBuilds = buildReviews(me.metadata.name, builds.value, observations);
   const creates = fromBuilds.filter((review) => !existing.has(review.metadata.name));
   const claimed = new Set([...existing, ...fromBuilds.map((review) => review.metadata.name)]);
-  const reviewedBefore = new Set(claimed);
+  const nameOf = (entry: ChangeEntry) => reviewName(spec.forge.host, entry.project, entry.number);
+  let room =
+    MAX_CHANGES - Object.values(changes).filter((entry) => claimed.has(nameOf(entry))).length;
 
   for (const key of Object.keys(changes).sort()) {
     const entry = changes[key]!;
@@ -231,7 +240,10 @@ export function reconcile(req: J): J {
       changes[key] = { ...mine, review: name };
       continue;
     }
-    if (entry.excluded || isStale(repositories[entry.project])) continue;
+    if (entry.excluded || isStale(repositories[entry.project])) {
+      if (entry.elsewhere) overlap.push(key);
+      continue;
+    }
     const elsewhere = read<J | null>(observations[`${REVIEW_PREFIX}${key}`]);
     if (!elsewhere.ok) {
       if (entry.elsewhere) overlap.push(key);
@@ -243,9 +255,11 @@ export function reconcile(req: J): J {
       overlap.push(key);
       continue;
     }
+    if (room <= 0) continue;
     const repository = spec.repositories.find((repo) => repo.project === entry.project)!;
     creates.push(listedReview(me.metadata.name, spec, entry, repository));
     claimed.add(name);
+    room--;
     changes[key] = { ...entry, review: name };
   }
 
@@ -268,9 +282,9 @@ export function reconcile(req: J): J {
       ...(account ? { account } : {}),
       repositories,
       changes: keepAtMost(changes, MAX_CHANGES, (entry) =>
-        waitsForReview(entry, reviewedBefore, spec),
+        keepRank(entry, claimed.has(nameOf(entry))),
       ),
-      headDates: headDates(old, repositories, changes, now),
+      headDates: headDates(old, spec, relisted, changes),
       conditions: [
         condition(
           old.conditions,
@@ -329,6 +343,7 @@ function mergeListings(spec: SourceSpec, old: J, observations: J, moment: Moment
   const projects = new Set(spec.repositories.map((repo) => repo.project));
   const repositories: Record<string, RepositoryStatus> = {};
   const changes: Record<string, ChangeEntry> = {};
+  const relisted = new Set<string>();
   for (const [key, entry] of Object.entries<ChangeEntry>(old.changes ?? {})) {
     if (projects.has(entry.project)) changes[key] = entry;
   }
@@ -345,6 +360,7 @@ function mergeListings(spec: SourceSpec, old: J, observations: J, moment: Moment
       continue;
     }
     repositories[repository.project] = { listedAt: now, open: listing.value.changes.length };
+    relisted.add(repository.project);
     for (const key of Object.keys(changes)) {
       if (changes[key]!.project === repository.project) delete changes[key];
     }
@@ -366,7 +382,7 @@ function mergeListings(spec: SourceSpec, old: J, observations: J, moment: Moment
       };
     }
   }
-  return { repositories, changes };
+  return { repositories, changes, relisted };
 }
 
 function headAtOf(change: OpenChange, project: string, old: J, observations: J): number | null {
@@ -442,29 +458,29 @@ function isStale(status: RepositoryStatus | undefined): boolean {
 function keepAtMost<T>(
   record: Record<string, T>,
   max: number,
-  first: (value: T) => boolean,
+  rank: (value: T) => number,
 ): Record<string, T> {
   const keys = Object.keys(record)
-    .sort((a, b) => Number(first(record[b]!)) - Number(first(record[a]!)) || a.localeCompare(b))
+    .sort((a, b) => rank(record[a]!) - rank(record[b]!) || a.localeCompare(b))
     .slice(0, max)
     .sort();
   return Object.fromEntries(keys.map((key) => [key, record[key]!]));
 }
 
-function waitsForReview(entry: ChangeEntry, reviewed: Set<string>, spec: SourceSpec): boolean {
-  if (entry.excluded) return false;
-  return !reviewed.has(reviewName(spec.forge.host, entry.project, entry.number));
+function keepRank(entry: ChangeEntry, reviewed: boolean): number {
+  if (reviewed) return 0;
+  return entry.excluded ? 2 : 1;
 }
 
 function headDates(
   old: J,
-  repositories: Record<string, RepositoryStatus>,
+  spec: SourceSpec,
+  relisted: Set<string>,
   changes: Record<string, ChangeEntry>,
-  now: number,
 ): Record<string, HeadDate> {
   const kept = (key: string) =>
-    Object.entries(repositories).some(
-      ([project, status]) => status.listedAt !== now && key.startsWith(`${project}#`),
+    spec.repositories.some(
+      (repo) => !relisted.has(repo.project) && key.startsWith(`${repo.project}#`),
     );
   const dates: Record<string, HeadDate> = {};
   for (const [key, dated] of Object.entries<HeadDate>(old.headDates ?? {})) {
@@ -473,7 +489,7 @@ function headDates(
   for (const [key, entry] of Object.entries(changes)) {
     if (entry.headAt) dates[key] = { head: entry.head, at: entry.headAt };
   }
-  return keepAtMost(dates, MAX_HEAD_DATES, () => true);
+  return keepAtMost(dates, MAX_HEAD_DATES, () => 0);
 }
 
 function unreadAccount(account: J | null): Trouble | null {

@@ -255,7 +255,9 @@ describe("ReviewSource filters on the account, deleted authors and head age", ()
       },
     };
     expect(probes(request(withToken({ ownChanges: false }), storeAnswers))[0]).toEqual(whoami);
-    const fresh = { account: { login: "reviewer", checkedAt: NOW - 1000 } };
+    const fresh = {
+      account: { login: "reviewer", checkedAt: NOW - 1000, tokenEnv: "FORGE_TOKEN" },
+    };
     expect(probes(request(withToken({ ownChanges: false }, fresh), storeAnswers))[0].id).toBe(
       "list/acme/app",
     );
@@ -284,7 +286,11 @@ describe("ReviewSource filters on the account, deleted authors and head age", ()
       }),
     );
 
-    expect(known.status.account).toEqual({ login: "reviewer", checkedAt: NOW });
+    expect(known.status.account).toEqual({
+      login: "reviewer",
+      checkedAt: NOW,
+      tokenEnv: "FORGE_TOKEN",
+    });
     expect(excluded(known)).toEqual([
       [1, null],
       [2, "own"],
@@ -313,7 +319,9 @@ describe("ReviewSource filters on the account, deleted authors and head age", ()
   });
 
   it("keeps the login it read between daily reads", () => {
-    const checked = { account: { login: "reviewer", checkedAt: NOW - 3_600_000 } };
+    const checked = {
+      account: { login: "reviewer", checkedAt: NOW - 3_600_000, tokenEnv: "FORGE_TOKEN" },
+    };
     const plan = reconcile(
       request(withToken({ ownChanges: false }, checked), {
         ...storeAnswers,
@@ -339,7 +347,10 @@ describe("ReviewSource filters on the account, deleted authors and head age", ()
     const later = request(withToken({ ownChanges: false }, plan.status), storeAnswers);
     later.now = NOW + 300_000;
 
-    expect(plan.status.account).toEqual({ unknown: { why: "Refused", at: NOW } });
+    expect(plan.status.account).toEqual({
+      tokenEnv: "FORGE_TOKEN",
+      unknown: { why: "Refused", at: NOW },
+    });
     expect(plan.status.conditions).toContainEqual(
       expect.objectContaining({
         type: "NeedsAttention",
@@ -367,6 +378,94 @@ describe("ReviewSource filters on the account, deleted authors and head age", ()
     for (const c of eligible) expect(plan.status.changes[`acme/app#${c.number}`]).toBeDefined();
     const reads = probes(request(again, { ...storeAnswers, "list/acme/app": listing }));
     expect(reads.filter((probe: J) => probe.request?.op === "readHeadDate")).toEqual([]);
+  });
+
+  it("keeps the head dates of a repository it did not list this pass", () => {
+    const two = source({
+      filters: { staleAfterDays: 14 },
+      repositories: [
+        { project: "acme/app", url: "https://forge.test/acme/app.git" },
+        { project: "acme/lib", url: "https://forge.test/acme/lib.git" },
+      ],
+    });
+    const dated = { "acme/lib#1": { head: HEAD1, at: NOW - 1000 } };
+    const plan = reconcileWithReads(
+      request(
+        source(two.spec, { headDates: dated, repositories: { "acme/lib": { listedAt: NOW } } }),
+        {
+          ...storeAnswers,
+          "list/acme/app": listed([]),
+        },
+      ),
+    );
+    expect(plan.status.headDates).toEqual(dated);
+  });
+
+  it("keeps every reviewed change in status and creates no Review past 200", () => {
+    const numbers = Array.from({ length: 250 }, (_, at) => at + 1);
+    const reviews = (count: number) => ({
+      known: numbers
+        .slice(-count)
+        .map((number) => review({}, {}, { name: reviewName("forge.test", "acme/app", number) })),
+    });
+    const listing = listed(numbers.map((number) => change(number)));
+    const almost = reconcile(
+      request(source(), { ...storeAnswers, reviews: reviews(190), "list/acme/app": listing }),
+    );
+    const full = reconcile(
+      request(source(), { ...storeAnswers, reviews: reviews(200), "list/acme/app": listing }),
+    );
+
+    for (const number of numbers.slice(-190)) {
+      expect(almost.status.changes[`acme/app#${number}`]?.review).toBeDefined();
+    }
+    expect(createdNames(almost)).toHaveLength(10);
+    expect(Object.keys(almost.status.changes)).toHaveLength(200);
+    expect(full.creates).toBeUndefined();
+    expect(full.notBefore).toBe(NOW + 300_000);
+  });
+
+  it("keeps saying Overlap while the listing is Unknown", () => {
+    const theirs = review({ source: "other" }, {}, { name: NAME_1 });
+    const first = reconcile(
+      request(source(), {
+        ...storeAnswers,
+        "list/acme/app": listed([change(1)]),
+        "review/acme/app#1": { known: theirs },
+      }),
+    );
+    const outage = reconcileWithReads(
+      request(source({}, first.status), {
+        ...storeAnswers,
+        "list/acme/app": { unknown: { why: "Unavailable" } },
+      }),
+    );
+    expect(outage.status.conditions.find((c: J) => c.type === "Overlap")).toMatchObject({
+      status: "True",
+      message: "acme/app#1",
+    });
+  });
+
+  it("reads the login again when the token changes", () => {
+    const checked = {
+      account: { login: "old-bot", checkedAt: NOW - 1000, tokenEnv: "FORGE_TOKEN" },
+    };
+    const switched = source(
+      {
+        forge: { listing: "fake", host: "forge.test", tokenEnv: "NEW_TOKEN" },
+        filters: { ownChanges: false },
+      },
+      checked,
+    );
+    expect(probes(request(switched, storeAnswers))[0].id).toBe("whoami");
+    const plan = reconcile(
+      request(switched, {
+        ...storeAnswers,
+        whoami: { unknown: { why: "Refused" } },
+        "list/acme/app": listed([change(1, { author: "old-bot" })]),
+      }),
+    );
+    expect(excluded(plan)).toEqual([[1, "account"]]);
   });
 
   describe("with more than 200 stale changes and one fresh change that sorts last", () => {
