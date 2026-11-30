@@ -1,0 +1,34 @@
+# Review
+
+One review Task for one open change, re-run on every push. Created by a
+[ReviewSource](review-source.md), one per open change, named `review-<project>-<number>-<hash of host and
+project>`. Its spec is fixed (`immutableSpec`) and it holds a finalizer, so deleting it first
+deletes its review Task.
+
+- It creates one Task with the same name, `dispatch: false`, whose brief opens
+  `Use the thurstack skill. Skill: review.` and carries `review.mode: task`, `review.post`,
+  `review.engine` and `review.approveAt`. The Task declares the outputs `verdict`, `confidence`
+  and `findings`. Only the change's URL and head go in the brief: the title and description are
+  not quoted.
+- It sets `dispatch: true` once fewer than `capacity.maxActive` of its source's review Tasks run,
+  oldest first.
+- When the change's head moves, it amends the Task with the new head, fenced with
+  `ifGeneration` on the Task's generation, so a repeated pass amends once. The amendment's
+  reason is `head <sha>`, which is how a later pass knows the head each generation reviewed.
+- It records the latest result as `status.lastResult`, and the latest `shipped` one as
+  `status.reviewed`: the head reviewed, the verdict and the confidence. The phase is `Reviewed`
+  once the current head has a shipped result.
+- It retires when the change merged or closed: its ChangeRequest says so, or a complete listing
+  no longer has the change. It also retires when its source is gone. A person who deletes the
+  review Task cancels the review of that head; the next push starts a new Task.
+
+Phases: `Queued`, `Reviewing`, `Reviewed`, `Cancelled`, `Retiring`.
+
+Code: `plugin/src/review.ts`, with `brief.ts`. Tests: `plugin/test/review.test.ts`.
+
+## Decisions
+
+- **One Task, amended per push.** A new head is more of the same deliverable, so it is an
+  amendment, not a new Task; the `ifGeneration` fence makes a repeated pass amend once.
+- **The brief carries only the change's URL and head.** The title and description are written
+  by whoever opened the change, so they are not quoted into the brief (`input-is-data`).

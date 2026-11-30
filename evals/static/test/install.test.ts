@@ -33,14 +33,18 @@ const documentedInstall = [
 ].join(" \\\n");
 const userFacingDocs = [
   "README.md",
-  ...readdirSync(join(repositoryRoot, "docs")).map((file) => `docs/${file}`),
-  ...readdirSync(join(repositoryRoot, "evals"), { recursive: true, encoding: "utf8" })
-    .filter((file) => file.endsWith(".md"))
-    .map((file) => `evals/${file}`),
+  ...markdownUnder("docs"),
+  ...markdownUnder("evals"),
   ...skillNames.map((name) => `skills/${name}/SKILL.md`),
 ];
 const pipedInstaller = /\b(curl|wget|irm|iwr)\b[^\n|]*\|\s*(sh|bash|iex)\b/;
 const externalSkill = /thurview-pr-review|Thurbeen\/publish|skills add Thurbeen\/thurview/i;
+
+function markdownUnder(folder: string): string[] {
+  return readdirSync(join(repositoryRoot, folder), { recursive: true, encoding: "utf8" })
+    .filter((file) => file.endsWith(".md"))
+    .map((file) => `${folder}/${file}`);
+}
 
 function read(file: string): string {
   return readFileSync(join(repositoryRoot, file), "utf8");

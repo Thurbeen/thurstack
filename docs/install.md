@@ -58,7 +58,7 @@ It ends with `fleet doctor`, and exits non-zero when a step failed or the doctor
 failure. Each line of output starts with `ok`, `installed`, `note` or `failed`.
 
 The versions are pinned at the top of each script, each read from its release page or registry.
-The plugin registration is the one in [the plugin docs](plugin.md#registration), with `program`
+The plugin registration is the one in [the plugin docs](plugin/README.md#registration), with `program`
 set to the `node` on PATH.
 
 ## Choices

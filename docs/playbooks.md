@@ -49,22 +49,14 @@ gate that is asked only when its approval class applies.
 
 ## The feature playbook, stage by stage
 
-```text
-Task 1     │ Task 2                                        │ Task 3
-───────────┼───────────────────────────────────────────────┼──────────
-refine ─[scope?]─► build → publish ─► review ─► learn ─[merge: forge]─► release
-           │                          inline     inline    │
-outputs:   │ outputs:                                      │ follows the
-decisions! │ changeUrl!                                    │ change live
-acceptance!│ evidence!                                     │
-plan!      │                                               │
-```
+![The feature playbook: stages, Tasks and gates](playbooks.svg)
 
 refine's outputs pass to build's brief, quoted. `build → publish` is one stage with `then:`
 because it is one deliverable. review and learn run `inline` in the build Task, so the draft
 change leaves draft only after a fresh subagent has reviewed it and the `Solution:` note is in.
 The review stage is publish's own review step, so it runs once, and publish's Land section runs
-the `merge` gate: feedback answered, then ready and squash-merge.
+the `merge` gate: feedback answered, then ready and squash-merge. release is a chained playbook:
+the plugin starts it once the change merged, and it follows the change live.
 
 ## The contract
 
@@ -108,14 +100,5 @@ class; otherwise the agent records a ruling and continues.
 `merge: auto` (the default) marks a change ready and merges it once its checks and required
 reviews pass, where the repository's merge policy allows it; `merge: ask` makes it a question.
 
-In Fleet, a gate is one Question declared with `fleet declare`, id `gate-<gate>-g<generation>`,
-batching every open item with its options and a recommendation. The worker keeps working on
-what the answer does not block, then ends its turn; the answer arrives in its inbox. The
-[fleet-worker skill](../skills/fleet-worker/SKILL.md) holds the whole contract.
-
-## Settings
-
-The project adds no settings file; the only file thurstack ever adds is a verification skill
-the team asked for. Settings are detected from the repository, then taken from the Fleet
-resource that started the work, then from the brief; each overrides the one before. The keys
-are listed in [settings](../skills/thurstack/references/settings.md).
+In Fleet, a gate is one declared Question whose answer arrives in the Task's inbox
+([thurstack in Fleet](fleet.md)).

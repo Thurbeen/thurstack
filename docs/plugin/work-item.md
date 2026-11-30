@@ -1,0 +1,86 @@
+# WorkItem
+
+One piece of work run through one playbook, a Task per stage. Created by a
+[WorkSource](work-source.md) or [MonitorSource](monitor-source.md), or by another `WorkItem` for a chained playbook. Its spec is fixed
+(`immutableSpec`) and it holds a finalizer.
+
+```mermaid
+flowchart TD
+  P[observe: read the playbook's frontmatter<br/>from the pinned checkout] --> F[freeze it in status]
+  F --> S{next step}
+  S -->|task stage + its inline stages| T[create the stage Task, dispatch false]
+  T -->|capacity| D[patch dispatch true]
+  D --> Q{result for the current generation}
+  Q -->|shipped| O[record the outputs, quote them in the next brief]
+  O --> S
+  Q -->|stuck, failed| B[Blocked]
+  Q -->|not-applicable| E[Ended, or skipped when the stage has a condition]
+  S -->|playbook: stage| C[child WorkItem, wait for Done]
+  C --> S
+  S -->|none left| Done[Done: retire the stage Tasks]
+```
+
+- **The playbook.** The first pass reads the playbook's frontmatter through an `observe` probe,
+  from the `skills/` folder of the checkout the plugin runs from (or `THURSTACK_SKILLS_DIR`), and
+  freezes it in `status.playbook` with each stage's mode resolved against the settings. A
+  running item never sees a later edit of the playbook or the settings.
+- **Steps.** A `task` stage starts a Task; the `inline` stages after it run in the same Task;
+  `off` stages are skipped; the first stage always gets a Task. A `then:` skill stays in its
+  stage's Task. A `playbook:` stage creates a child `WorkItem`, `<item>-<stage>`, with the
+  change and every output so far, and the parent waits for it. Chains stop at depth 4.
+- **Stage Tasks.** Each is named `<item>-<stage>`, labelled `thurstack.dev/workitem`,
+  `thurstack.dev/stage`, `thurstack.dev/playbook` and the source's label, created with
+  `dispatch: false` and patched to `true` once the source has capacity, oldest first. The brief
+  opens `Use the thurstack skill. Playbook: <name>. Stage: <id>.`, lists the stages it runs and
+  their conditions, carries the settings, and quotes the ticket and every earlier output as data.
+  Its `spec.outputs` are the outputs of its stages; an inline stage with a condition has none
+  required.
+- **Advancing.** Only a `shipped` result for the Task's current generation moves the item on.
+  `stuck` and `failed` leave it `Blocked` until a person amends the Task and a later result
+  ships. `not-applicable` skips a stage that has a condition and ends the item otherwise.
+- **Conditions.** A chained stage's `when:` written as `<output> is [not] <value>` (or
+  `is [not] empty`) is decided by the plugin from the outputs so far, so `release` starts
+  `bugfix` only on a degraded verdict. Any other wording is left to the stage's own Task.
+- **Review.** Under `review.mode: task`, the review stage gets no Task: the build Task carries
+  `thurstack.dev/review-source: <settings.review.source>`, and that ReviewSource starts the
+  review as soon as the build declares its change. `inline` keeps review in the build Task.
+- **Gates.** The worker declares a gate as a Question. The stage Tasks carry the Question route,
+  so the Gateway posts it; with a ticket, the plugin also posts it on the ticket and appends the
+  first reply written after it to the Task's inbox as the answer (`answers: [<id>]`); one
+  reply answers one Question, oldest Question first.
+- **Write-back.** On a ticket, the plugin keeps one comment up to date with the stage states,
+  the change and every declared Decision and Ruling, edited in place. A declared Finding is
+  filed as a new ticket when the source has a tracker; a Page goes to the paging adapter when
+  its severity is in `paging.severities`. Each write is an effect whose key names the Task and
+  the declaration, so it runs once.
+- **Release.** A `release` item that follows a change waits for its ChangeRequest to merge
+  (`Merging`), then asks the platform where the change runs and checks again every
+  `release.pollMs` (`Rollout`) until it reaches the environments. Then it creates the check
+  Task. Each healthy round is followed, `soakMs / (rounds - 1)` later, by an amendment of the
+  same Task (`reason: round <n>`, fenced with `ifGeneration`), never by a sleeping worker. A
+  verdict other than healthy, or the last round, moves on: `bugfix` on degraded, `incident` on
+  broken. A closed change ends the item.
+- **Lost creates.** A Task or child recorded but never seen is created again under the same
+  name; only one that was seen and then disappeared ends the item.
+- **Finishing.** `Done` and `Ended` delete the stage Tasks. A person who deletes a stage Task
+  ends the item. A WorkSource item stays until its
+  ticket leaves the intake; deleting it posts a last comment on the ticket. A MonitorSource item
+  deletes itself a day after it ends. An item whose source is gone deletes itself.
+
+Phases: `Reading`, `Queued`, `Running`, `Asking`, `Blocked`, `Waiting`, `Merging`, `Rollout`,
+`Soaking`, `Done`, `Ended`. Conditions: `Done`, `NeedsAttention` (a stage that did not ship, a
+Task that needs a person, an unreadable playbook), `WaitingOnPerson` (an open Question and where
+it waits).
+
+Code: `plugin/src/work-item.ts`, with `playbook.ts`, `work-brief.ts`, `write-back.ts` and
+`item-source.ts`. Tests: `plugin/test/work-item.test.ts`, `playbook.test.ts` (the steps a
+playbook freezes into) and `frontmatter.test.ts` (every playbook read as the YAML parser does).
+
+## Decisions
+
+- **The playbook is read in `observe`**, because `reconcile` is pure, and frozen in status so a
+  running item never sees a later edit.
+- **Each stage is a new Task.** A new deliverable needs a new Task; amendments only add to the
+  same deliverable, as the release check rounds do.
+- **The plugin waits, not the worker.** Rollout checks and soak rounds are scheduled by the
+  item and sent as amendments, so no session sleeps.

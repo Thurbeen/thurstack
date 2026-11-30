@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 450" role="img" aria-labelledby="title desc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="13">
+  <title id="title">thurstack inside Fleet</title>
+  <desc id="desc">A person applies a source. The thurstack plugin creates one Fleet Task per stage, whose brief opens with the thurstack preamble. The agent in the Task follows the fleet-worker skill: it declares what happens into the Task's status, asks a gate as one Question that the person answers into the inbox, starts child Tasks for units that need their own change and reads their results, and records a result. A shipped result moves the plugin to the next stage.</desc>
+  <style>
+    .box { fill: #f6f8fa; stroke: #57606a; stroke-width: 1.5; }
+    .brief { fill: #ffffff; stroke: #d0d7de; stroke-width: 1; }
+    .icon { fill: none; stroke: #0969da; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .label { fill: #1f2328; text-anchor: middle; font-weight: 600; }
+    .note { fill: #57606a; text-anchor: middle; font-size: 11px; }
+    .mono { fill: #1f2328; text-anchor: middle; font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .start { text-anchor: start; }
+    .end { text-anchor: end; }
+    .edge { stroke: #57606a; stroke-width: 1.5; fill: none; marker-end: url(#arrow); }
+    .head { fill: #57606a; }
+    @media (prefers-color-scheme: dark) {
+      .box { fill: #161b22; stroke: #8b949e; }
+      .brief { fill: #0d1117; stroke: #30363d; }
+      .icon { stroke: #58a6ff; }
+      .label, .mono { fill: #e6edf3; }
+      .note, .head { fill: #8b949e; }
+      .edge { stroke: #8b949e; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path class="head" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+    <symbol id="person" viewBox="0 0 24 24">
+      <circle class="icon" cx="12" cy="7" r="4"/>
+      <path class="icon" d="M4 21 a8 8 0 0 1 16 0"/>
+    </symbol>
+    <symbol id="plug" viewBox="0 0 24 24">
+      <path class="icon" d="M9 2 v5 M15 2 v5 M6 7 h12 v4 a6 6 0 0 1 -12 0 z M12 17 v5"/>
+    </symbol>
+    <symbol id="terminal" viewBox="0 0 24 24">
+      <rect class="icon" x="2" y="4" width="20" height="16" rx="2"/>
+      <path class="icon" d="M6 10 l3 2 l-3 2 M12 15 h5"/>
+    </symbol>
+    <symbol id="tag" viewBox="0 0 24 24">
+      <path class="icon" d="M3 12 V4 a1 1 0 0 1 1 -1 h8 l9 9 l-9 9 z"/>
+      <circle class="icon" cx="8" cy="8" r="1.5"/>
+    </symbol>
+    <symbol id="hub" viewBox="0 0 24 24">
+      <circle class="icon" cx="12" cy="12" r="3"/>
+      <circle class="icon" cx="4" cy="5" r="2"/>
+      <circle class="icon" cx="20" cy="5" r="2"/>
+      <circle class="icon" cx="12" cy="21" r="2"/>
+      <path class="icon" d="M5.5 6.5 L9.8 10 M18.5 6.5 L14.2 10 M12 15 V19"/>
+    </symbol>
+  </defs>
+
+  <g transform="translate(20 40)">
+    <rect class="box" width="190" height="150" rx="8"/>
+    <use href="#plug" x="81" y="12" width="28" height="28"/>
+    <text class="label" x="95" y="60">thurstack plugin</text>
+    <text class="note" x="95" y="82">a WorkItem per ticket, alert</text>
+    <text class="note" x="95" y="98">or change; one Task per stage</text>
+    <text class="note" x="95" y="120">waits, rounds and chains</text>
+    <text class="note" x="95" y="136">without a sleeping worker</text>
+  </g>
+
+  <g transform="translate(290 30)">
+    <rect class="box" width="300" height="250" rx="8"/>
+    <use href="#hub" x="136" y="10" width="28" height="28"/>
+    <text class="label" x="150" y="56">Fleet Task</text>
+    <rect class="brief" x="15" y="68" width="270" height="42" rx="4"/>
+    <text class="mono" x="150" y="85">Use the thurstack skill.</text>
+    <text class="mono" x="150" y="101">Playbook: feature. Stage: build.</text>
+    <use href="#terminal" x="136" y="122" width="28" height="28"/>
+    <text class="label" x="150" y="168">agent + fleet-worker skill</text>
+    <text class="note" x="150" y="188">reads the brief and its amendments</text>
+    <text class="note" x="150" y="204">declares as it works</text>
+    <text class="note" x="150" y="220">asks a gate as one Question, then waits</text>
+    <text class="note" x="150" y="236">records one result per generation</text>
+  </g>
+
+  <g transform="translate(660 30)">
+    <rect class="box" width="170" height="122" rx="8"/>
+    <use href="#tag" x="71" y="10" width="28" height="28"/>
+    <text class="label" x="85" y="56">status.declared</text>
+    <text class="note" x="85" y="76">Decision, Ruling, Finding,</text>
+    <text class="note" x="85" y="92">Draft, Comment, Page,</text>
+    <text class="note" x="85" y="108">the change</text>
+  </g>
+
+  <g transform="translate(660 172)">
+    <rect class="box" width="170" height="110" rx="8"/>
+    <use href="#person" x="71" y="10" width="28" height="28"/>
+    <text class="label" x="85" y="56">Person</text>
+    <text class="note" x="85" y="76">through the Gateway,</text>
+    <text class="note" x="85" y="92">or on the ticket</text>
+  </g>
+
+  <g transform="translate(340 340)">
+    <rect class="box" x="8" y="-8" width="200" height="70" rx="8"/>
+    <rect class="box" width="200" height="70" rx="8"/>
+    <use href="#hub" x="86" y="6" width="28" height="28"/>
+    <text class="label" x="100" y="48">child Tasks</text>
+    <text class="note" x="100" y="63">units with their own change</text>
+  </g>
+
+  <path class="edge" d="M210 80 H288"/>
+  <text class="note" x="249" y="72">creates, brief</text>
+  <path class="edge" d="M290 160 H212"/>
+  <text class="note" x="251" y="152">result</text>
+  <text class="note" x="251" y="176">shipped:</text>
+  <text class="note" x="251" y="189">next stage</text>
+  <path class="edge" d="M590 70 H658"/>
+  <text class="note" x="624" y="62">declare</text>
+  <path class="edge" d="M590 205 H658"/>
+  <text class="note" x="624" y="197">Question</text>
+  <path class="edge" d="M660 250 H592"/>
+  <text class="note" x="626" y="242">inbox</text>
+  <path class="edge" d="M410 280 V330"/>
+  <text class="note end" x="402" y="310">create</text>
+  <path class="edge" d="M470 332 V282"/>
+  <text class="note start" x="478" y="310">fleet.task.result</text>
+  <path class="edge" d="M745 280 V425 H115 V192"/>
+  <text class="note" x="430" y="441">fleet apply: WorkSource, MonitorSource, ReviewSource</text>
+</svg>
