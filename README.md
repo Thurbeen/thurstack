@@ -1,7 +1,11 @@
 # thurstack
 
-A software-factory skill set for coding agents, built for the Fleet orchestrator and neutral
-about the agent harness, the forge, the tracker and the monitoring stack.
+thurstack turns a coding agent into a software factory: it takes work from a ticket, an alert or
+a request through refine, build, review, merge and release, asking a person only when a step is
+hard to undo. The skills are plain markdown any agent harness loads; one Fleet plugin runs them
+as Fleet Tasks, with no vendor named outside its adapters.
+
+![How thurstack's parts talk](docs/architecture.svg)
 
 ## Start
 
