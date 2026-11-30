@@ -1,0 +1,8 @@
+[gateway.routes.thurstack-alerts]
+account = "ops"
+channels = ["C0ALERTS00"]
+mention = "top-level"
+allowBots = ["B0ALERTING"]
+taskConfig = "operate"
+brief = "/etc/fleet/briefs/thurstack-alert.txt"
+workspace = { base = "/var/lib/fleet/thurstack-alerts" }

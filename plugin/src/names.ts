@@ -22,3 +22,28 @@ export function reviewName(host: string, project: string, number: number): strin
   const where = createHash("sha256").update(`${host}/${project}`).digest("hex").slice(0, 8);
   return `review-${slug}-${number}-${where}`;
 }
+
+export const LABEL_WORKITEM = "thurstack.dev/workitem";
+export const LABEL_STAGE = "thurstack.dev/stage";
+export const LABEL_PLAYBOOK = "thurstack.dev/playbook";
+export const LABEL_PARENT = "thurstack.dev/parent";
+export const LABEL_WORK_SOURCE = "thurstack.dev/work-source";
+export const LABEL_MONITOR_SOURCE = "thurstack.dev/monitor-source";
+
+export type ItemSourceKind = "WorkSource" | "MonitorSource";
+
+export function sourceLabel(kind: ItemSourceKind): string {
+  return kind === "WorkSource" ? LABEL_WORK_SOURCE : LABEL_MONITOR_SOURCE;
+}
+
+export function slug(text: string, length = SLUG_LENGTH): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .slice(0, length)
+    .replace(/^-+|-+$/g, "");
+}
+
+export function shortHash(text: string): string {
+  return createHash("sha256").update(text).digest("hex").slice(0, 8);
+}

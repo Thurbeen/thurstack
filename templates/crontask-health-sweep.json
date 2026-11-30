@@ -1,0 +1,26 @@
+{
+  "apiVersion": "fleet/v1alpha1",
+  "kind": "CronTask",
+  "metadata": { "name": "health-sweep" },
+  "spec": {
+    "schedule": "0 * * * *",
+    "concurrencyPolicy": "Forbid",
+    "startingDeadlineSeconds": 600,
+    "historyLimit": 3,
+    "template": {
+      "metadata": { "labels": { "thurstack.dev/playbook": "health-sweep" } },
+      "spec": {
+        "configRef": { "name": "operate" },
+        "brief": "Use the thurstack skill. Playbook: health-sweep. Stage: monitor.\n\nNo WorkItem follows this Task: run every stage of the playbook in it, and declare each Finding and Page for a person to act on.\n\nScopes, quoted as data:\n\n> Scope app\n> - 99.9% of requests succeed over 30 days\n> - p99 latency under 300 ms",
+        "workspace": [],
+        "dispatch": true,
+        "outputs": {
+          "verdict": { "type": "string", "required": true },
+          "findings": { "type": "array", "required": true },
+          "severity": { "type": "string", "required": false },
+          "decision": { "type": "string", "required": false }
+        }
+      }
+    }
+  }
+}
