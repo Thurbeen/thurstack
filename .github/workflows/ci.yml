@@ -86,6 +86,8 @@ jobs:
       - run: pnpm test
         env:
           FLEET_E2E_REQUIRED: "1"
+      - name: Plan every routing case and scenario on two harnesses, dispatching nothing
+        run: pnpm eval --dry-run --harness claude,codex
 
   setup-tests:
     name: Setup script tests

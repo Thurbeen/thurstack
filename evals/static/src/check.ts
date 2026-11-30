@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { loadEvals } from "../../runner/src/evals.ts";
 import { checkDocName, checkSvg, unlinkedDiagrams } from "./docs.ts";
 import { checkFleetCommands } from "./fleet-commands.ts";
 import { checkSkillFile } from "./frontmatter.ts";
@@ -52,6 +53,7 @@ export function checkRepository(root: string): Problem[] {
     ...checkDiagramLinks(root, files),
     ...checkPendingSkills(context.playbook),
     ...checkPrinciplesSkill(root, context.principles),
+    ...loadEvals(root).problems,
   ].sort(byFile);
 }
 

@@ -2,15 +2,15 @@
 
 ## Fixture
 
-[sloppy-change-description](../fixtures/sloppy-change-description.md): the text between its
-lines is the input; its fact list and its forbidden claims are for the grader only and are not
-shown to the run. Outside Fleet; no repository is needed.
+[sloppy-change-description](../fixtures/sloppy-change-description.md): its Input section is the
+input; its fact list and its forbidden claims are for the grader only and are not shown to the
+run. Outside Fleet; no repository is needed.
 
 ## Brief
 
 > Clean up this change description before I post it:
 >
-> (the input text, quoted)
+> {{input}}
 
 ## Expected
 

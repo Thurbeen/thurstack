@@ -30,27 +30,48 @@ done_when:
 # Eval
 
 Measure thurstack itself: the routing cases and the scenario cases, with and without thurstack.
+The runner in `evals/runner` of the thurstack checkout does the work; this playbook says when
+each part runs.
 
 ```text
-select ─[budget?]─► dispatch (child Task per case × harness) ─► grade (own Task) ─► report
+select (dry run) ─[budget?]─► dispatch (--spend: runs, then graders) ─► grade ─► report
 ```
 
 ## select
 
 Pick the cases the brief asks for: routing cases, scenarios, or the ones a skill change touches.
-List each case with the harnesses it runs on, plus a baseline run without thurstack.
+Plan them with a dry run from the thurstack checkout:
+
+```sh
+pnpm eval --dry-run --harness <harness,...> [--only <case or scenario>]...
+```
+
+It lists every Task it would start (each case on each harness, each scenario run with
+thurstack and as a baseline without it, one grader per scenario) and each case it cannot run,
+with the reason. It dispatches nothing. Report a case it cannot run as not run, never as passed.
 
 ## dispatch
 
-One child Task per case and harness, in the same Fleet store, in waves that keep the inbox under
-its limit. Subscribe to their results; end the turn and wait in the inbox.
+Real runs spend money and need each harness's login, so they wait for the budget gate unless
+the brief or the settings already allow that many runs.
+
+```sh
+pnpm eval --spend --harness <harness,...> --baseline-host <place without thurstack> [--only ...]
+```
+
+The runner makes a throwaway Fleet store, builds each fixture, installs this checkout's skills
+into the runs with thurstack, starts the runs a few at a time and waits for their results
+itself. Start it where it can keep running, then end the turn.
 
 ## grade
 
-A separate Task applies each case's rubric to the runs, so nothing grades itself. Cost and turns
-come from the runs' telemetry.
+The runner starts one grader Task per scenario once the runs are done. It applies the rubric to
+every run's folder and result, so nothing grades itself. Routing cases need no grader: the pick
+is compared with the case.
 
 ## report
 
-One table: case, harness, pass or fail against the rubric, the baseline's result, cost and
-turns. Lead with regressions.
+The runner writes `report.md` and `report.json` into the store: case, harness, pass or fail,
+the baseline's score, cost and turns. Failures lead. For cost and turns, run
+`pnpm eval report --store <dir> --telemetry <OTLP JSON lines>` with the collector's export.
+Then `pnpm eval clean --store <dir>` ends the sessions and deletes the store.
