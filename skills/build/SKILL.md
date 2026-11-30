@@ -35,7 +35,9 @@ From a plan to a proven change on a branch, ready to publish.
    - short units go to subagents: read-only ones share the checkout, a unit that writes gets
      its own worktree; a fresh subagent with no build context reviews each unit;
    - a unit that needs its own change, its own Questions or outlives the session becomes a
-     child Task; subscribe to its result and read its change from what it declared;
+     child Task, created and followed as the fleet-worker skill's child Tasks reference says;
+   - one change set across several repositories stays one unit in one Task with several
+     workspaces;
    - without subagents, run the units one after another with the same steps.
 3. **Smallest change** that makes the test pass. No comments in code: rename, extract or add a
    type; where that is not possible yet, put `MUST KILL: <rename|extract|type|rearchitect> —

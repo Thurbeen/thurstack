@@ -108,7 +108,8 @@ reviews pass, where the repository's merge policy allows it; `merge: ask` makes 
 
 In Fleet, a gate is one Question declared with `fleet declare`, id `gate-<gate>-g<generation>`,
 batching every open item with its options and a recommendation. The worker keeps working on
-what the answer does not block, then ends its turn; the answer arrives in its inbox.
+what the answer does not block, then ends its turn; the answer arrives in its inbox. The
+[fleet-worker skill](../skills/fleet-worker/SKILL.md) holds the whole contract.
 
 ## Settings
 

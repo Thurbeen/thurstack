@@ -1,8 +1,8 @@
 # Pending wiring
 
-What the skills in [`evals/static/pending-skills.json`](../evals/static/pending-skills.json) must
-do when they land, because skills that exist already count on it. The pull request that adds a
-skill removes its lines here, so this list only shrinks.
+What the skills in [`evals/static/pending-skills.json`](../evals/static/pending-skills.json) and
+the Fleet plugin must do when they land, because what exists already counts on it. The pull
+request that adds a skill or the plugin removes its lines here.
 
 ## publish
 
@@ -13,14 +13,17 @@ skill removes its lines here, so this list only shrinks.
   the section order that principle's "The description" sets.
 - Keeps the decision trail figure-it-out puts in the change description (its Decisions and
   verdict) when it rewrites the description.
+- Opens, answers, marks ready and merges the change as the fleet-worker skill's "The change on
+  the forge" says, with its `references/forge/` commands and the worker mark on every post.
 
 ## review
 
 - Runs the unslop skill on every comment it posts and on the summary.
+- Ends every post with the worker mark, as the fleet-worker skill says.
 
-## fleet-worker
+## Fleet plugin
 
-- Documents the `Draft` and `Decision` declarations figure-it-out makes, and the result mapping
-  `verified` to `shipped`, `not-verified` to `failed`, `inconclusive` to `stuck`.
-- The Fleet plugin runs a `Skill: figure-it-out.` brief in one Task: it does not turn an ad-hoc
-  playbook into stage Tasks.
+- Runs a `Skill: figure-it-out.` brief in one Task: it does not turn an ad-hoc playbook into
+  stage Tasks.
+- Reads the custom declarations with the fields the fleet-worker skill gives them (`Decision`,
+  `Ruling`, `Finding`, `Page`) and writes them back as they arrive.
