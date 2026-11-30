@@ -21,7 +21,8 @@ rules below fill the gaps.
 | Rule | What it means |
 | --- | --- |
 | Plain and short | Markdown, the reader's question answered first, one topic per file. Run the unslop skill on what you write. |
-| Plain names | Lowercase kebab-case, named after the thing: `architecture.md`, `features.md`, `review-source.md`. No version, date or state in a name (`-v2`, `-2024-03`, `-new`, `-old`): git keeps the history. A folder's index is its `README.md`. |
+| Plain names | Lowercase kebab-case, named after the thing: `architecture.md`, `features.md`, `review-source.md`. No version, date or state in a name (`-v2`, `-2024-03`, `-new`, `-old`): git keeps the history. |
+| One index per folder | `docs/` and each folder under it have one `README.md`: one line per doc or subfolder, in reading order, plus the overview diagram for `docs/` itself. The root README links to it. |
 | Few files | Merge into the file that owns the topic, or delete what is stale, before adding one. A new file earns its place only by owning a part of the system no other file covers. |
 | The tree maps the system | The docs tree follows the code's components, not the order things were written. A part with several pieces of one kind gets a folder with one file per piece. |
 | Decisions beside their part | A decision goes in a `## Decisions` section of the doc for the part it shapes: the choice, the reason, the option turned down. One that spans parts goes in `architecture.md`. |
@@ -30,8 +31,9 @@ rules below fill the gaps.
 A project with a plugin of three resource kinds, for example:
 
 ```text
-README.md              what it is, how to start, links into docs/
+README.md              what it is, how to start, a link to docs/README.md
 docs/
+  README.md            the index: one line per doc, in reading order
   architecture.md      the parts, how they talk, the decisions that span them
   architecture.svg     its diagram, beside it
   features.md          what a user can do, one section per feature

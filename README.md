@@ -21,13 +21,6 @@ From there, give your coding agent the work, or open a brief with `Use the thurs
 
 ## Docs
 
-- [Architecture](docs/architecture.md): the parts, how they talk, the decisions
-- [Install and setup](docs/install.md)
-- [Skills](docs/skills.md), [principles](skills/principles/SKILL.md)
-- [Playbooks](docs/playbooks.md)
-- [thurstack in Fleet](docs/fleet.md)
-- [The Fleet plugin](docs/plugin/README.md)
-- [Evals and checks](docs/evals.md)
-- [Contributing](AGENTS.md)
+Start at [docs/README.md](docs/README.md). Contributing: [AGENTS.md](AGENTS.md).
 
 MIT licence.
