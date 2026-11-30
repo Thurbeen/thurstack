@@ -16,7 +16,7 @@ export function bearer(forge: ForgeRef, api: string, env: Env): Observation<Head
   if (!to) return { unknown: { why: `Refused: ${api} is not a URL` } };
   if (to.protocol !== "https:" && !LOOPBACK.includes(to.hostname)) {
     return {
-      unknown: { why: `Refused: ${forge.tokenEnv} is not sent over http to ${to.host}` },
+      unknown: { why: `Refused: ${forge.tokenEnv} is sent only over https, not to ${to.host}` },
     };
   }
   return { known: { authorization: `Bearer ${token}` } };
@@ -43,7 +43,7 @@ export async function getPages(
     if (!Array.isArray(body)) return { unknown: { why: "Unreadable: not a list" } };
     items.push(...body);
     url = nextPage(response, url);
-    if (url && URL.parse(url)?.origin !== new URL(first).origin) {
+    if (url && headers.authorization && URL.parse(url)?.origin !== new URL(first).origin) {
       return { unknown: { why: "Refused: the next page is on another origin" } };
     }
   }

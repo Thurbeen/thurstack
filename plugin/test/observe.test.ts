@@ -127,7 +127,7 @@ describe("a token on its way to the forge", () => {
   it("is not sent in clear text to a host that is not this machine", async () => {
     for (const listing of ["github", "gitlab"]) {
       expect(await observe(list(listing, "http://forge.test/api"), { FORGE_TOKEN: "t" })).toEqual({
-        unknown: { why: "Refused: FORGE_TOKEN is not sent over http to forge.test" },
+        unknown: { why: "Refused: FORGE_TOKEN is sent only over https, not to forge.test" },
       });
     }
   });
@@ -147,8 +147,11 @@ describe("a token on its way to the forge", () => {
     expect(leaked).toBe("");
   });
 
-  it("lists without a token over http, since nothing secret leaves", async () => {
-    const base = await serve((_req, res) => json(res, []));
+  it("lists without a token as before, to another origin too, since nothing secret leaves", async () => {
+    const elsewhere = await serve((_req, res) => json(res, []));
+    const base = await serve((_req, res) => {
+      json(res, [], { link: `<${elsewhere}/page2>; rel="next"` });
+    });
     const anonymous = { op: "listOpenChanges", project: "acme/app" };
     const forge = { listing: "github", host: "forge.test", apiUrl: base };
     expect(await observe({ ...anonymous, forge }, {})).toEqual({ known: { changes: [] } });

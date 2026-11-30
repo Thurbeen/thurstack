@@ -39,7 +39,7 @@ source skips it; `filters.workerChanges: true` reviews it anyway.
 | `forge.listing` | required | The forge listing adapter: `github`, `gitlab` or `fake`. |
 | `forge.host` | required | The forge's host; part of each Review's name. |
 | `forge.apiUrl` | from the host | The API root, for a self-hosted forge. |
-| `forge.tokenEnv` | none | The variable that holds the token, given to the plugin through `envFrom` or `passEnv`. The token leaves only over https, or over http to this machine, and only to the origin of the first page; anything else is an Unknown listing with the reason `Refused`. |
+| `forge.tokenEnv` | none | The variable that holds the token, given to the plugin through `envFrom` or `passEnv`. The token leaves only over https, or over http to this machine (`localhost`, `127.0.0.1`, `[::1]`), and only to the origin of the first page; anything else is an Unknown listing with the reason `Refused`. |
 | `repositories[]` | required, may be empty | `project` (`owner/name`), `url` (what the review Task clones), optional `targetBranches`. |
 | `filters.drafts`, `filters.bots` | `false` | Review drafts, and changes bots opened. |
 | `filters.workerChanges` | `false` | Review changes that carry a worker mark. |
