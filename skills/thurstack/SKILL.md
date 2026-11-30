@@ -26,6 +26,8 @@ and run it.
      scripted way to launch and drive the app: create-verification-skill. It adds files to
      the project only because the team asked, through publish;
    - to clean up, tighten or de-slop a piece of text: unslop;
+   - to write, restructure, merge or prune documentation, or draw a diagram for it, with no
+     code change: docs;
    - to push, publish, ship or land work already committed on a branch, to open a change for
      it, or to answer the feedback on that change: publish;
    - to review the local branch before it goes out: review, inline. A change already open on

@@ -23,6 +23,10 @@ run through the [eval playbook](../skills/thurstack/playbooks/eval.md).
 - Every `fleet result` command names a Fleet outcome (`shipped`, `stuck`, `failed`,
   `not-applicable`) and a `--generation`, and every declared Question id has the form
   `gate-<gate id>-g<generation>`.
+- The docs rules of the [docs skill](../skills/docs/SKILL.md): every name under `docs/` is
+  lowercase kebab-case with no version or date (a folder's `README.md` aside); every SVG
+  parses as XML, has a `viewBox` and a `prefers-color-scheme` rule, and embeds no raster over
+  4 KB; every SVG under `docs/` is linked from a markdown file.
 - The example ad-hoc playbooks under `skills/figure-it-out/references/playbooks/` pass the same
   playbook checks. `node evals/static/src/cli.ts --playbook <file>` checks any one playbook, for
   example one figure-it-out wrote.

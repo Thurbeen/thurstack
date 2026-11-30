@@ -32,6 +32,7 @@ skills/<name>/
 | [figure-it-out](../skills/figure-it-out/SKILL.md) | The fallback when no playbook fits: writes an ad-hoc playbook, runs each unit as a hypothesis. |
 | [fleet-worker](../skills/fleet-worker/SKILL.md) | The Fleet contract: brief, declarations, gate Questions, inbox, forge, merge, child Tasks, result. |
 | [setup](../skills/setup/SKILL.md) | Brings a machine to a working thurstack through the setup script; on first use, a failing `fleet doctor` or a missing program. |
+| [docs](../skills/docs/SKILL.md) | Few plain docs in a tree that maps the system, SVG diagrams for both themes beside their doc, docs that move with the code. |
 | [unslop](../skills/unslop/SKILL.md) | Rewrites agent text to plain, factual prose; rules with stable ids. |
 | [principles](../skills/principles/SKILL.md) | The 27 standing rules, one reference file each. |
 

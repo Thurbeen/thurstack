@@ -45,7 +45,7 @@ From a plan to a proven change on a branch, ready to publish.
    type; where that is not possible yet, put `MUST KILL: <rename|extract|type|rearchitect> —
    <what>` on the symbol.
 4. **Repeat** per criterion. Small Conventional Commits, one intent each. Update the docs the
-   change makes stale. Run the unslop skill on every commit message and every doc you wrote. Check every new dependency's version in its registry; pin the latest
+   change makes stale, as the docs skill says. Run the unslop skill on every commit message and every doc you wrote. Check every new dependency's version in its registry; pin the latest
    stable.
 5. **Prove it.** Run the full gate, then the verify skill or the derived proof against the
    final state. Collect the evidence: commands and their output, test names, screenshots.
