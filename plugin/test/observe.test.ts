@@ -123,6 +123,38 @@ describe("the GitHub listing", () => {
   });
 });
 
+describe("a token on its way to the forge", () => {
+  it("is not sent in clear text to a host that is not this machine", async () => {
+    for (const listing of ["github", "gitlab"]) {
+      expect(await observe(list(listing, "http://forge.test/api"), { FORGE_TOKEN: "t" })).toEqual({
+        unknown: { why: "Refused: FORGE_TOKEN is not sent over http to forge.test" },
+      });
+    }
+  });
+
+  it("does not follow a next page to another origin", async () => {
+    let leaked = "";
+    const elsewhere = await serve((req, res) => {
+      leaked = String(req.headers.authorization);
+      json(res, []);
+    });
+    const base = await serve((_req, res) => {
+      json(res, [], { link: `<${elsewhere}/page2>; rel="next"` });
+    });
+    expect(await observe(list("github", base), { FORGE_TOKEN: "t" })).toEqual({
+      unknown: { why: "Refused: the next page is on another origin" },
+    });
+    expect(leaked).toBe("");
+  });
+
+  it("lists without a token over http, since nothing secret leaves", async () => {
+    const base = await serve((_req, res) => json(res, []));
+    const anonymous = { op: "listOpenChanges", project: "acme/app" };
+    const forge = { listing: "github", host: "forge.test", apiUrl: base };
+    expect(await observe({ ...anonymous, forge }, {})).toEqual({ known: { changes: [] } });
+  });
+});
+
 describe("the GitLab listing", () => {
   it("maps open merge requests", async () => {
     let path = "";

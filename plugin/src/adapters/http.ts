@@ -6,10 +6,19 @@ const MAX_PAGES = 10;
 
 export type Headers = Record<string, string>;
 
-export function bearer(forge: ForgeRef, env: Env): Observation<Headers> {
+const LOOPBACK = ["localhost", "127.0.0.1", "[::1]"];
+
+export function bearer(forge: ForgeRef, api: string, env: Env): Observation<Headers> {
   if (!forge.tokenEnv) return { known: {} };
   const token = env[forge.tokenEnv];
   if (!token) return { unknown: { why: `NotLoggedIn: ${forge.tokenEnv} is not set` } };
+  const to = URL.parse(api);
+  if (!to) return { unknown: { why: `Refused: ${api} is not a URL` } };
+  if (to.protocol !== "https:" && !LOOPBACK.includes(to.hostname)) {
+    return {
+      unknown: { why: `Refused: ${forge.tokenEnv} is not sent over http to ${to.host}` },
+    };
+  }
   return { known: { authorization: `Bearer ${token}` } };
 }
 
@@ -34,6 +43,9 @@ export async function getPages(
     if (!Array.isArray(body)) return { unknown: { why: "Unreadable: not a list" } };
     items.push(...body);
     url = nextPage(response, url);
+    if (url && URL.parse(url)?.origin !== new URL(first).origin) {
+      return { unknown: { why: "Refused: the next page is on another origin" } };
+    }
   }
   return { known: items };
 }
