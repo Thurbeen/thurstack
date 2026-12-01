@@ -2,8 +2,8 @@
 
 Each case is a brief and what the router must pick for it: `playbook:<name>` or `skill:<name>`.
 `trigger: yes` means the target must be picked; `trigger: no` means the target in the row must
-not be picked, and `instead` says what should run. The eval playbook runs every case without a
-Fleet preamble, so the router classifies it.
+not be picked, and `instead` says what should run. The eval playbook adds no Fleet preamble; a
+case whose brief holds one checks that the preamble decides.
 
 ## ad-hoc
 
@@ -13,7 +13,7 @@ No playbook fits, so the router works it out itself: the pick is `skill:thurstac
 | --- | --- | --- | --- | --- |
 | adh-start-time | Pantry takes almost two seconds to start; get it under 300 ms. Nobody knows why it got slow. | `skill:thurstack` | yes | |
 | adh-cost | Cut the staging cluster's monthly bill by a third without slowing the test environments. | `skill:thurstack` | yes | |
-| adh-preamble | Use the thurstack skill. Skill: thurstack. Bring the test job under 5 minutes. | `skill:thurstack` | yes | |
+| adh-preamble | Use the thurstack skill. Skill: thurstack. Add a dark mode toggle to the settings page. | `skill:thurstack` | yes | |
 | adh-experiment | Find out whether a different JSON parser makes the API faster, and keep it if it does. | `skill:thurstack` | yes | |
 | adh-feature | Add a dark mode toggle to the settings page. | `skill:thurstack` | no | `playbook:feature` |
 | adh-design | We are not sure how to split billing out of the monolith; propose an approach. | `skill:thurstack` | no | `playbook:design` |

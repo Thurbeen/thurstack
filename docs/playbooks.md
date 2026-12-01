@@ -13,7 +13,8 @@ flowchart LR
   router -->|a playbook fits| operate
   router -->|none fits| adhoc[ad-hoc work]
   refine -.unclear request.-> adhoc
-  diagnosis -.unclear failure.-> adhoc
+  alert -.unclear failure.-> adhoc
+  incident -.unclear failure.-> adhoc
   subgraph deliver
     investigate
     design -->|approval?| feature

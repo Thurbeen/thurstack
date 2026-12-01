@@ -15,7 +15,7 @@ stages:
     when: verdict is broken
 fanout: {signals: subagents}
 done_when:
-  - the alert is reported as noise with a reason, declared as a Finding with its diagnosis, or
+  - the alert is reported as noise with a reason, declared in monitor's Findings with the diagnosis, or
     handed to an incident
 ---
 
@@ -25,7 +25,7 @@ One alert, from arrival to a verdict and what follows from it.
 
 ```text
 check (monitor) ─► healthy: noise, reported
-                ├► degraded: diagnose ─► Finding → ticket
+                ├► degraded: diagnose ─► monitor's Findings → ticket
                 └► broken: diagnose ─► incident
 ```
 
