@@ -68,5 +68,5 @@ Code: `plugin/src/monitor-source.ts`. Tests: `plugin/test/monitor-source.test.ts
 - **Sweeps are scheduled through `notBefore`**, because a plugin cannot create a CronTask.
 - **Paging is a Page the plugin performs**, because a Fleet Question is posted once and never
   repeated, and does not page anyone.
-- **Operate runs on a read-only place.** Every fix goes through remediate and publish, and
+- **Operate runs on a read-only place.** Every fix goes through build and publish, and
   every live write is a gate.

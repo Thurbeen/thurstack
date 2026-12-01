@@ -14,7 +14,7 @@ const plan = planEvals(evals, {
   host: "local",
   baselineHost: "local",
   graderHarness: "codex",
-  only: ["pub-push", "pub-build", "fio-preamble", "unslop", "setup"],
+  only: ["pub-push", "pub-build", "adh-cost", "unslop", "setup"],
 });
 
 function shipped(outputs: Record<string, unknown>): TaskRecord["result"] {
@@ -29,7 +29,7 @@ describe("buildReport", () => {
     const records = new Map<string, TaskRecord>([
       ["r-pub-push-codex", { result: shipped({ picked: "`skill:publish`" }) }],
       ["r-pub-build-codex", { result: shipped({ picked: "skill:publish" }) }],
-      ["r-fio-preamble-codex", { phase: "Stalled" }],
+      ["r-adh-cost-codex", { phase: "Stalled" }],
       ["s-unslop-session-codex", { result: shipped({}) }],
       ["s-unslop-session-codex-base", { result: shipped({}) }],
       [
@@ -50,7 +50,7 @@ describe("buildReport", () => {
 
     expect(report.rows.map((row) => [row.task, row.status, row.detail])).toEqual([
       ["r-pub-build-codex", "fail", "picked skill:publish, expected playbook:feature"],
-      ["r-fio-preamble-codex", "not run", "phase Stalled, no result"],
+      ["r-adh-cost-codex", "not run", "phase Stalled, no result"],
       ["r-pub-push-codex", "pass", "picked skill:publish"],
       ["s-unslop-session-codex", "pass", "6/6 items"],
       ["s-unslop-session-codex-base", "fail", "4/6 items; failed: Plain words, Shorter"],

@@ -118,11 +118,11 @@ describe("WorkSource reconcile", () => {
 
 describe("WorkSource for one skill", () => {
   it("maps a ticket type to a skill that runs alone", () => {
-    const source = workSource({ playbooks: { default: "feature", spike: "skill:figure-it-out" } });
+    const source = workSource({ playbooks: { default: "feature", spike: "skill:unslop" } });
     const plan = reconcile(
       request(source, seen([], { tickets: listed([ticket(1, { type: "spike" })]) })),
     );
-    expect(plan.creates[0].spec).toMatchObject({ skill: "figure-it-out" });
+    expect(plan.creates[0].spec).toMatchObject({ skill: "unslop" });
     expect(plan.creates[0].spec.playbook).toBeUndefined();
   });
 });

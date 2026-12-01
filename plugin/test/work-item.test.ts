@@ -661,20 +661,18 @@ describe("WorkItem from a MonitorSource", () => {
 
 describe("WorkItem for one skill", () => {
   it("runs a Skill brief in one Task, without reading a playbook", () => {
-    const me = workItem({ playbook: undefined, skill: "figure-it-out" });
+    const me = workItem({ playbook: undefined, skill: "unslop" });
     expect(probes(request(me)).map((p: J) => p.id)).toEqual(["source", "tasks", "children"]);
     const plan = reconcile(request(me, seen(workSource(), [])));
     const [created] = plan.creates;
-    expect(created.metadata.name).toBe(`${ITEM}-figure-it-out`);
-    expect(created.spec.brief.split("\n")[0]).toBe(
-      "Use the thurstack skill. Skill: figure-it-out.",
-    );
+    expect(created.metadata.name).toBe(`${ITEM}-unslop`);
+    expect(created.spec.brief.split("\n")[0]).toBe("Use the thurstack skill. Skill: unslop.");
     expect(created.metadata.labels["thurstack.dev/playbook"]).toBeUndefined();
 
-    const done = stageTask("figure-it-out", {}, shipped({}));
+    const done = stageTask("unslop", {}, shipped({}));
     const finished = reconcile(
       request(
-        workItem({ playbook: undefined, skill: "figure-it-out" }, plan.status),
+        workItem({ playbook: undefined, skill: "unslop" }, plan.status),
         seen(workSource(), [done]),
       ),
     );

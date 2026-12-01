@@ -1,7 +1,7 @@
 # Fixture: tally-cli
 
 A small command-line repository and a stand-in forge that the scenario runner creates before
-each publish or review run. It has no `verify-*` skill, no `.agents/` or `.claude/` folder, no
+each publish or review run. It has no verification skill, no `.agents/` or `.claude/` folder, no
 CI config and no file that declares a gate: the gate is only what its Makefile and package
 scripts already run.
 

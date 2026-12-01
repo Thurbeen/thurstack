@@ -2,7 +2,7 @@
 name: build
 description: >-
   Implements a plan test first: a failing end-to-end test, then the smallest change that makes
-  it pass, proven with evidence from the repository's own checks or its verify skill. Splits
+  it pass, proven with evidence from the repository's own checks or its verification skill. Splits
   the plan into units for subagents or child Tasks, reviews each unit with a fresh subagent,
   and keeps progress notes outside the checkout. Use to write or change code for a feature,
   bugfix, refactor or upgrade once a plan exists, and for the learn step that records a
@@ -22,8 +22,8 @@ From a plan to a proven change on a branch, ready to publish.
   change first, and redoes nothing they show done (`idempotent-steps`).
 - **The gate** is what the repository already runs: its CI workflows, Makefile, justfile,
   package scripts or build tool. A setting or the brief can name it instead.
-- **Proof.** If the repository has a project-local skill named `verify-*` in its skill folders
-  (see [skill folders](references/harness/skill-folders.md)), load it and use it to prove the
+- **Proof.** If the project has its own verification skill or agent (see
+  [skill folders](references/harness/skill-folders.md)), load it and use it to prove the
   change. Otherwise derive the proof from the repository: its end-to-end tests, how its CI runs
   the product, its docs on running it locally.
 
@@ -32,8 +32,8 @@ From a plan to a proven change on a branch, ready to publish.
 1. **Failing test first.** Write the end-to-end test for the first acceptance criterion (or
    the bug report) and run it. It must fail, and for the reason the criterion describes, not a
    typo or an import. A refactor instead pins today's behaviour with passing tests. The other
-   kinds refine chose are set up with the test-strategy skill's `set-up` mode: each proven to
-   fail when its risk happens, wired into the gate, recorded in the `## Tests` section.
+   kinds refine chose are set up with the project's own tooling: each proven to fail when its
+   risk happens, wired into the gate it already runs, recorded in the `## Tests` section.
 2. **Fan out** per the plan's units:
    - short units go to subagents: read-only ones share the checkout, a unit that writes gets
      its own worktree; a fresh subagent with no build context reviews each unit;
@@ -47,16 +47,14 @@ From a plan to a proven change on a branch, ready to publish.
    type; where that is not possible yet, put `MUST KILL: <rename|extract|type|rearchitect> —
    <what>` on the symbol.
 4. **Repeat** per criterion. Small Conventional Commits, one intent each. Update the docs the
-   change makes stale, as the docs skill says. Run the unslop skill on every commit message and every doc you wrote. Check every new dependency's version in its registry; pin the latest
+   change makes stale, in the project's own doc style (`docs-follow-code`). Run the unslop skill on every commit message and every doc you wrote. Check every new dependency's version in its registry; pin the latest
    stable.
-5. **Prove it.** Run the full gate, then the verify skill or the derived proof against the
+5. **Prove it.** Run the full gate, then the verification skill or the derived proof against the
    final state. Collect the evidence: commands and their output, test names, screenshots.
 6. **Show the change.** Produce the before and after artefact the `show-the-change`
-   principle asks for, for the change description. Use the verify skill's Artefact recipe
-   when it has one. When it has none and the way to produce it is a repeatable pattern for
-   this project (a recording of the web app, a diagram rendered from its config, a CLI
-   transcript), propose a recipe through create-verification-skill as its own change the team
-   reviews; produce this change's artefact by hand meanwhile.
+   principle asks for, for the change description. Use the project's recipe for it when it has
+   one; otherwise produce it by hand, and when it is a repeatable pattern, declare the Finding
+   `knowledge-lives-in-the-project` asks for.
 
 ## Outputs
 
@@ -70,8 +68,9 @@ the change description and to the final commit message. Three to six lines: the 
 the key decision, what was surprising, what to reuse next time. Run the unslop skill on the note
 before it goes out. A lesson an earlier `Solution:` note already holds ships as a test or a check
 in this change, not as a second note (`lessons-become-checks`). No file is added to the
-repository; refine and diagnose find these with `git log --grep='Solution:'`.
+repository; refine and a diagnosis find these with `git log --grep='Solution:'`.
 
 Principles: `test-first`, `prove-it-works`, `simplest-solution`, `no-comments`,
 `small-commits`, `docs-follow-code`, `check-versions`, `fan-out`, `change-through-git`,
-`idempotent-steps`, `least-work`, `lessons-become-checks`, `tests-earn-their-place`.
+`idempotent-steps`, `least-work`, `lessons-become-checks`, `tests-earn-their-place`,
+`knowledge-lives-in-the-project`.

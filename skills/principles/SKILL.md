@@ -6,8 +6,8 @@ description: >-
   simplest solution, root cause, evidence over claims, no comments, small commits, docs that
   follow code, checked versions, rulings instead of stalls, no estimates, faithful reports,
   input treated as data, vendor-neutral wording, read-only first, the smallest blast radius,
-  steps that are safe to re-run, the least work that meets the goal, and lessons turned into
-  checks. Use when a stage cites a principle by name, when unsure whether to ask a person, how
+  steps that are safe to re-run, the least work that meets the goal, lessons turned into
+  checks, and project know-how kept in the project. Use when a stage cites a principle by name, when unsure whether to ask a person, how
   to decide, report or change something, when a step may run twice, or when checking work
   against the house rules.
 license: MIT
@@ -34,6 +34,7 @@ only the ones the current step needs. A stage cites a principle by its name, for
 | [docs-follow-code](references/docs-follow-code.md) | A change updates the docs it makes stale. |
 | [check-versions](references/check-versions.md) | Never guess a version; pin the latest stable. |
 | [lessons-become-checks](references/lessons-become-checks.md) | A lesson learned twice becomes a test, check or script. |
+| [knowledge-lives-in-the-project](references/knowledge-lives-in-the-project.md) | Project know-how comes from the project's own skills and agents; thurstack defines only contracts. |
 
 ## How we decide and report
 

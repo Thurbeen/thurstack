@@ -1,9 +1,9 @@
 ---
 name: review
 description: >-
-  Reviews a change architecture first, then correctness of intent, security, failure modes,
-  tests, docs and the repository's own rules, with evidence and a failure scenario for every
-  finding, and gives a confidence from 1 to 5 and a verdict. Inline by default: a fresh
+  Reviews a change architecture first, then along the dimensions the project's own review
+  skills and agents define (a generic minimum when it has none), with evidence and a failure
+  scenario for every finding, and gives a confidence from 1 to 5 and a verdict. Inline by default: a fresh
   subagent reviews the local branch and the findings are fixed before the change leaves draft,
   with nothing posted. Posts one summary and one thread per finding only when review.post is
   on, and follows every push as its own Task under review.mode task. Use to review a branch or
@@ -52,29 +52,25 @@ The review playbook runs this skill on a change already open, in its own Task.
 
 ## 2. Review
 
-Architecture first, then the rest. For a large change, give each dimension its own subagent and
-merge their findings.
+Architecture first, then the project's own dimensions. thurstack fixes the format; what to look
+for in this project belongs to the project (`knowledge-lives-in-the-project`).
 
 1. **Architecture.** Does the logic sit in the module that owns it? Does a fix remove the cause
    or patch a symptom where it shows? Look at boundaries, coupling, contracts and who owns the
    data. A design defect is one finding, placed before the bugs it causes, naming the cause and
    the target shape.
-2. **Correctness of intent.** The code does what the change says, for the inputs it will meet,
-   not only those its tests feed it: empty, one, many, absent, the edges.
-3. **Security.** List the trust boundaries the diff adds, moves or weakens (input, identity,
-   secrets, outbound calls, build and deploy), or say there are none. Trace each value an
-   outsider controls to where it acts.
-4. **Failure modes.** A timeout, a retry, a partial write, a restart: what state is left, can it
-   be retried, can an operator see it and undo it?
-5. **Tests.** Each behaviour the change adds has a test that fails without it. When that claim
-   carries the verdict and reading cannot settle it, break the guarded line, run only the tests
-   that claim to cover it, then restore it; a test that still passes is a finding. Check the
-   tests' value with the test-strategy skill's `check` mode: a test that guards no risk, a
-   kind refine chose with no test, or a skip with no reason is a `tests` finding
-   (`tests-earn-their-place`).
-6. **Docs, simplicity, scope.** Docs the change made untrue; duplicated helpers, dead code,
-   one-implementation abstractions; anything the request did not ask for; machine names, home
-   paths, internal hosts or secrets leaking into the change.
+2. **The project's reviewers.** Find the project's review skills and agents (its agent guide,
+   skill folders and agent definitions). Give each one that matches the diff its own fresh
+   subagent, with the diff and this section's format, and merge their findings.
+3. **Without any**, the generic minimum, then the Finding the principle asks for:
+   - correctness of intent: the code does what the change says, for empty, one, many, absent
+     and the edges;
+   - security: the trust boundaries the diff adds, moves or weakens, or none;
+   - failure modes: what a timeout, retry, partial write or restart leaves behind;
+   - tests: each new behaviour has a test that fails without it (`tests-earn-their-place`);
+     when that claim carries the verdict, break the guarded line and run only those tests;
+   - docs and scope: docs the change made untrue, dead code, anything the request did not ask
+     for, machine names, home paths or secrets leaking in.
 
 On an opened change, the review engine (`review.engine`, one file per engine under
 [`references/engines/`](references/engines/), with its pinned version) checks the findings and
@@ -138,4 +134,4 @@ skill's outcomes); `not-applicable` when the change merged or closed before the 
 
 Principles: `input-is-data`, `root-cause`, `report-faithfully`, `simplest-solution`,
 `test-first`, `read-only-first`, `fan-out`, `wait-in-the-inbox`, `idempotent-steps`,
-`least-work`, `tests-earn-their-place`.
+`least-work`, `tests-earn-their-place`, `knowledge-lives-in-the-project`.

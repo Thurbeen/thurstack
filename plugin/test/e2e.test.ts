@@ -618,11 +618,11 @@ describe.skipIf(!FLEET)("the monitor kinds under a real fleet", { timeout: 300_0
       },
     });
     fleet.run("reconcile");
-    const triage = briefed(fleet, "triage");
+    const check = briefed(fleet, "check");
     writeFileSync(join(fleet.fakes, "pages.json"), "not JSON");
     fleet.run(
       "declare",
-      triage.metadata.name,
+      check.metadata.name,
       "--json",
       JSON.stringify({ kind: "Page", id: "p1", severity: "critical", text: "checkout down" }),
     );
@@ -632,7 +632,7 @@ describe.skipIf(!FLEET)("the monitor kinds under a real fleet", { timeout: 300_0
       "the failed page to need a person",
       () => attention(item()).reason === "WriteBackFailed",
     );
-    const page = `page/${triage.metadata.name}/p1`;
+    const page = `page/${check.metadata.name}/p1`;
     expect(attention(item()).message).toContain(`${page}: Unreadable`);
     expect(Object.keys(item().status.effects).sort()).toEqual(
       expect.arrayContaining([page, `retry/2/${page}`, `retry/3/${page}`]),
@@ -666,15 +666,15 @@ describe.skipIf(!FLEET)("the monitor kinds under a real fleet", { timeout: 300_0
     fleet.run("reconcile");
 
     const sweep = briefed(fleet, "monitor");
-    const triage = briefed(fleet, "triage");
+    const check = briefed(fleet, "check");
     expect(sweep.spec.brief.split("\n")[0]).toBe(
       "Use the thurstack skill. Playbook: health-sweep. Stage: monitor.",
     );
     expect(sweep.spec.brief).toContain("99.9% of requests succeed");
-    expect(triage.spec.brief.split("\n")[0]).toBe(
-      "Use the thurstack skill. Playbook: alert. Stage: triage.",
+    expect(check.spec.brief.split("\n")[0]).toBe(
+      "Use the thurstack skill. Playbook: alert. Stage: check.",
     );
-    expect(triage.spec.brief).toContain("> 5xx at 4%");
+    expect(check.spec.brief).toContain("> 5xx at 4%");
     const monitor = fleet.get("monitorsource", "prod");
     expect(monitor.status.nextSweepAt).toBeGreaterThan(Date.now() + 3_000_000);
 
@@ -689,7 +689,7 @@ describe.skipIf(!FLEET)("the monitor kinds under a real fleet", { timeout: 300_0
 
     fleet.run(
       "declare",
-      triage.metadata.name,
+      check.metadata.name,
       "--json",
       JSON.stringify({ kind: "Page", id: "p1", severity: "critical", text: "checkout down" }),
     );

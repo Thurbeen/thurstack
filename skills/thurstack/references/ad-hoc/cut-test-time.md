@@ -30,7 +30,7 @@ done_when:
 
 # Cut test time
 
-An example of an ad-hoc playbook that figure-it-out writes. Rigor: reversible through git, but
+An example of an ad-hoc playbook the router writes. Rigor: reversible through git, but
 the test job is shared by every change, so every unit is measured before the next starts and a
 fresh subagent re-runs each measure.
 

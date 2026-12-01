@@ -1,7 +1,7 @@
 # Settings
 
-A project that uses thurstack adds no settings file; the only file thurstack ever adds is a
-verification skill the team asked for. Each source below overrides the one before it.
+A project that uses thurstack adds no settings file, and thurstack adds no file of its own to
+the project. Each source below overrides the one before it.
 
 ```text
 detected from the repository  ─►  Fleet resource spec  ─►  the brief
@@ -17,8 +17,8 @@ repository's own rules files always apply.
 - **gate**: the commands the repository already runs to check a change, read from its CI
   workflows, Makefile, justfile, package scripts or build tool. Run them as they are.
 - **rules**: the repository's agent guide, contributing guide and similar files.
-- **verification**: a project-local `verify-*` skill, when the repository has one (the build
-  skill uses it).
+- **project know-how**: the project's own skills and agents (verification, review, monitoring,
+  tests, docs, postmortems), when it has them (`knowledge-lives-in-the-project`).
 
 ## Keys
 

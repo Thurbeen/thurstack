@@ -49,7 +49,7 @@
         "git+https://forge.example/acme/app.git#main",
         "git+https://forge.example/acme/lib.git"
       ],
-      "playbooks": { "default": "feature", "bug": "bugfix", "spike": "skill:figure-it-out" },
+      "playbooks": { "default": "feature", "bug": "bugfix", "spike": "skill:unslop" },
       "tasks": {
         "default": { "taskConfig": "work", "host": "local/work" },
         "release": { "taskConfig": "operate" }
@@ -145,7 +145,7 @@
     },
     "spec": {
       "source": { "kind": "MonitorSource", "name": "every-field" },
-      "skill": "figure-it-out",
+      "skill": "unslop",
       "input": { "title": "", "text": "" },
       "workspace": [],
       "parent": "sweep-prod-1",

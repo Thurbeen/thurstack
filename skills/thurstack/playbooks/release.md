@@ -44,8 +44,8 @@ version thurstack did not make, the release notes instead. Run the monitor skill
 1. Follow the rollout until the version runs in the environment.
 2. Check each acceptance criterion against the live system by read-only means: a synthetic
    request, the flag state, logs, a new metric. One subagent per criterion. When the
-   repository's `verify-*` skill can point its Drive at the environment, its read-only
-   recipes are a valid check; never its recipes that write.
+   project's verification skill or agent can point at the environment, its read-only recipes
+   are a valid check; never those that write.
 3. Compare latency, traffic, errors and saturation on the touched paths before and after.
 
 Never sleep through the soak window. Report this round's verdict, run through the unslop skill,

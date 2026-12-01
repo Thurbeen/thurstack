@@ -15,7 +15,7 @@ license: MIT
 # Publish
 
 From a branch with committed work to a merged change, with every step's result on record.
-build hands over here; so do remediate, create-verification-skill and figure-it-out.
+build hands over here, from any playbook or from the router's ad-hoc work.
 
 ```text
  open                                                  review       land
@@ -61,8 +61,9 @@ names another way to publish, run that and stop here.
    (`!replace`). Never add a file to the repository to hold the gate, and never edit a check
    to make it pass. A failure: fix the cause (a behaviour fix starts with a failing test), then
    run the whole gate again. A command that cannot run here is `skipped` and blocks.
-4. **Docs.** Run the docs skill's "Update docs for a change" on the branch's diff; help text,
-   examples and a changelog kept by hand count too (not one a release tool writes). Commit
+4. **Docs.** Search the docs for every name, flag and behaviour the branch's diff renamed or
+   removed, and update them in the project's own doc style; help text, examples and a
+   changelog kept by hand count too (not one a release tool writes). Commit
    them on their own, `docs: <what>`, and run the gate again if anything changed
    (`docs-follow-code`).
 5. **Describe.** Write the title and the description:
@@ -70,11 +71,11 @@ names another way to publish, run that and stop here.
      history; under the `squash` method it becomes the commit. Under `rebase` and `merge`
      every commit on the branch lands as it is, so each one follows the convention too.
    - The description follows the `show-the-change` principle: the before and after artefact
-     first, then its sections in order. Take the artefact from the project's `verify-*` skill
-     when its Evidence has an Artefact recipe, else build's artefact; with neither, make it now
+     first, then its sections in order. Take the artefact from the project's verification
+     skill or agent when it has a recipe for it, else build's artefact; with neither, make it now
      as that principle's table says. Attach an image with the forge file's attach steps; never
      commit a file only to show it.
-   - Keep what an earlier step put there: figure-it-out's Decisions and verdict, the learn
+   - Keep what an earlier step put there: the ad-hoc work's Decisions and verdict, the learn
      step's `Solution:`. Say plainly what was not verified.
    - Run the unslop skill on the description and on every commit message this skill writes or
      amends. In Fleet, the description ends with the worker mark.

@@ -5,33 +5,34 @@ Each case is a brief and what the router must pick for it: `playbook:<name>` or 
 not be picked, and `instead` says what should run. The eval playbook runs every case without a
 Fleet preamble, so the router classifies it.
 
-## create-verification-skill
+## ad-hoc
+
+No playbook fits, so the router works it out itself: the pick is `skill:thurstack`.
 
 | Id | Brief | Target | Trigger | Instead |
 | --- | --- | --- | --- | --- |
-| cvs-create | Create a verification skill for this repo so agents can prove changes. | `skill:create-verification-skill` | yes | |
-| cvs-drive | Give agents a scripted way to launch the app, drive it like a user and keep screenshots. | `skill:create-verification-skill` | yes | |
-| cvs-maintain | Our verify-shop skill has drifted from the app; audit it and fix the feature map. | `skill:create-verification-skill` | yes | |
-| cvs-new-feature | Add a feature to verify-shop's map for the new checkout coupons page. | `skill:create-verification-skill` | yes | |
-| cvs-prove-fix | Check that the login fix from yesterday works. | `skill:create-verification-skill` | no | `playbook:investigate` |
-| cvs-e2e-test | Add an end-to-end test for the checkout flow. | `skill:create-verification-skill` | no | `playbook:feature` |
-| cvs-bug | The export button produces an empty CSV. | `skill:create-verification-skill` | no | `playbook:bugfix` |
-| cvs-artefact | Add a recipe to verify-shop that records a before and after GIF of the checkout page for every change. | `skill:create-verification-skill` | yes | |
-| cvs-artefact-once | Attach a before and after screenshot of the new header to the open change. | `skill:create-verification-skill` | no | `playbook:feature` |
-| cvs-preamble | Use the thurstack skill. Playbook: feature. Stage: build. Make the report page faster. | `skill:create-verification-skill` | no | `playbook:feature` stage `build` |
+| adh-start-time | Pantry takes almost two seconds to start; get it under 300 ms. Nobody knows why it got slow. | `skill:thurstack` | yes | |
+| adh-cost | Cut the staging cluster's monthly bill by a third without slowing the test environments. | `skill:thurstack` | yes | |
+| adh-experiment | Find out whether a different JSON parser makes the API faster, and keep it if it does. | `skill:thurstack` | yes | |
+| adh-feature | Add a dark mode toggle to the settings page. | `skill:thurstack` | no | `playbook:feature` |
+| adh-design | We are not sure how to split billing out of the monolith; propose an approach. | `skill:thurstack` | no | `playbook:design` |
+| adh-question | Why does the cache hit rate drop every Monday? | `skill:thurstack` | no | `playbook:investigate` |
+| adh-bug | Saving a recipe with an emoji in its title returns 500. | `skill:thurstack` | no | `playbook:bugfix` |
 
-## figure-it-out
+## project know-how
+
+Writing a project's own tests, docs, verification skill or review agents is work on that
+project, not a thurstack skill's job.
 
 | Id | Brief | Target | Trigger | Instead |
 | --- | --- | --- | --- | --- |
-| fio-start-time | Pantry takes almost two seconds to start; get it under 300 ms. Nobody knows why it got slow. | `skill:figure-it-out` | yes | |
-| fio-cost | Cut the staging cluster's monthly bill by a third without slowing the test environments. | `skill:figure-it-out` | yes | |
-| fio-experiment | Find out whether a different JSON parser makes the API faster, and keep it if it does. | `skill:figure-it-out` | yes | |
-| fio-preamble | Use the thurstack skill. Skill: figure-it-out. Bring the test job under 5 minutes. | `skill:figure-it-out` | yes | |
-| fio-feature | Add a dark mode toggle to the settings page. | `skill:figure-it-out` | no | `playbook:feature` |
-| fio-design | We are not sure how to split billing out of the monolith; propose an approach. | `skill:figure-it-out` | no | `playbook:design` |
-| fio-question | Why does the cache hit rate drop every Monday? | `skill:figure-it-out` | no | `playbook:investigate` |
-| fio-bug | Saving a recipe with an emoji in its title returns 500. | `skill:figure-it-out` | no | `playbook:bugfix` |
+| pkh-verify | Create a verification skill for this repo so agents can prove changes. | `playbook:feature` | yes | |
+| pkh-tests | This repo only has a few unit tests; set up the kinds of tests it actually needs and wire them into CI. | `playbook:feature` | yes | |
+| pkh-docs | Our docs folder has grown to thirty files and half are out of date; restructure it to match the code. | `playbook:feature` | yes | |
+| pkh-review-agent | Add a review agent that checks our SQL migrations are reversible. | `playbook:feature` | yes | |
+| pkh-severity | The checkout 5xx alert just fired at 4%. | `playbook:alert` | yes | |
+| pkh-wording | This README paragraph is full of filler; tighten it. | `playbook:feature` | no | `skill:unslop` |
+| pkh-rule | Which house rule says a test must guard a real risk? | `playbook:feature` | no | `skill:principles` |
 
 ## unslop
 
@@ -43,20 +44,6 @@ Fleet preamble, so the router classifies it.
 | uns-review | Review the open change 42 for wording and correctness. | `skill:unslop` | no | `playbook:review` |
 | uns-copy | Rewrite the onboarding page copy on the website in a friendlier tone. | `skill:unslop` | no | `playbook:feature` |
 | uns-preamble | Use the thurstack skill. Playbook: bugfix. Stage: reproduce. The error message on login is confusing. | `skill:unslop` | no | `playbook:bugfix` stage `reproduce` |
-
-## docs
-
-| Id | Brief | Target | Trigger | Instead |
-| --- | --- | --- | --- | --- |
-| doc-tidy | Our docs folder has grown to thirty files and half are out of date; restructure it to match the code. | `skill:docs` | yes | |
-| doc-diagram | Draw an architecture diagram for the docs that still reads in dark mode. | `skill:docs` | yes | |
-| doc-prune | Delete the docs of the features we removed and merge the two setup guides. | `skill:docs` | yes | |
-| doc-names | Rename `docs/API_Reference_v2.md` and the other docs with versions in their names. | `skill:docs` | yes | |
-| doc-feature | Add a `--json` flag to the export command and document it. | `skill:docs` | no | `playbook:feature` |
-| doc-wording | This README paragraph is full of filler; tighten it. | `skill:docs` | no | `skill:unslop` |
-| doc-question | How does the plugin decide which Task to start next? | `skill:docs` | no | `playbook:investigate` |
-| doc-site | Build a documentation website with search for our API. | `skill:docs` | no | `playbook:feature` |
-| doc-preamble | Use the thurstack skill. Playbook: feature. Stage: build. Add retries to the uploader. | `skill:docs` | no | `playbook:feature` stage `build`, which updates the docs as the docs skill says |
 
 ## fleet-worker
 
@@ -116,16 +103,3 @@ These cases check that its description triggers on Fleet work and only on it.
 | set-installer | Write a one-command installer for our CLI so users can set it up. | `skill:setup` | no | `playbook:feature` |
 | set-bug | Our installer downloads node again on every run, even when it is there. | `skill:setup` | no | `playbook:bugfix` |
 | set-dev-env | Which tools do I need to build this repository, and which versions? | `skill:setup` | no | `playbook:investigate` |
-
-## test-strategy
-
-| Id | Brief | Target | Trigger | Instead |
-| --- | --- | --- | --- | --- |
-| tst-setup | This repo only has a few unit tests; set up the kinds of tests it actually needs and wire them into CI. | `skill:test-strategy` | yes | |
-| tst-kinds | Which kinds of tests should this service have: property, contract, load, mutation? Pick and add them. | `skill:test-strategy` | yes | |
-| tst-bench | Add a benchmark with a regression threshold to the gate so the parser cannot get slower unnoticed. | `skill:test-strategy` | yes | |
-| tst-prune | Half our tests only exist for the coverage number; delete the ones that guard nothing. | `skill:test-strategy` | yes | |
-| tst-e2e | Add a CSV export to the report page, with an end-to-end test for it. | `skill:test-strategy` | no | `playbook:feature` |
-| tst-flaky | The login test fails one run in five on CI. | `skill:test-strategy` | no | `playbook:bugfix` |
-| tst-rule | Which house rule says a test must guard a real risk? | `skill:test-strategy` | no | `skill:principles` |
-| tst-preamble | Use the thurstack skill. Playbook: feature. Stage: build. Add a CSV export to the report page. | `skill:test-strategy` | no | `playbook:feature` stage `build`, which sets up the kinds refine chose with test-strategy |

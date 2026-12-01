@@ -5,10 +5,9 @@ import { parse } from "yaml";
 import { frontmatter } from "../src/frontmatter.ts";
 
 const root = resolve(import.meta.dirname, "../..");
-const playbookDirs = [
-  "skills/thurstack/playbooks",
-  "skills/figure-it-out/references/playbooks",
-].map((dir) => join(root, dir));
+const playbookDirs = ["skills/thurstack/playbooks", "skills/thurstack/references/ad-hoc"].map(
+  (dir) => join(root, dir),
+);
 
 const block = (text: string) => /^---\n([\s\S]*?)\n---/.exec(text)![1]!;
 

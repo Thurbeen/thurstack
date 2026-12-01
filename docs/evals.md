@@ -24,20 +24,17 @@ run real agents through the [runner](#the-runner), driven by the
 - Every `fleet result` command names a Fleet outcome (`shipped`, `stuck`, `failed`,
   `not-applicable`) and a `--generation`, and every declared Question id has the form
   `gate-<gate id>-g<generation>`.
-- The docs rules of the [docs skill](../skills/docs/SKILL.md): every name under `docs/` is
+- thurstack's own docs rules: every name under `docs/` is
   lowercase kebab-case with no version or date (a folder's `README.md` aside); every SVG
   parses as XML, has a `viewBox` and a `prefers-color-scheme` rule, and embeds no raster over
   4 KB; every SVG under `docs/` is linked from a markdown file.
-- The example ad-hoc playbooks under `skills/figure-it-out/references/playbooks/` pass the same
+- The example ad-hoc playbooks under `skills/thurstack/references/ad-hoc/` pass the same
   playbook checks. `node evals/static/src/cli.ts --playbook <file>` checks any one playbook, for
-  example one figure-it-out wrote.
+  example one the router wrote for ad-hoc work.
 - Every routing case, scenario and fixture parses the way the runner reads it: the case
   columns and its `playbook:`/`skill:` targets, which must exist with the stage named; a
   scenario's sections, its fixture links and its rubric; a fixture's `Build` or `Input`
   section. A scenario the runner cannot run says why on a `Manual:` line.
-- A `verify-*` skill, in any `skills/` folder, has the six sections and `features/README.md`;
-  each of its feature files, and each file of the feature-map example, has the four sections
-  in order.
 
 ```sh
 pnpm install
