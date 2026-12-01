@@ -31,8 +31,9 @@ From a plan to a proven change on a branch, ready to publish.
 
 1. **Failing test first.** Write the end-to-end test for the first acceptance criterion (or
    the bug report) and run it. It must fail, and for the reason the criterion describes, not a
-   typo or an import. A refactor instead pins today's behaviour with passing tests; an
-   infrastructure or configuration fix, a plan or dry run that shows the problem (`test-first`). The other
+   typo or an import. A refactor instead pins today's behaviour with passing tests. An
+   infrastructure, configuration or live-system fix instead shows the problem with a plan or
+   dry run (`test-first`). The other
    kinds refine chose are set up with the project's own tooling: each proven to fail when its
    risk happens, wired into the gate it already runs, recorded in the `## Tests` section.
 2. **Fan out** per the plan's units:

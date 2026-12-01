@@ -14,3 +14,5 @@ made it pass. A test written after the fix often passes for reasons unrelated to
 - It was run before the fix and its failure message names the problem, not a typo or a missing
   import.
 - It passes after the fix, with no other test weakened.
+- Where no test could run first, the change carries the plan or dry run output from before and
+  after the fix.
