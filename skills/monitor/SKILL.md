@@ -37,9 +37,10 @@ scope | alert | release ─► project's signals and objectives ─► checks �
    principle asks for.
 2. **Check.** Each check names what was read, the query or request, the value and the
    threshold it was held to. One subagent per scope or signal.
-3. **For an alert**: group it with alerts of the same cause and with open tickets and incidents
-   first, then check what it claims against the signals. Its own severity label is a claim,
-   not evidence.
+3. **Group before declaring.** Join problems with the same cause, and with the open tickets and
+   incidents that already hold them: a problem already filed is reported with its ticket, not
+   declared again (`idempotent-steps`). For an alert, check what it claims against the
+   signals; its own severity label is a claim, not evidence.
 4. **For a release**: follow the rollout until the version runs; check each acceptance
    criterion live with a synthetic request, the flag state, a log line or a new metric (one
    subagent per criterion). The project's verification skill or agent may run its read-only
@@ -58,7 +59,7 @@ scope | alert | release ─► project's signals and objectives ─► checks �
 
 | Output | Content |
 | --- | --- |
-| `verdict` | `healthy`, `degraded` or `broken`. |
+| `verdict` | `healthy`, `degraded` or `broken`; over several scopes, the worst of them, first. |
 | `checks` | Each check: what was read, the query or request, the value, pass or fail. |
 | `findings` | Each problem with its evidence; declare each as a Finding in Fleet. |
 

@@ -15,9 +15,10 @@ stage needs project know-how ─► project skill or agent? ─ yes ─► use i
 - **Where to look.** The repository's agent and contributing guides, its skill folders and its
   agent definitions (see build's skill folders reference), the docs they point to. Pick the one
   whose description matches the work, and record the choice as a ruling.
-- **The Finding** names the know-how that was missing, what the generic minimum could not
-  check, and the stage that asked. Declare it once per project and kind: an open Finding for
-  the same gap is not declared again (`idempotent-steps`).
+- **The Finding** has the stable id `know-how-<kind>` (`know-how-review`, `know-how-signals`),
+  and names the know-how that was missing, what the generic minimum could not check, and the
+  stage that asked. Declare it once per Task, and not at all when the tracker already holds an
+  open ticket for the same gap (`idempotent-steps`).
 - **thurstack adds no project content.** It never writes a project's skill, agent, policy or
   style on its own initiative. When the team asks for one, that is a feature on the project,
   built and reviewed like any other change.

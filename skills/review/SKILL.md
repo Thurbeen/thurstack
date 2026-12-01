@@ -62,7 +62,8 @@ for in this project belongs to the project (`knowledge-lives-in-the-project`).
 2. **The project's reviewers.** Find the project's review skills and agents (its agent guide,
    skill folders and agent definitions). Give each one that matches the diff its own fresh
    subagent, with the diff and this section's format, and merge their findings.
-3. **Without any**, the generic minimum, then the Finding the principle asks for:
+3. **The generic minimum**, for every dimension below that no project reviewer covers; when the
+   project has no reviewer at all, also the Finding the principle asks for:
    - correctness of intent: the code does what the change says, for empty, one, many, absent
      and the edges;
    - security: the trust boundaries the diff adds, moves or weakens, or none;

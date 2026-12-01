@@ -69,7 +69,9 @@ how to undo it, and a recommendation.
 
 Run the build skill where the cause lives: application code, infrastructure code or
 configuration, or a revert of the change that caused it, which beats new code when it is clean.
-A live state that differs from git is drift: the fix brings them back together. Then publish,
+A live state that differs from git is drift: the fix brings them back together. Where no
+end-to-end test can fail first, a plan or dry run that shows the problem plays its part; for
+infrastructure, attach the plan or diff of what will change. Then publish,
 with the diagnosis quoted in the description; with no review stage after it here, publish runs
 its own inline review. Deploying it is the platform's job, behind the `deploy` approval class.
 A rollback already merged elsewhere counts.

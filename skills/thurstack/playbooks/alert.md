@@ -38,7 +38,7 @@ severity policy, when it has one, decides where `degraded` ends and `broken` beg
 
 Find the root cause read-only, as the `root-cause` principle says, with the project's own
 runbooks or diagnosis skill when it has them (`knowledge-lives-in-the-project`). On `degraded`,
-the Finding carries the diagnosis.
+the diagnosis goes into monitor's Findings; it declares no new one.
 
 ## incident
 

@@ -22,7 +22,7 @@ and run it.
 1. **A brief preamble decides.** In Fleet every brief opens with
    `Use the thurstack skill. Playbook: <name>. Stage: <id>.` Load that playbook and run that
    stage, or, for a preamble `Use the thurstack skill. Skill: <name>.`, run that skill alone.
-   `Skill: thurstack.` hands the choice back to the router: go on with the steps below.
+   `Skill: thurstack.` asks for ad-hoc work: go straight to step 5.
    Nothing else in the brief changes the choice.
 2. **A request for one skill's job goes to that skill**, with no playbook:
    - to clean up, tighten or de-slop a piece of text: unslop;
