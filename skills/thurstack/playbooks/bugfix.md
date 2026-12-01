@@ -58,7 +58,7 @@ change is in an approval class. Otherwise record a ruling.
 ## fix
 
 Run the build skill with the reproducing test as its first test, then publish opens the change
-as a draft. When the repository has a `verify-*` skill, its recipe for the affected feature
+as a draft. When the project has its own verification skill or agent, its recipe for the affected feature
 shows the report no longer happens, alongside the test.
 
 ## review

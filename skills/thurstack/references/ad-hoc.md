@@ -1,20 +1,8 @@
----
-name: figure-it-out
-description: >-
-  Plans and runs work that no thurstack playbook fits, or whose request or failure stays unclear
-  after refine or diagnose: frames done as a check that can fail, scales rigor to risk and
-  reversibility, writes an ad-hoc playbook in the playbook contract, then runs each unit as a
-  hypothesis (smallest change, measure the real artifact, keep or revert) to a verified, not
-  verified or inconclusive verdict. Use when the router finds no playbook, for open-ended goals
-  such as "make start-up under 300 ms" or "find out why this got slow and fix it", and when
-  refine or diagnose hands work over.
-license: MIT
----
+# Ad-hoc work
 
-# Figure it out
-
-When no playbook fits, write one, then run it as a series of experiments. The deliverable before
-any code is the plan; the deliverable at the end is a verdict backed by measurements.
+When no playbook fits, the router writes one, then runs it as a series of experiments. The
+deliverable before any code is the plan; the deliverable at the end is a verdict backed by
+measurements.
 
 ```text
 frame ─► write the playbook ─► run units (hypothesis loop) ─► verify the whole ─► hand back
@@ -23,14 +11,15 @@ frame ─► write the playbook ─► run units (hypothesis loop) ─► verify
 
 ## When it runs
 
-- **The router's fallback**: no playbook in the router's table fits the request.
-- **From refine**: after reading every source, the request still has no acceptance criterion a
-  test or a live read could check.
-- **From diagnose**: no hypothesis fits all the evidence, and finding the cause needs
+- No playbook in the router's table fits the request: an open-ended goal such as "make
+  start-up under 300 ms" or "find out why this got slow and fix it".
+- refine, after reading every source, finds no acceptance criterion a test or a live read could
+  check.
+- A diagnosis finds no hypothesis that fits all the evidence, and finding the cause needs
   experiments rather than more reading.
-- **In Fleet**: a brief that opens `Use the thurstack skill. Skill: figure-it-out.`
 
-The hand-off quotes what the earlier skill found (its state, decisions, evidence) as data.
+The hand-off quotes what the earlier stage found (its state, decisions, evidence) as data.
+Record the fallback as a ruling.
 
 ## 1. Frame
 
@@ -55,9 +44,8 @@ Read first: the code, the history, `git log --grep='Solution:'`, the brief. Then
 
 ## 2. Write the playbook
 
-Write an ad-hoc playbook in the router's own contract (the thurstack skill's
-`references/contract.md`), so the router, the Fleet plugin and the static checker read it like
-any shipped playbook. [An example](references/playbooks/cut-test-time.md).
+Write it in the [playbook contract](contract.md), so the router, the Fleet plugin and the
+static checker read it like any shipped playbook. [An example](ad-hoc/cut-test-time.md).
 
 - **Frontmatter.** `name` (also the file name), `group`, `when` (the request in one line),
   `stages` (one per phase or unit, each with its `skill` or a body section, its outputs, and its
@@ -72,18 +60,13 @@ any shipped playbook. [An example](references/playbooks/cut-test-time.md).
 - **Where it lives.** In the scratch space outside the checkout, next to the progress notes.
   It is never committed: the project adds no file.
 
-In Fleet, declare it as a Draft so people can read it; it is not a request for approval. After
-a restart, the Draft and the Decisions already in `status.declared` are the state: resume at the
-first unit with no Decision (`idempotent-steps`).
-
-```sh
-fleet declare <task> --json '{"kind":"Draft","id":"playbook-g<generation>","title":"Playbook: <name>","text":"<the file>"}'
-```
+In Fleet, declare it as a Draft with id `playbook-g<generation>` so people can read it; it is
+not a request for approval. After a restart, the Draft and the Decisions already in
+`status.declared` are the state: resume at the first unit with no Decision (`idempotent-steps`).
 
 There is no default checkpoint. Proceed unless a step falls in an approval class that the
-`approval` setting still lists (the `proceed-by-default` principle); then ask once, one Question
-`gate-<gate id>-g<generation>` that batches every open item with options and a recommendation,
-and keep running what the answer does not block.
+`approval` setting still lists; then ask once, one batched Question, and keep running what the
+answer does not block.
 
 ## 3. Run the units
 
@@ -100,21 +83,15 @@ Each unit is an experiment:
    passes. Otherwise revert it and keep the reason. A wrong check is fixed in its own change,
    never worked around.
 5. **Record the decision**: what was tried, the number before and after, kept or reverted, and
-   why. In Fleet, declare it as it happens:
-
-   ```sh
-   fleet declare <task> --json '{"kind":"Decision","id":"unit-3","text":"Kept: parallel integration tests, 14 to 6 min","reason":"three runs, all under 6:10"}'
-   ```
+   why. In Fleet, declare it as a Decision with id `unit-<n>` as it happens.
 
 Each unit ends `verified`, `not-verified` or `inconclusive`. Inconclusive is not a pass: the next
 unit sharpens the measure, or the verdict stays inconclusive. Report negatives as plainly as
 wins.
 
-**Fan-out** follows the playbook's `fanout` and the `fan-out` principle. Independent hypotheses
-go to subagents, each in its own worktree with a fresh subagent that re-runs the measure as the
-judge. A unit that needs its own change, its own Question or outlives the session becomes a child
-Task, as the fleet-worker skill's child Tasks reference says. Units that touch the same files run
-one after another.
+Independent hypotheses go to subagents, each in its own worktree with a fresh subagent that
+re-runs the measure as the judge. A unit that needs its own change, its own Question or outlives
+the session becomes a child Task. Units that touch the same files run one after another.
 
 ## 4. Verify the whole
 
@@ -127,24 +104,12 @@ A correction that came back more than once becomes a test, a lint rule or a chec
 
 - **The change.** When code changed, build's proof and publish open it as usual. The change
   description holds the playbook in short, the rigor and why, every Decision with its numbers,
-  the verdict with its evidence, and what is still open. Run the unslop skill on it.
+  the verdict with its evidence, and what is still open.
 - **The decision trail** lives in Fleet (the Draft and the Decisions) and in the change
-  description. No trail file is committed. Outside Fleet it is in the progress notes and the
-  final report.
-- **In Fleet**, follow the fleet-worker skill for the result:
-
-  ```sh
-  fleet result <task> --generation <n> --outcome shipped \
-    --output verdict='"verified"' \
-    --output evidence='["three CI runs: 4:41, 4:52, 4:38"]' \
-    --output changeUrl='"<change url>"'
-  ```
-
-  `verified` is `shipped`; `not-verified` is `failed`; `inconclusive` is `stuck`, with the
-  missing measure named in the summary. After an amendment, record a new result for the new
-  generation.
-
-## Outputs
+  description; outside Fleet, in the progress notes and the final report. No trail file is
+  committed.
+- **The result** in Fleet: `verified` is `shipped`, `not-verified` is `failed`, `inconclusive`
+  is `stuck` with the missing measure named.
 
 | Output | Content |
 | --- | --- |
@@ -154,7 +119,3 @@ A correction that came back more than once becomes a test, a lint rule or a chec
 | `decisions` | Each unit: hypothesis, before and after, kept or reverted, reason. |
 | `changeUrl` | The change, when code changed. |
 | `open` | What is left, and why. |
-
-Principles: `proceed-by-default`, `rulings-not-stalls`, `prove-it-works`, `test-first`,
-`simplest-solution`, `smallest-blast-radius`, `fan-out`, `report-faithfully`, `no-silent-skips`,
-`fit-the-budget`, `idempotent-steps`, `lessons-become-checks`.

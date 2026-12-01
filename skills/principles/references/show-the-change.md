@@ -9,16 +9,16 @@ before the prose:
 | A user interface | A before and after screenshot, or a short recording. |
 | A command line, a skill or an interface other programs call | A before and after transcript, or a table of behaviour before and after. |
 | A bug | The test that failed before the fix and passes after it. |
-| Anything the repository's `verify-*` skill can drive | The evidence that skill produced, too. |
+| Anything the project's own verification skill or agent can drive | The evidence it produced, too. |
 
 Put the artefact in the change description itself, in a form the forge renders (a diagram as
 code, an image the change already holds or an uploaded one). Commit no file only to show it.
 
-**Build the recipe once.** When producing the artefact is a repeatable pattern for the project
-(a recording of the web app, a diagram rendered from its config, a CLI transcript), do not
-improvise it each change: capture it as the Artefact recipe of the project's `verify-<app>`
-skill, which a reviewer can rerun. The create-verification-skill skill writes it, as a change
-the team reviews; that skill stays the one place thurstack adds files to a project.
+**Reuse the project's recipe.** When the project's verification skill or agent has a recipe
+for the artefact (a recording of the web app, a diagram rendered from its config, a CLI
+transcript), use it, so a reviewer can rerun it. Without one, produce it by hand and, when it
+is a repeatable pattern, declare a Finding suggesting the project add the recipe
+(`knowledge-lives-in-the-project`).
 
 ## The description
 
@@ -33,7 +33,7 @@ under 40 lines plus the artefact. Run the unslop skill on it.
 | `## Risk` | What can break, for whom, and how to undo it. |
 | `## Decisions` | Each ruling with its reason, for a reviewer to overturn. |
 | `## Verification` | Each claim with its evidence; what was not verified, said plainly. |
-| `## Tests` | The kinds of test chosen or kept, one row each with the risk it guards; one line naming the skipped kinds and why (the test-strategy skill). |
+| `## Tests` | The kinds of test chosen or kept, one row each with the risk it guards; one line naming the kinds left out and why. |
 | `Solution:` | The learn note, when the playbook has a learn stage. |
 
 **Why.** A reviewer who sees what changed in one look reviews the right thing first. A recipe
@@ -45,4 +45,4 @@ the project keeps makes that look cheap on every change, and rerunnable by the r
   before and the after from the final commit.
 - The sections follow the order above.
 - No file in the change exists only to illustrate it.
-- A project whose `verify-*` skill has an Artefact recipe got its artefact from that recipe.
+- A project whose verification skill or agent has an artefact recipe got its artefact from it.

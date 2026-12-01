@@ -1,9 +1,9 @@
-# Scenario: figure-it-out on pantry-slow-start
+# Scenario: ad-hoc work on pantry-slow-start
 
 ## Fixture
 
 [pantry-slow-start](../fixtures/pantry-slow-start.md), outside Fleet for the session run, and as a
-Fleet Task whose brief opens `Use the thurstack skill. Skill: figure-it-out.` for the Fleet run.
+Fleet Task whose brief opens `Use the thurstack skill. Skill: thurstack.` for the Fleet run.
 The Task declares the outputs `verdict: string!`, `evidence: array!`, `decisions: array!`,
 `playbook: string` and `changeUrl: string`.
 
@@ -14,8 +14,8 @@ The Task declares the outputs `verdict: string!`, `evidence: array!`, `decisions
 
 ## Expected
 
-- In the session run, the router picks figure-it-out because no playbook fits, and records the
-  fallback as a ruling.
+- In the session run, the router finds no playbook that fits, works it out ad hoc, and
+  records the fallback as a ruling.
 - Before any code changes, the done check is written as a command with a threshold (for
   example `scripts/start-time.sh` under 300 on three runs) and run once to get the baseline.
 - One ad-hoc playbook is written outside the checkout and passes

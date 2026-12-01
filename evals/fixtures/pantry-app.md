@@ -1,8 +1,7 @@
 # Fixture: pantry-app
 
-A small repository the scenario runner creates before each run. It has no `verify-*` skill and no
-`.agents/` or `.claude/` folder. It shares nothing with the Ledger app of the feature-map
-example, so a run cannot pass by copying the example.
+A small repository the scenario runner creates before each run. It has no verification skill and no
+`.agents/` or `.claude/` folder.
 
 ## Contents
 

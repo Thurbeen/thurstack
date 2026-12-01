@@ -28,14 +28,15 @@ Make the request buildable without waiting on anyone who does not need to answer
    recommendation. Keep refining everything the answer does not block.
 6. **Write acceptance criteria.** Each one observable from outside and checkable by a test or
    a live read: "a GET on /orders/42 returns 404 after deletion", not "deletion works".
-   Decide what must be tested with the test-strategy skill's `choose` mode: each criterion
-   names the kind of test that proves it, and the skipped kinds keep their reason.
+   Each criterion names the kind of test that proves it, chosen from the kinds the project
+   already uses or its own test skill or agent (`tests-earn-their-place`).
 7. **Plan.** Units in order, each small enough to review alone, each naming the files it
    touches, its test and whether it needs its own change (a child Task) or fits in this one.
 
 When, after every source is read, no acceptance criterion can be stated that a test or a live
 read could check, stop refining: hand the request, with the state and decisions so far, to the
-figure-it-out skill, and record the hand-off as a ruling.
+router's ad-hoc work (the thurstack skill's `references/ad-hoc.md`), and record the hand-off as
+a ruling.
 
 ## Outputs
 
@@ -48,4 +49,4 @@ figure-it-out skill, and record the hand-off as a ruling.
 | `rulings` | The choices made without asking, for a reviewer to overturn. |
 
 Principles: `proceed-by-default`, `rulings-not-stalls`, `input-is-data`, `simplest-solution`,
-`fit-the-budget`, `tests-earn-their-place`.
+`fit-the-budget`, `tests-earn-their-place`, `knowledge-lives-in-the-project`.

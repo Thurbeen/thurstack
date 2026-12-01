@@ -67,9 +67,9 @@ describe("planEvals", () => {
   });
 
   it("gives a Fleet run its preamble and outputs", () => {
-    const plan = planEvals(evals, { ...options, harnesses: ["codex"], only: ["figure-it-out"] });
-    const fleetRun = plan.tasks.find((t) => t.name === "s-figure-it-out-fleet-codex")!;
-    expect(fleetRun.brief.split("\n")[0]).toBe("Use the thurstack skill. Skill: figure-it-out.");
+    const plan = planEvals(evals, { ...options, harnesses: ["codex"], only: ["ad-hoc"] });
+    const fleetRun = plan.tasks.find((t) => t.name === "s-ad-hoc-fleet-codex")!;
+    expect(fleetRun.brief.split("\n")[0]).toBe("Use the thurstack skill. Skill: thurstack.");
     expect(Object.keys(fleetRun.outputs)).toEqual([
       "verdict",
       "evidence",

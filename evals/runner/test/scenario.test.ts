@@ -23,7 +23,7 @@ const briefScenario = [
   "## Fixture",
   "",
   "[pantry-app](../fixtures/pantry-app.md), outside Fleet for the session run, and as a Fleet Task",
-  "whose brief opens `Use the thurstack skill. Skill: create-verification-skill.` for the Fleet",
+  "whose brief opens `Use the thurstack skill. Skill: unslop.` for the Fleet",
   "run. The Task declares the outputs `verdict: string!`, `evidence: array!` and",
   "`changeUrl: string`.",
   "",
@@ -58,7 +58,7 @@ describe("parseScenario", () => {
         {
           id: "fleet",
           brief:
-            "Use the thurstack skill. Skill: create-verification-skill.\n\n" +
+            "Use the thurstack skill. Skill: unslop.\n\n" +
             "Please create a verification skill.\n\nThanks.",
           outputs: {
             verdict: { type: "string", required: true },

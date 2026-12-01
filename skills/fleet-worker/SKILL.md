@@ -78,7 +78,7 @@ fleet declare <task> --change-request <change url>
 | `Finding` | A problem to follow up: the plugin files it as a ticket. | `title`, `text`, `severity`, `evidence` |
 | `Page` | An incident that needs a person now: the plugin pages. | `severity`, `text` |
 
-figure-it-out declares its ad-hoc playbook as a Draft with id `playbook-g<generation>`, and each
+The router's ad-hoc work declares its playbook as a Draft with id `playbook-g<generation>`, and each
 kept or reverted unit as a Decision with the numbers before and after in `text`.
 
 ## 3. Gates: one Question, only for an approval class
@@ -171,7 +171,7 @@ Never tag, release or deploy from a change Task: those are gated stages of their
 fleet result <task> --generation <n> --outcome shipped \
   --summary "Merged: export endpoint and client call; 3 acceptance tests pass." \
   --output changeUrl='"<change url>"' \
-  --output evidence='["pnpm test: 41 passed", "verify-shop export: export.json"]'
+  --output evidence='["pnpm test: 41 passed", "e2e export: export.json"]'
 ```
 
 | Outcome | When |
@@ -185,10 +185,8 @@ fleet result <task> --generation <n> --outcome shipped \
 - Pass every required output with its declared JSON type; output values are JSON, so a string
   is `'"text"'`. Pass only the outputs the Task declares; the rest goes in `--summary` and
   `--artifact`.
-- A skill's own verdict maps to an outcome. figure-it-out: `verified` is `shipped`,
-  `not-verified` is `failed`, `inconclusive` is `stuck` with the missing measure named.
-  create-verification-skill: `proven`, `clean` and `changed` are `shipped`; `blocked` and a
-  create run that stopped are `stuck`. A verdict that reports what was found (monitor's
+- A verdict maps to an outcome. The router's ad-hoc work: `verified` is `shipped`,
+  `not-verified` is `failed`, `inconclusive` is `stuck` with the missing measure named. A verdict that reports what was found (monitor's
   `healthy`, `degraded`, `broken`; review's verdict) is `shipped`: the stage did its job, and the
   verdict output carries the finding.
 - Run the unslop skill on the summary.

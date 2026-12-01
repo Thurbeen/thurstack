@@ -21,12 +21,9 @@ describe("freezing a playbook into steps", () => {
     expect(shape("feature")).toEqual(["task:refine", "task:build+review+learn", "chain:release"]);
     expect(shape("design")).toEqual(["task:investigate+options+design", "chain:feature"]);
     expect(shape("release")).toEqual(["task:watch", "chain:bugfix", "chain:incident"]);
-    expect(shape("alert")).toEqual(["task:triage+diagnose", "chain:incident"]);
-    expect(shape("incident")).toEqual([
-      "task:page+diagnose+mitigate",
-      "task:remediate",
-      "task:postmortem",
-    ]);
+    expect(shape("alert")).toEqual(["task:check+diagnose", "chain:incident"]);
+    expect(shape("health-sweep")).toEqual(["task:monitor", "chain:incident"]);
+    expect(shape("incident")).toEqual(["task:page+diagnose+mitigate", "task:fix", "task:learn"]);
   });
 
   it("follows the stage modes the settings give", () => {
@@ -66,10 +63,10 @@ describe("freezing a playbook into steps", () => {
 
 describe("a step's outputs", () => {
   it("are the union of its stages' outputs, optional for an inline stage with a condition", () => {
-    const [triage] = steps(freeze(contract("alert"), {}) as J);
-    expect(stepOutputs(triage as TaskStep)).toEqual({
-      severity: { type: "string", required: true },
-      decision: { type: "string", required: true },
+    const [check] = steps(freeze(contract("alert"), {}) as J);
+    expect(stepOutputs(check as TaskStep)).toEqual({
+      verdict: { type: "string", required: true },
+      findings: { type: "array", required: true },
       rootCause: { type: "string", required: false },
       evidence: { type: "array", required: false },
     });

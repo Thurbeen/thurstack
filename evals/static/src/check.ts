@@ -14,12 +14,6 @@ import {
   loadPrinciples,
   principlesSkill,
 } from "./principles.ts";
-import {
-  checkFeatureFile,
-  checkVerifySkill,
-  featureFile,
-  verifySkillFile,
-} from "./verify-skill.ts";
 import { checkVocabulary, loadVocabulary, type Vocabulary } from "./vocabulary.ts";
 
 export type Problem = { file: string; message: string };
@@ -28,7 +22,7 @@ const skippedDirectories = new Set([".git", "node_modules", "dist", ".rumdl_cach
 
 const pendingSkillsFile = "evals/static/pending-skills.json";
 const playbookFile = /^skills\/thurstack\/playbooks\/([^/]+)\.md$/;
-const adHocPlaybookExample = /^skills\/figure-it-out\/references\/playbooks\/[^/]+\.md$/;
+const adHocPlaybookExample = /^skills\/thurstack\/references\/ad-hoc\/[^/]+\.md$/;
 const thurstackRoot = fileURLToPath(new URL("../../..", import.meta.url));
 
 type Context = {
@@ -79,8 +73,6 @@ function checkFile(root: string, file: string, context: Context): Problem[] {
   const messages = [
     ...(isSkillFile(file) ? checkSkillFile(file.split("/")[1] ?? "", text) : []),
     ...(isPlaybook(file) ? checkPlaybook(file, text, context.playbook) : []),
-    ...(verifySkillFile.test(file) ? checkVerifySkill(root, file, text) : []),
-    ...(featureFile.test(file) ? checkFeatureFile(text) : []),
     ...(file.endsWith(".md") ? checkLinks(root, file, text) : []),
     ...(file.endsWith(".svg") ? checkSvg(text) : []),
     ...checkDocName(file),

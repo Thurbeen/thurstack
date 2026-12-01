@@ -11,9 +11,10 @@ cannot drift apart.
 flowchart LR
   router{router} -->|a playbook fits| deliver
   router -->|a playbook fits| operate
-  router -->|none fits| fio[figure-it-out]
-  refine -.unclear request.-> fio
-  diagnose -.unclear failure.-> fio
+  router -->|none fits| adhoc[ad-hoc work]
+  refine -.unclear request.-> adhoc
+  alert -.unclear failure.-> adhoc
+  incident -.unclear failure.-> adhoc
   subgraph deliver
     investigate
     design -->|approval?| feature
@@ -37,12 +38,13 @@ flowchart LR
   alert -->|incident| incident
 ```
 
-When no playbook fits, the router runs the figure-it-out skill. It writes an ad-hoc playbook in
-the contract below, keeps it outside the checkout (a Draft in Fleet), and runs it in its own
-Task. refine and diagnose hand over to it when the request or the failure stays unclear.
+When no playbook fits, the router works it out itself: it writes an ad-hoc playbook in the
+contract below, keeps it outside the checkout (a Draft in Fleet), and runs each unit as a
+hypothesis. refine and a diagnosis hand over to it when the request or the failure stays
+unclear.
 
 A Fleet brief can also name one skill instead of a playbook (`Use the thurstack skill. Skill:
-create-verification-skill.`); that skill runs alone, with no stages or gates.
+unslop.`); that skill runs alone, with no stages or gates.
 
 A solid arrow is a stage whose `playbook:` starts another playbook. A label ending in `?` is a
 gate that is asked only when its approval class applies.
