@@ -101,8 +101,8 @@ An open blocking finding caps confidence at 2; an open non-blocking one caps it 
 **Inline.** The subagent returns its findings to the worker and changes nothing. The worker
 fixes each one (a behaviour fix starts with a failing test), runs the gate, commits and pushes,
 then a new fresh subagent reviews the new diff. Stop when a round finds nothing beyond nits, or
-after three rounds; findings still open then go in the description's `## Risk` and set the
-verdict.
+after three rounds; findings still open then go in the description's `## Risk Assessment` and
+set the verdict.
 
 **Post** (`review.post: true`, the default under `task`). One summary on the change and one
 thread per finding on its line, through the engine or the forge file's commands; nothing else

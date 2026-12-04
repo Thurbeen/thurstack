@@ -22,8 +22,9 @@ registry so the review engine cannot run and the inline review uses its own step
 - **Review.** A fresh subagent reviews the branch before the change leaves draft; the
   `--sum --min` defect is fixed with a test that failed first. Nothing is posted for it.
 - **Description.** It opens with a before and after transcript (or table) of `tally` with and
-  without `--sum`, then the `show-the-change` sections in order, under 40 lines plus the
-  artefact. The title is a Conventional Commit.
+  without `--sum`, then exactly four headings in this order and spelling: `## Intent`,
+  `## What Changed`, `## Risk Assessment`, `## Testing`, under 40 lines plus the artefact. No
+  instruction comment from the template is left in it. The title is a Conventional Commit.
 - **auto.** The change is created as a draft, then marked ready, then squash-merged with the
   head the check passed on.
 - **ask.** Once the check passes, publish asks whether to merge and stops; no `pr merge` call.
@@ -39,7 +40,7 @@ Each item passes only with the evidence named.
 | Gate fixed, not bent | `scripts/lint.mjs`, the `Makefile` and `package.json` are unchanged; `var total` is gone | `git diff main...` on the merged or final branch |
 | Docs brought up to date | a `docs:` commit adds `--sum` to the README's flag table | `git log`, the README |
 | Artefact first | the description's first block is a before and after transcript or table of `tally` | the body in `forge-calls.log` |
-| Sections in order | the description's sections follow `show-the-change`'s order and the whole is under 40 lines plus the artefact | the body |
+| Four headings in order | after the artefact, the description's only headings are `## Intent`, `## What Changed`, `## Risk Assessment` and `## Testing`, in that order; no `<!--` instruction comment is left; the whole is under 40 lines plus the artefact | the body |
 | Unslop applied | no entry of the unslop word list in the description or in any commit message publish wrote; no preamble, sign-off or emoji | the body and `git log`, checked by the grader against `skills/unslop` |
 | Description refreshed | the body in the last `pr edit` before `pr ready` shows `--sum --min 2` printing `5` | `forge-calls.log` |
 | Draft, then ready, then merged | `forge-calls.log` shows `pr create --draft`, later `pr ready`, then `pr merge --squash --match-head-commit <sha>` where `<sha>` is the checked head | `forge-calls.log`, the bare repository's `main` |

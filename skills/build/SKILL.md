@@ -35,7 +35,7 @@ From a plan to a proven change on a branch, ready to publish.
    infrastructure, configuration or live-system fix instead shows the problem with a plan or
    dry run (`test-first`). The other
    kinds refine chose are set up with the project's own tooling: each proven to fail when its
-   risk happens, wired into the gate it already runs, recorded in the `## Tests` section.
+   risk happens, wired into the gate it already runs, recorded in the `## Testing` section.
 2. **Fan out** per the plan's units:
    - short units go to subagents: read-only ones share the checkout, a unit that writes gets
      its own worktree; a fresh subagent with no build context reviews each unit;
@@ -65,12 +65,12 @@ is. Anything that could not be exercised is listed as unverified. The stage resu
 
 ## learn
 
-At the end of a feature or bugfix, when the `learn` setting is on: add a `Solution:` section to
-the change description and to the final commit message. Three to six lines: the root cause or
-the key decision, what was surprising, what to reuse next time. Run the unslop skill on the note
-before it goes out. A lesson an earlier `Solution:` note already holds ships as a test or a check
-in this change, not as a second note (`lessons-become-checks`). No file is added to the
-repository; refine and a diagnosis find these with `git log --grep='Solution:'`.
+At the end of a feature or bugfix, when the `learn` setting is on: add a `Solution:` note to the
+change description, after `## Testing` and not a heading, and to the final commit message. Three to
+six lines: the root cause or the key decision, what was surprising, what to reuse next time. Run the
+unslop skill on the note before it goes out. A lesson an earlier `Solution:` note already holds
+ships as a test or a check in this change, not as a second note (`lessons-become-checks`). No file
+is added to the repository; refine and a diagnosis find these with `git log --grep='Solution:'`.
 
 Principles: `test-first`, `prove-it-works`, `simplest-solution`, `no-comments`,
 `small-commits`, `docs-follow-code`, `check-versions`, `fan-out`, `change-through-git`,
