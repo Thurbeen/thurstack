@@ -72,8 +72,9 @@ instead; `off` leaves review to the forge's people.
 
 ## learn
 
-Add a short `Solution:` section to the change description and the final commit message: what was
-surprising, what to reuse. Run the unslop skill on it. No file is added to the repository.
+Add a short `Solution:` note, after `## Testing` and not a heading, to the change description and
+the final commit message: what was surprising, what to reuse. Run the unslop skill on it. No file is
+added to the repository.
 
 Then the `merge` gate, which publish's Land section runs: feedback answered, then the forge's
 checks and required reviews decide, and the `merge` setting lands it: under the default

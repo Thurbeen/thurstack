@@ -103,8 +103,9 @@ A correction that came back more than once becomes a test, a lint rule or a chec
 ## 5. Hand back
 
 - **The change.** When code changed, build's proof and publish open it as usual. The change
-  description holds the playbook in short, the rigor and why, every Decision with its numbers,
-  the verdict with its evidence, and what is still open.
+  description's four headings hold the playbook in short and the rigor and why (Intent), every
+  Decision with its numbers (What Changed), what is still open (Risk Assessment) and the
+  verdict with its evidence (Testing).
 - **The decision trail** lives in Fleet (the Draft and the Decisions) and in the change
   description; outside Fleet, in the progress notes and the final report. No trail file is
   committed.
