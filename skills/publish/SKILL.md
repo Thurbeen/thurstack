@@ -71,9 +71,10 @@ names another way to publish, run that and stop here.
      history; under the `squash` method it becomes the commit. Under `rebase` and `merge`
      every commit on the branch lands as it is, so each one follows the convention too.
    - The description follows the `show-the-change` principle: the before and after artefact
-     first, then its sections in order. Take the artefact from the project's verification
-     skill or agent when it has a recipe for it, else build's artefact; with neither, make it now
-     as that principle's table says. Attach an image with the forge file's attach steps; never
+     first, then [`templates/change-request-body.md`](templates/change-request-body.md) filled
+     in, its four headings in order, every instruction comment deleted as it is answered.
+     Take the artefact from the project's verification skill or agent when it has a recipe for
+     it, else build's artefact; with neither, make it now as that principle's table says. Attach an image with the forge file's attach steps; never
      commit a file only to show it.
    - Keep what an earlier step put there: the ad-hoc work's Decisions and verdict, the learn
      step's `Solution:`. Say plainly what was not verified.
@@ -116,7 +117,7 @@ its result still comes after the merge.
 
    The same point raised again after two answers is a stop: report it with both answers.
 9. **Refresh the description.** Fixes since step 5 can change what the artefact shows: rebuild
-   the artefact and `## Verification` from the current head, run unslop again, and update the
+   the artefact and `## Testing` from the current head, run unslop again, and update the
    description with the forge file's edit command.
 10. **Ready and merge**, as the fleet-worker skill's "The change on the forge" and its
     `references/merge.md` say: the gates (checks pass, no review asks for changes, no thread

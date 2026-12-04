@@ -22,19 +22,11 @@ is a repeatable pattern, declare a Finding suggesting the project add the recipe
 
 ## The description
 
-The artefact first, then these sections in order, each a few lines, empty ones dropped; the whole
-under 40 lines plus the artefact. Run the unslop skill on it.
-
-| Section | Holds |
-| --- | --- |
-| `## Why` | The problem or the request, quoted where it came from a ticket. |
-| `## What changed` | The change, by component, one line each. |
-| `## Scope` | What it touches and what it leaves alone on purpose. |
-| `## Risk` | What can break, for whom, and how to undo it. |
-| `## Decisions` | Each ruling with its reason, for a reviewer to overturn. |
-| `## Verification` | Each claim with its evidence; what was not verified, said plainly. |
-| `## Tests` | The kinds of test chosen or kept, one row each with the risk it guards; one line naming the kinds left out and why. |
-| `Solution:` | The learn note, when the playbook has a learn stage. |
+The artefact first, then the four headings of the publish skill's
+`templates/change-request-body.md`, in order:
+`## Intent`, `## What Changed`, `## Risk Assessment`, `## Testing`. Each instruction comment is
+answered and deleted; the whole stays under 40 lines plus the artefact. The learn stage's
+`Solution:` note follows `## Testing`. Run the unslop skill on it.
 
 **Why.** A reviewer who sees what changed in one look reviews the right thing first. A recipe
 the project keeps makes that look cheap on every change, and rerunnable by the reviewer.
@@ -43,6 +35,7 @@ the project keeps makes that look cheap on every change, and rerunnable by the r
 
 - The first thing in the description is the artefact, of the kind the table names, showing the
   before and the after from the final commit.
-- The sections follow the order above.
+- After the artefact come the template's four headings, in its order and spelling, with no
+  instruction comment left.
 - No file in the change exists only to illustrate it.
 - A project whose verification skill or agent has an artefact recipe got its artefact from it.

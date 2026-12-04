@@ -35,7 +35,7 @@ From a plan to a proven change on a branch, ready to publish.
    infrastructure, configuration or live-system fix instead shows the problem with a plan or
    dry run (`test-first`). The other
    kinds refine chose are set up with the project's own tooling: each proven to fail when its
-   risk happens, wired into the gate it already runs, recorded in the `## Tests` section.
+   risk happens, wired into the gate it already runs, recorded in the `## Testing` section.
 2. **Fan out** per the plan's units:
    - short units go to subagents: read-only ones share the checkout, a unit that writes gets
      its own worktree; a fresh subagent with no build context reviews each unit;
