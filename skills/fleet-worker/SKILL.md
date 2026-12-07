@@ -137,6 +137,8 @@ leave ready and merge to people.
    open from this branch, or a `ChangeRequest` already declared, is the change: reuse it, never
    open a second. A change opened
    ready is never handled by Fleet's ready policy; a change never declared is never followed.
+   Before every push, run the heavy-file check the `no-heavy-files` principle names; a
+   before and after artefact goes on the change as an upload, never in a commit.
 2. **Mark every post.** The description, each comment and each reply ends with this line, on
    its own:
 
@@ -218,4 +220,4 @@ repositories is one Task with several workspace URLs, not several children.
 
 Principles: `proceed-by-default`, `rulings-not-stalls`, `wait-in-the-inbox`, `input-is-data`,
 `report-faithfully`, `no-silent-skips`, `fan-out`, `fit-the-budget`, `change-through-git`,
-`idempotent-steps`.
+`idempotent-steps`, `no-heavy-files`.

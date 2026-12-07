@@ -48,11 +48,14 @@ From a plan to a proven change on a branch, ready to publish.
    before writing a new one (`least-work`). No comments in code: rename, extract or add a
    type; where that is not possible yet, put `MUST KILL: <rename|extract|type|rearchitect> —
    <what>` on the symbol.
-4. **Repeat** per criterion. Small Conventional Commits, one intent each. Update the docs the
+4. **Repeat** per criterion. Small Conventional Commits, one intent each. Before each commit,
+   run the publish skill's `scripts/check-heavy-files.sh` on the staged files; it stops any
+   recording, large capture or before and after artefact nobody asked for (`no-heavy-files`). Update the docs the
    change makes stale, in the project's own doc style (`docs-follow-code`). Run the unslop skill on every commit message and every doc you wrote. Check every new dependency's version in its registry; pin the latest
    stable.
 5. **Prove it.** Run the full gate, then the verification skill or the derived proof against the
-   final state. Collect the evidence: commands and their output, test names, screenshots.
+   final state. Collect the evidence: commands and their output, test names, screenshots. Keep
+   screenshots and recordings with the progress notes, outside the checkout.
 6. **Show the change.** Produce the before and after artefact the `show-the-change`
    principle asks for, for the change description. Use the project's recipe for it when it has
    one; otherwise produce it by hand, and when it is a repeatable pattern, declare the Finding
@@ -75,4 +78,4 @@ is added to the repository; refine and a diagnosis find these with `git log --gr
 Principles: `test-first`, `prove-it-works`, `simplest-solution`, `no-comments`,
 `small-commits`, `docs-follow-code`, `check-versions`, `fan-out`, `change-through-git`,
 `idempotent-steps`, `least-work`, `lessons-become-checks`, `tests-earn-their-place`,
-`knowledge-lives-in-the-project`.
+`knowledge-lives-in-the-project`, `no-heavy-files`.
