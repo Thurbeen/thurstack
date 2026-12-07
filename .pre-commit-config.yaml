@@ -29,6 +29,12 @@ repos:
         language: system
         files: ^(skills/setup/scripts/|scripts/test/)
         pass_filenames: false
+      - id: heavy-files-tests
+        name: Heavy-file check tests
+        entry: bats scripts/test/heavy-files.bats
+        language: system
+        files: ^(skills/publish/scripts/|scripts/test/heavy-files)
+        pass_filenames: false
       - id: rumdl-check
         name: Markdown lint check
         entry: rumdl check .
