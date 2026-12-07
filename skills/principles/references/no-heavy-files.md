@@ -11,12 +11,18 @@ over the size limit, no before and after artefact.
 | Any other recording, capture or large binary | Outside the checkout, unless asked for by path. |
 
 **The check.** Before a commit, and again before every push, run the publish skill's
-`scripts/check-heavy-files.sh` from the repository root: with no argument it scans the staged
-files, with a base (`origin/<base>`) every file the branch adds or changes. It stops on any
-recording (`.gif`, `.apng`, `.mp4`, `.m4v`, `.webm`, `.mov`, `.mkv`, `.avi`), any image over
-500 KB and any file over 5 MB, and names each one. A file that was asked for passes with
-`--allow <path>`, and the report says who asked. On a stop, take the files out of the commit
-and put them where the table says; never pass `--allow` for a file nobody asked for.
+`scripts/check-heavy-files.sh`: with no argument it scans the staged files, with a base
+(`origin/<base>`) every file each of the branch's commits adds or changes, so a file added and
+then deleted still counts. It stops on any recording (`.gif`, `.apng`, `.mp4`, `.m4v`,
+`.webm`, `.mov`, `.mkv`, `.avi`, `.mpeg`, `.mpg`, `.ogv`, `.flv`, `.wmv`, `.3gp`), any image
+over 500 KiB and any file over 5 MiB, and names each one. A base that does not exist is a
+stop too. A file that was asked for passes with `--allow <path from the repository root>`,
+and the worker's report says who asked; never pass it for a file nobody asked for.
+
+On a stop, rewrite the branch's own unmerged commits so none of them holds the files (a
+commit that deletes them still pushes them), put them where the table says, and run the
+check again. The check sees only type and size: a small before and after screenshot passes
+it and still stays out of the commit.
 
 Files already on the default branch stay: removing them from history rewrites it, and that is
 a `delete` decision for a person.

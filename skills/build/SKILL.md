@@ -50,8 +50,8 @@ From a plan to a proven change on a branch, ready to publish.
    <what>` on the symbol.
 4. **Repeat** per criterion. Small Conventional Commits, one intent each. Before each commit,
    run the publish skill's `scripts/check-heavy-files.sh` on the staged files; it stops any
-   recording, large capture or before and after artefact nobody asked for (`no-heavy-files`). Update the docs the
-   change makes stale, in the project's own doc style (`docs-follow-code`). Run the unslop skill on every commit message and every doc you wrote. Check every new dependency's version in its registry; pin the latest
+   recording, large capture or before and after artefact nobody asked for (`no-heavy-files`).
+   Update the docs the change makes stale, in the project's own doc style (`docs-follow-code`). Run the unslop skill on every commit message and every doc you wrote. Check every new dependency's version in its registry; pin the latest
    stable.
 5. **Prove it.** Run the full gate, then the verification skill or the derived proof against the
    final state. Collect the evidence: commands and their output, test names, screenshots. Keep

@@ -1,5 +1,7 @@
 #!/usr/bin/env bats
 
+bats_require_minimum_version 1.5.0
+
 setup() {
   CHECK="$BATS_TEST_DIRNAME/../../skills/publish/scripts/check-heavy-files.sh"
   REMOTE="$BATS_TEST_TMPDIR/remote.git"
@@ -111,4 +113,62 @@ remote_has() {
 
   [ "$status" -eq 1 ]
   [[ "$output" == *"after.gif"* ]]
+}
+
+@test "a heavy file added then deleted on the branch still stops the push" {
+  bytes after.gif 2048
+  git add -A
+  git commit -qm 'feat: capture'
+  git rm -q after.gif
+  git commit -qm 'chore: drop capture'
+
+  run publish_push
+
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"after.gif"* ]]
+}
+
+@test "a base that does not exist stops the check" {
+  bytes after.gif 2048
+  git add -A
+  git commit -qm 'feat: capture'
+
+  run bash "$CHECK" origin/nope
+
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"origin/nope"* ]]
+}
+
+@test "an unknown option stops the check" {
+  run bash "$CHECK" --alow docs/demo.gif origin/main
+
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"--alow"* ]]
+}
+
+@test "a symlink replaced by a large file stops the push" {
+  ln -s tally.sh link
+  git add -A
+  git commit -qm 'feat: link'
+  git push -q origin HEAD:main
+  rm link
+  bytes link 6000000
+  git add -A
+  git commit -qm 'feat: replace link'
+
+  run publish_push
+
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"link"* ]]
+}
+
+@test "every common video format stops the push" {
+  for ext in mpeg mpg ogv flv wmv 3gp; do bytes "clip.$ext" 10; done
+  git add -A
+  git commit -qm 'feat: clips'
+
+  run publish_push
+
+  [ "$status" -eq 1 ]
+  for ext in mpeg mpg ogv flv wmv 3gp; do [[ "$output" == *"clip.$ext"* ]]; done
 }

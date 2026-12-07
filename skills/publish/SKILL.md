@@ -75,19 +75,20 @@ names another way to publish, run that and stop here.
      in, its four headings in order, every instruction comment deleted as it is answered.
      Take the artefact from the project's verification skill or agent when it has a recipe for
      it, else build's artefact; with neither, make it now as that principle's table says.
-     Attach an image or a recording with the forge file's attach steps, from a folder outside
-     the checkout; never commit it (`no-heavy-files`).
+     Attach an image with the forge file's attach steps, from a folder outside the checkout;
+     never commit it (`no-heavy-files`).
    - Keep what an earlier step put there: the ad-hoc work's Decisions and verdict, the learn
      step's `Solution:`. Say plainly what was not verified.
    - Run the unslop skill on the description and on every commit message this skill writes or
      amends. In Fleet, the description ends with the worker mark.
 6. **Draft.** First run the heavy-file check:
    `bash <this skill>/scripts/check-heavy-files.sh origin/<base>`, adding `--allow <path>` only
-   for a file the brief or a person asked for in the repository. A stop names the files: take
-   them out of the branch's commits in a new commit (or by rewriting the branch's own unmerged
-   commits), keep them on the change or outside the checkout, and run the check again. It
-   runs before every push in this skill, step 8's included (`no-heavy-files`). Then push with `git push --force-with-lease origin HEAD` (never `--force`: the lease
-   keeps a commit someone else pushed). Open the change as a draft, or update the one already
+   for a file the brief or a person asked for in the repository. A stop names the files:
+   rewrite the branch's own unmerged commits so none holds them (a later delete still pushes
+   them), keep them on the change or outside the checkout, and run the check again. It runs
+   before every push in this skill, step 8's included (`no-heavy-files`). Then push with
+   `git push --force-with-lease origin HEAD` (never `--force`: the lease keeps a commit someone
+   else pushed). Open the change as a draft, or update the one already
    open, with the forge file's commands. In Fleet, declare it at once:
    `fleet declare <task> --change-request <change url>`. The draft stays a draft until review
    and learn are done.
