@@ -74,7 +74,10 @@ fixtures/  ─┘   (dry run       ├─ s-…-<harness>-base           (none) 
   hidden from `git status`.
 - **Cost and turns.** The runs export their own telemetry when Fleet exports it, tagged
   `fleet.task=<Task>`. Give the collector's OTLP JSON lines with `--telemetry`: cost sums the
-  `*.cost.usage` metrics, turns count the `*api_request` events.
+  `*.cost.usage` metrics, turns count the `*api_request` events, and the `model` attribute of
+  those events names the models.
+- **Per-item results.** Every run gets one result per rubric item (or `pick` for a routing
+  case), with the grader's evidence, plus its pick, cost and turns, in `report.json`.
 
 ```sh
 pnpm eval --dry-run --harness claude,codex --only unslop --keep
@@ -82,6 +85,63 @@ pnpm eval --spend --harness claude,codex --baseline-host mux/clean
 pnpm eval report --store <dir> --telemetry otlp.jsonl
 pnpm eval clean --store <dir>
 ```
+
+### A/B by version
+
+An arm is one version of the skills. By default there are two: this checkout's skills, and the
+baseline without them. `--ref` makes one arm per git ref instead, named `a`, `b` and so on:
+
+```sh
+pnpm eval --spend --harness claude --ref main --ref my-branch --repeat 3 --no-baseline
+```
+
+- Only the skills change between arms. Each arm's `skills/` folder comes from `git archive` of
+  its ref, into `<store>/arms/<arm>/`; the routing cases, scenarios, fixtures and rubrics come
+  from this checkout for every arm.
+- `--repeat k` runs every case k times per arm; Task names end in `-<arm>-r<n>`. One grader
+  per scenario grades every run without being told which arm it came from.
+- `--no-baseline` leaves the baseline out; without it the baseline is one more arm, and
+  `--spend` needs `--baseline-host` for it.
+- `report.json` records each arm's ref, commit and the git tree hash of every skill folder at
+  that commit, so a report says which skills it measured.
+- `report.md` opens with the A/B table: per case, run, harness and rubric item, the pass rate
+  of each arm over its graded runs, and how the first two arms differ. With k runs per arm a
+  difference is within noise when Fisher's exact test (two-sided) gives p ≥ 0.05; it takes
+  k ≥ 4 for a 0 of k against k of k to pass that bar, so pick k from the difference you want
+  to see.
+
+```text
+| Case | Run | Harness | Item | a: main | b: my-branch | Difference |
+| --- | --- | --- | --- | --- | --- | --- |
+| publish | auto | claude | Four headings in order | 0/3 | 3/3 | within noise (p=0.10) |
+```
+
+### Exporters
+
+The report always lands in `report.md` and `report.json`. An exporter also sends it to an
+experiment tracker. None is on by default, and only the environment selects one:
+
+| `THURSTACK_EVAL_EXPORTER` | What happens |
+| --- | --- |
+| unset or `none` | Nothing beyond the report files. |
+| `langfuse` | The [Langfuse exporter](../evals/runner/src/exporters/langfuse.ts), one example. It needs `LANGFUSE_HOST`, `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`, and fails before anything runs when one is missing. |
+| a path to a `.ts` or `.js` module | That module's default export, called with the environment, returns the exporter. |
+
+The runner calls the exporter after it writes the report, with `--spend` and with `report`,
+through the interface in [`exporter.ts`](../evals/runner/src/exporter.ts):
+
+```text
+dataset({ name, items })            once: every case and run, its input and what it expects
+experiment(experiment, records)     once per arm and harness; returns a URL to print
+  experiment: name, arm, ref, commit, harness, models, skills (folder hashes)
+  records:    one per run: dataset item, Task, repeat, outcome, output, scores
+  scores:     each rubric item or the pick as boolean 1/0, cost and turns as numbers
+```
+
+To plug another tracker, write a module that default-exports
+`(env) => ({ dataset, experiment })`, read its settings from `env` and throw when one is
+missing, then point `THURSTACK_EVAL_EXPORTER` at it. The
+[stub exporter](../evals/runner/test/stub-exporter.ts) the tests use is a complete example.
 
 The dry run builds every fixture and workspace, applies every TaskConfig and Task with
 `dispatch: false` to a store on Fleet's fake runtime, prints the plan and dispatches nothing.

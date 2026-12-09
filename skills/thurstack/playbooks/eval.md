@@ -72,6 +72,9 @@ is compared with the case.
 ## report
 
 The runner writes `report.md` and `report.json` into the store: case, harness, pass or fail,
-the baseline's score, cost and turns. Failures lead. For cost and turns, run
+the baseline's score, cost and turns, and one result per rubric item. Failures lead. To compare
+two versions of the skills, give `--ref` once per version and `--repeat k`; the report then
+opens with a pass rate per item and version and says when a difference is within noise. An
+exporter named in the environment also sends the runs to an experiment tracker. For cost and turns, run
 `pnpm eval report --store <dir> --telemetry <OTLP JSON lines>` with the collector's export.
 Then `pnpm eval clean --store <dir>` ends the sessions and deletes the store.
