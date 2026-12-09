@@ -10,6 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { skillsSource } from "./arms.ts";
 import type { Evals } from "./evals.ts";
 import { runFolder, type Plan, type PlannedTask } from "./plan.ts";
 import type { TaskRecord } from "./report.ts";
@@ -129,6 +130,9 @@ export function stagePlan(store: EvalStore, plan: Plan, evals: Evals, thurstackR
     })),
   );
   const runs = join(store.root, "runs");
+  const sources = new Map(
+    plan.arms.map((arm) => [arm.id, skillsSource(thurstackRoot, arm, store.root)]),
+  );
   mkdirSync(join(store.root, "manifests"), { recursive: true });
   const manifests = [
     ...plan.tasks.map((task) => {
@@ -136,7 +140,7 @@ export function stagePlan(store: EvalStore, plan: Plan, evals: Evals, thurstackR
         fixtures: evals.fixtures,
         fixture: task.fixture,
         dir: runFolder(store.root, task.name),
-        skillsFrom: task.skills ? thurstackRoot : undefined,
+        skillsFrom: task.skills ? sources.get(task.arm) : undefined,
       });
       return taskManifest(task, prepared.workspace, prepared.env);
     }),

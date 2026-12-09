@@ -1,4 +1,4 @@
-export type Usage = { cost?: number; turns?: number };
+export type Usage = { cost?: number; turns?: number; models?: string[] };
 
 type Attribute = { key: string; value?: { stringValue?: string } };
 type Resource = { attributes?: Attribute[] };
@@ -12,7 +12,7 @@ type Line = {
 
 export function readUsage(otlpJsonLines: string): Map<string, Usage> {
   const usage = new Map<string, Usage>();
-  const add = (task: string | undefined, key: keyof Usage, amount: number) => {
+  const add = (task: string | undefined, key: "cost" | "turns", amount: number) => {
     if (!task) return;
     const entry = usage.get(task) ?? {};
     entry[key] = (entry[key] ?? 0) + amount;
@@ -32,7 +32,14 @@ export function readUsage(otlpJsonLines: string): Map<string, Usage> {
     for (const { resource, scopeLogs = [] } of line.resourceLogs ?? []) {
       for (const record of scopeLogs.flatMap((scope) => scope.logRecords ?? [])) {
         const event = attribute(record.attributes, "event.name") ?? record.body?.stringValue ?? "";
-        if (event.endsWith("api_request")) add(fleetTask(resource), "turns", 1);
+        if (!event.endsWith("api_request")) continue;
+        add(fleetTask(resource), "turns", 1);
+        const model = attribute(record.attributes, "model");
+        const task = fleetTask(resource);
+        if (model && task) {
+          const entry = usage.get(task)!;
+          entry.models = [...new Set([...(entry.models ?? []), model])].sort();
+        }
       }
     }
   }

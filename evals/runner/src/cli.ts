@@ -3,7 +3,9 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { checkoutArm, resolveArms } from "./arms.ts";
 import { loadEvals, type Evals } from "./evals.ts";
+import { exporterFromEnv, exportReport, type Exporter } from "./exporter.ts";
 import { planEvals, type Plan } from "./plan.ts";
 import { buildReport } from "./report.ts";
 import { cleanStore, drive, EvalStore, stagePlan } from "./store.ts";
@@ -20,6 +22,9 @@ const usage = `Usage:
 
 Options:
   --only <name>            a routing case id, a scenario name, routing or scenarios; repeatable
+  --ref <git ref>          an arm with the skills from this ref; repeat for A/B (default this checkout)
+  --repeat <k>             run every case k times per arm (default 1)
+  --no-baseline            leave out the baseline arm without thurstack
   --host <place>           where the runs with thurstack go (default local)
   --baseline-host <place>  where the baselines go: a place where thurstack is not installed
   --grader-harness <name>  the graders' harness (default the first --harness)
@@ -27,16 +32,20 @@ Options:
   --parallel <n>           runs open at once under --spend (default 2)
   --hours <n>              stop waiting for results after this long (default 6)
   --telemetry <file>       OTLP JSON lines to read cost and turns from
-  --keep                   keep the dry run's store`;
+  --keep                   keep the dry run's store
+
+Environment:
+  THURSTACK_EVAL_EXPORTER  none (default), langfuse, or the path of an exporter module;
+                           langfuse reads LANGFUSE_HOST, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY`;
 
 try {
-  main(process.argv.slice(2));
+  await main(process.argv.slice(2));
 } catch (error) {
   console.error((error as Error).message);
   process.exitCode = 1;
 }
 
-function main(argv: string[]): void {
+async function main(argv: string[]): Promise<void> {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -46,6 +55,9 @@ function main(argv: string[]): void {
       keep: { type: "boolean" },
       harness: { type: "string" },
       only: { type: "string", multiple: true },
+      ref: { type: "string", multiple: true },
+      repeat: { type: "string", default: "1" },
+      "no-baseline": { type: "boolean" },
       host: { type: "string", default: "local" },
       "baseline-host": { type: "string" },
       "grader-harness": { type: "string" },
@@ -58,11 +70,14 @@ function main(argv: string[]): void {
   });
   const [command] = positionals;
   if (values.help) return console.log(usage);
-  if (command === "report") return report(requireStore(values.store), values.telemetry);
   if (command === "clean") return cleanStore(new EvalStore(requireStore(values.store)));
-  if (command) throw new Error(`unknown command "${command}"\n\n${usage}`);
-  if (values.spend === values["dry-run"]) {
+  if (command && command !== "report") throw new Error(`unknown command "${command}"\n\n${usage}`);
+  if (!command && values.spend === values["dry-run"]) {
     throw new Error(`give --dry-run to plan, or --spend to run real agents\n\n${usage}`);
+  }
+  const exporter = values["dry-run"] ? undefined : await exporterFromEnv(process.env);
+  if (command === "report") {
+    return report(requireStore(values.store), values.telemetry, exporter);
   }
 
   const harnesses = (values.harness ?? "").split(",").filter(Boolean);
@@ -83,8 +98,11 @@ function main(argv: string[]): void {
     baselineHost: values["baseline-host"] ?? values.host,
     graderHarness: values["grader-harness"] ?? harnesses[0]!,
     only: values.only ?? [],
+    arms: values.ref ? resolveArms(thurstackRoot, values.ref) : [checkoutArm(thurstackRoot)],
+    repeat: Number(values.repeat),
+    baseline: !values["no-baseline"],
   });
-  if (values.spend && plan.graders.length > 0 && !values["baseline-host"]) {
+  if (values.spend && plan.tasks.some((task) => task.baseline) && !values["baseline-host"]) {
     throw new Error(
       "--spend with scenarios needs --baseline-host, a place where thurstack is not installed",
     );
@@ -98,17 +116,26 @@ function main(argv: string[]): void {
     if (!values.keep) rmSync(storeRoot, { recursive: true, force: true });
     return;
   }
-  spend(store, plan, evals, Number(values.parallel), Number(values.hours), values.telemetry);
+  await spend(
+    store,
+    plan,
+    evals,
+    Number(values.parallel),
+    Number(values.hours),
+    values.telemetry,
+    exporter,
+  );
 }
 
-function spend(
+async function spend(
   store: EvalStore,
   plan: Plan,
   evals: Evals,
   parallel: number,
   hours: number,
   telemetry: string | undefined,
-): void {
+  exporter: Exporter | undefined,
+): Promise<void> {
   const up = store.up();
   try {
     const deadline = Date.now() + hours * hour;
@@ -130,15 +157,25 @@ function spend(
   } finally {
     up.kill();
   }
-  writeReport(store.root, plan, evals, telemetry);
+  await writeReport(store.root, plan, evals, telemetry, exporter);
 }
 
-function report(storeRoot: string, telemetry: string | undefined): void {
+async function report(
+  storeRoot: string,
+  telemetry: string | undefined,
+  exporter: Exporter | undefined,
+): Promise<void> {
   const plan = JSON.parse(readFileSync(join(storeRoot, "plan.json"), "utf8")) as Plan;
-  writeReport(storeRoot, plan, loadEvals(thurstackRoot), telemetry);
+  await writeReport(storeRoot, plan, loadEvals(thurstackRoot), telemetry, exporter);
 }
 
-function writeReport(storeRoot: string, plan: Plan, evals: Evals, telemetry: string | undefined) {
+async function writeReport(
+  storeRoot: string,
+  plan: Plan,
+  evals: Evals,
+  telemetry: string | undefined,
+  exporter: Exporter | undefined,
+): Promise<void> {
   const usage = telemetry ? readUsage(readFileSync(telemetry, "utf8")) : new Map();
   const built = buildReport(plan, evals, new EvalStore(storeRoot).tasks(), usage);
   writeFileSync(join(storeRoot, "report.md"), built.markdown);
@@ -148,6 +185,10 @@ function writeReport(storeRoot: string, plan: Plan, evals: Evals, telemetry: str
   console.log(
     `Fleet keeps the sessions; \`node evals/runner/src/cli.ts clean --store ${storeRoot}\` ends them.`,
   );
+  if (!exporter) return;
+  for (const { name, url } of await exportReport(exporter, plan, evals, built)) {
+    console.log(`Exported experiment ${name}${url ? `: ${url}` : ""}`);
+  }
 }
 
 function describePlan(plan: Plan, storeRoot: string, kept: boolean): string {

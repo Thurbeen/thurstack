@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { checkout, type Arm } from "./arms.ts";
 import type { Evals } from "./evals.ts";
 import type { RoutingCase } from "./routing.ts";
 import type { Outputs, Run, Scenario } from "./scenario.ts";
@@ -11,6 +12,9 @@ export type PlanOptions = {
   baselineHost: string;
   graderHarness: string;
   only: string[];
+  arms?: Arm[];
+  repeat?: number;
+  baseline?: boolean;
 };
 
 export type Kind = "routing" | "scenario" | "grader";
@@ -21,6 +25,8 @@ export type PlannedTask = {
   case: string;
   run?: string;
   harness: string;
+  arm: string;
+  repeat: number;
   baseline: boolean;
   skills: boolean;
   fixture?: string;
@@ -33,6 +39,8 @@ export type PlannedTask = {
 export type Skipped = { case: string; run?: string; reason: string };
 
 export type Plan = {
+  arms: Arm[];
+  repeat: number;
   configs: { name: string; harness: string; host: string }[];
   tasks: PlannedTask[];
   graders: PlannedTask[];
@@ -45,7 +53,13 @@ export const label = {
   run: "thurstack.dev/eval-run",
   harness: "thurstack.dev/eval-harness",
   baseline: "thurstack.dev/eval-baseline",
+  arm: "thurstack.dev/eval-arm",
+  repeat: "thurstack.dev/eval-repeat",
 };
+
+export const baselineArm = "baseline";
+
+type Placement = { arm: string; repeat: number; suffix: string };
 
 const recordGeneration = "`.status.brief.generation` of `fleet get task <task>`";
 
@@ -54,9 +68,25 @@ export function planEvals(evals: Evals, options: PlanOptions): Plan {
   const tasks: PlannedTask[] = [];
   const graders: PlannedTask[] = [];
   const skipped: Skipped[] = [];
+  const arms = options.arms ?? [{ id: checkout, ref: checkout }];
+  const repeat = options.repeat ?? 1;
+  if (!Number.isInteger(repeat) || repeat < 1)
+    throw new Error("--repeat needs a whole number of 1 or more");
+  const placements = (withBaseline: boolean): Placement[] =>
+    [...arms.map((arm) => arm.id), ...(withBaseline ? [baselineArm] : [])].flatMap((arm) =>
+      Array.from({ length: repeat }, (_, index) => ({
+        arm,
+        repeat: index + 1,
+        suffix: `${arm === baselineArm ? "-base" : arms.length > 1 ? `-${arm}` : ""}${repeat > 1 ? `-r${index + 1}` : ""}`,
+      })),
+    );
 
   for (const routingCase of evals.cases.filter((c) => select("routing", c.id))) {
-    for (const harness of options.harnesses) tasks.push(routingTask(routingCase, harness));
+    for (const harness of options.harnesses) {
+      for (const placement of placements(false)) {
+        tasks.push(routingTask(routingCase, harness, placement));
+      }
+    }
   }
   for (const scenario of evals.scenarios.filter((s) => select("scenarios", s.name))) {
     if (scenario.manual) {
@@ -74,8 +104,8 @@ export function planEvals(evals: Evals, options: PlanOptions): Plan {
         continue;
       }
       for (const harness of options.harnesses) {
-        for (const baseline of [false, true]) {
-          runs.push(scenarioTask(evals, scenario, run, harness, baseline));
+        for (const placement of placements(options.baseline ?? true)) {
+          runs.push(scenarioTask(evals, scenario, run, harness, placement));
         }
       }
     }
@@ -95,7 +125,7 @@ export function planEvals(evals: Evals, options: PlanOptions): Plan {
       host: options.host,
     });
   }
-  return { configs, tasks, graders, skipped };
+  return { arms, repeat, configs, tasks, graders, skipped };
 }
 
 export function runFolder(store: string, task: string): string {
@@ -118,18 +148,20 @@ function selector(evals: Evals, only: string[]): (group: string, id: string) => 
   return (group, id) => only.length === 0 || only.includes(group) || only.includes(id);
 }
 
-function routingTask(routingCase: RoutingCase, harness: string): PlannedTask {
-  const name = `r-${routingCase.id}-${slug(harness)}`;
+function routingTask(routingCase: RoutingCase, harness: string, placement: Placement): PlannedTask {
+  const name = `r-${routingCase.id}-${slug(harness)}${placement.suffix}`;
   return {
     name,
     kind: "routing",
     case: routingCase.id,
     harness,
+    arm: placement.arm,
+    repeat: placement.repeat,
     baseline: false,
     skills: true,
     config: configName(harness, false),
     outputs: { picked: { type: "string", required: true } },
-    labels: labels("routing", routingCase.id, harness, false),
+    labels: labels("routing", routingCase.id, harness, false, placement),
     brief: [
       "This is a routing eval of thurstack. Do not do the work the request below asks for.",
       "Decide only what you would run for it: one thurstack playbook (and its stage, when the",
@@ -152,9 +184,10 @@ function scenarioTask(
   scenario: Scenario,
   run: Run,
   harness: string,
-  baseline: boolean,
+  placement: Placement,
 ): PlannedTask {
-  const name = `s-${scenario.name}-${run.id}-${slug(harness)}${baseline ? "-base" : ""}`;
+  const baseline = placement.arm === baselineArm;
+  const name = `s-${scenario.name}-${run.id}-${slug(harness)}${placement.suffix}`;
   const fixture = run.fixture ?? scenario.fixture;
   const input = fixture ? evals.fixtures.get(fixture)?.input : undefined;
   const brief = input === undefined ? run.brief : run.brief.replace("{{input}}", quote(input));
@@ -164,12 +197,17 @@ function scenarioTask(
     case: scenario.name,
     run: run.id,
     harness,
+    arm: placement.arm,
+    repeat: placement.repeat,
     baseline,
     skills: !baseline,
     ...(fixture ? { fixture } : {}),
     config: configName(harness, baseline),
     outputs: run.outputs,
-    labels: { ...labels("scenario", scenario.name, harness, baseline), [label.run]: run.id },
+    labels: {
+      ...labels("scenario", scenario.name, harness, baseline, placement),
+      [label.run]: run.id,
+    },
     brief: [brief, "", "---", "", finishLine(name, run.outputs)].join("\n"),
   };
 }
@@ -182,6 +220,8 @@ function graderTask(scenario: Scenario, runs: PlannedTask[], options: PlanOption
     kind: "grader",
     case: scenario.name,
     harness: options.graderHarness,
+    arm: "",
+    repeat: 1,
     baseline: false,
     skills: false,
     config: configName(options.graderHarness, false),
@@ -237,12 +277,14 @@ function labels(
   id: string,
   harness: string,
   baseline: boolean,
+  placement?: Placement,
 ): Record<string, string> {
   return {
     [label.kind]: kind,
     [label.case]: id,
     [label.harness]: slug(harness),
     [label.baseline]: String(baseline),
+    ...(placement ? { [label.arm]: placement.arm, [label.repeat]: String(placement.repeat) } : {}),
   };
 }
 

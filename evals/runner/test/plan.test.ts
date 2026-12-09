@@ -28,6 +28,8 @@ describe("planEvals", () => {
       "thurstack.dev/eval-case": "pub-push",
       "thurstack.dev/eval-harness": "claude-code",
       "thurstack.dev/eval-baseline": "false",
+      "thurstack.dev/eval-arm": "checkout",
+      "thurstack.dev/eval-repeat": "1",
     });
     expect(task!.outputs).toEqual({ picked: { type: "string", required: true } });
     expect(task!.brief).toContain("> Push my branch and open a change for it.");

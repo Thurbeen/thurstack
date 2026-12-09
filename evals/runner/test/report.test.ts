@@ -124,3 +124,112 @@ describe("readUsage", () => {
     expect([...usage]).toEqual([["s-a", { cost: 0.75, turns: 2 }]]);
   });
 });
+
+describe("buildReport across arms", () => {
+  const arms = [
+    { id: "a", ref: "v1", commit: "1111111", skills: { unslop: "aaaa" } },
+    { id: "b", ref: "v2", commit: "2222222", skills: { unslop: "bbbb" } },
+  ];
+  const items = evals.scenarios.find((s) => s.name === "unslop")!.rubric.map((r) => r.item);
+
+  function abReport(repeat: number) {
+    const abPlan = planEvals(evals, {
+      root,
+      store: "/store",
+      harnesses: ["codex"],
+      host: "local",
+      baselineHost: "local",
+      graderHarness: "codex",
+      only: ["pub-push", "unslop"],
+      arms,
+      repeat,
+      baseline: false,
+    });
+    const runs = abPlan.tasks.filter((task) => task.kind === "scenario");
+    const records = new Map<string, TaskRecord>([
+      ...abPlan.tasks
+        .filter((task) => task.kind === "routing")
+        .map((task): [string, TaskRecord] => [
+          task.name,
+          { result: shipped({ picked: task.arm === "a" ? "skill:review" : "skill:publish" }) },
+        ]),
+      ...runs.map((task): [string, TaskRecord] => [task.name, { result: shipped({}) }]),
+      [
+        "g-unslop",
+        {
+          result: shipped({
+            grades: runs.flatMap((run) =>
+              items.map((item) => ({
+                run: run.name,
+                item,
+                pass: item !== "Shorter" || run.arm === "b",
+                evidence: "seen",
+              })),
+            ),
+          }),
+        },
+      ],
+    ]);
+    const usage = new Map([[runs[0]!.name, { cost: 0.5, turns: 4 }]]);
+    return { abPlan, report: buildReport(abPlan, evals, records, usage) };
+  }
+
+  it("plans every case k times per arm and keeps names short", () => {
+    const { abPlan } = abReport(3);
+    expect(abPlan.tasks.map((task) => task.name)).toEqual([
+      "r-pub-push-codex-a-r1",
+      "r-pub-push-codex-a-r2",
+      "r-pub-push-codex-a-r3",
+      "r-pub-push-codex-b-r1",
+      "r-pub-push-codex-b-r2",
+      "r-pub-push-codex-b-r3",
+      "s-unslop-session-codex-a-r1",
+      "s-unslop-session-codex-a-r2",
+      "s-unslop-session-codex-a-r3",
+      "s-unslop-session-codex-b-r1",
+      "s-unslop-session-codex-b-r2",
+      "s-unslop-session-codex-b-r3",
+    ]);
+    expect(abPlan.arms.map((arm) => arm.id)).toEqual(["a", "b"]);
+    expect(abPlan.tasks[0]!.labels["thurstack.dev/eval-arm"]).toBe("a");
+    expect(abPlan.tasks[0]!.labels["thurstack.dev/eval-repeat"]).toBe("1");
+  });
+
+  it("scores every rubric item per run and shows a pass rate per item per arm", () => {
+    const { report } = abReport(3);
+    const first = report.json.rows.find((row) => row.task === "s-unslop-session-codex-a-r1")!;
+    expect(first).toMatchObject({ arm: "a", repeat: 1, cost: 0.5, turns: 4 });
+    expect(first.items).toHaveLength(items.length);
+    expect(first.items!.find((i) => i.item === "Shorter")).toEqual({
+      item: "Shorter",
+      pass: false,
+      evidence: "seen",
+    });
+    const pick = report.json.rows.find((row) => row.task === "r-pub-push-codex-b-r2")!;
+    expect(pick).toMatchObject({ picked: "skill:publish", items: [{ item: "pick", pass: true }] });
+    expect(report.json.arms).toEqual([
+      { id: "a", ref: "v1", commit: "1111111", skills: { unslop: "aaaa" } },
+      { id: "b", ref: "v2", commit: "2222222", skills: { unslop: "bbbb" } },
+    ]);
+
+    expect(report.markdown).toContain(
+      "| Case | Run | Harness | Item | a: v1 | b: v2 | Difference |",
+    );
+    expect(report.markdown).toContain(
+      "| pub-push | routing | codex | pick | 0/3 | 3/3 | within noise (p=0.10) |",
+    );
+    expect(report.markdown).toContain(
+      "| unslop | session | codex | Shorter | 0/3 | 3/3 | within noise (p=0.10) |",
+    );
+    expect(report.markdown).toContain(
+      "| unslop | session | codex | Plain words | 3/3 | 3/3 | none |",
+    );
+  });
+
+  it("names the arm ahead when the difference is past noise", () => {
+    const { report } = abReport(6);
+    expect(report.markdown).toContain(
+      "| unslop | session | codex | Shorter | 0/6 | 6/6 | b ahead (p=0.002) |",
+    );
+  });
+});
