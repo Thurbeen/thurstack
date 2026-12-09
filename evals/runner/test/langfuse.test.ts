@@ -201,6 +201,17 @@ describe("the langfuse exporter", { timeout: 30_000 }, () => {
     expect(url).toMatch(new RegExp(`^${host}/project/p1/experiments/results\\?baseline=`));
   });
 
+  it("refuses a second exporter that would send to another host", async () => {
+    await expect(
+      exporterFromEnv({ ...env(), LANGFUSE_HOST: "http://127.0.0.1:9" }).then((e) =>
+        e!.experiment(
+          { name: "a-codex", arm: "a", ref: "v1", harness: "codex", models: [], skills: {} },
+          [],
+        ),
+      ),
+    ).rejects.toThrow("one Langfuse host and key pair per process");
+  });
+
   it("starts a new experiment run on every export, even under the same arm name", async () => {
     const exporter = (await exporterFromEnv(env()))!;
     await exporter.dataset({

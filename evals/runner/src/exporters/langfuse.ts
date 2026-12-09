@@ -5,7 +5,7 @@ import type { Dataset, Experiment, Exporter, RunRecord } from "../exporter.ts";
 
 export type LangfuseSettings = { host: string; publicKey: string; secretKey: string };
 
-let provider: NodeTracerProvider | undefined;
+let provider: { tracer: NodeTracerProvider; owner: string } | undefined;
 
 type StoredItem = Awaited<ReturnType<LangfuseClient["api"]["datasetItems"]["create"]>>;
 
@@ -16,14 +16,19 @@ export function langfuseExporter(settings: LangfuseSettings): Exporter {
     secretKey: settings.secretKey,
   };
   const client = new LangfuseClient(credentials);
+  const owner = `${settings.host} ${settings.publicKey}`;
   const tracing = () => {
     if (!provider) {
-      provider = new NodeTracerProvider({
+      const tracer = new NodeTracerProvider({
         spanProcessors: [new LangfuseSpanProcessor({ ...credentials, exportMode: "immediate" })],
       });
-      provider.register();
+      tracer.register();
+      provider = { tracer, owner };
     }
-    return provider;
+    if (provider.owner !== owner) {
+      throw new Error("the langfuse exporter sends to one Langfuse host and key pair per process");
+    }
+    return provider.tracer;
   };
   const items = new Map<string, StoredItem>();
 
@@ -54,6 +59,7 @@ export function langfuseExporter(settings: LangfuseSettings): Exporter {
           arm: experiment.arm,
           ref: experiment.ref,
           ...(experiment.commit ? { commit: experiment.commit } : {}),
+          ...(experiment.dirty ? { dirty: true } : {}),
           harness: experiment.harness,
           models: experiment.models,
           skills: experiment.skills,

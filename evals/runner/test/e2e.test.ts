@@ -360,6 +360,7 @@ describe.skipIf(!FLEET)("the eval runner under a real fleet", { timeout: 300_000
         harness: "codex",
       });
       expect(experiment.commit).toMatch(/^[0-9a-f]{40}$/);
+      expect(experiment.dirty).toBeUndefined();
       expect(records).toHaveLength(4);
       const unslop = records.find((r: Json) => r.task === "s-unslop-session-codex-a-r2");
       expect(unslop).toMatchObject({

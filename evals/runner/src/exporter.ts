@@ -22,6 +22,7 @@ export type Experiment = {
   arm: string;
   ref: string;
   commit?: string;
+  dirty?: boolean;
   harness: string;
   models: string[];
   skills: Record<string, string>;
@@ -115,6 +116,7 @@ export async function exportReport(
           arm: armId,
           ref: arm?.ref ?? "none: the baseline runs without thurstack",
           ...(arm?.commit ? { commit: arm.commit } : {}),
+          ...(arm?.dirty ? { dirty: true } : {}),
           harness,
           models: [...new Set(rows.flatMap((row) => row.models ?? []))].sort(),
           skills: arm?.skills ?? {},
