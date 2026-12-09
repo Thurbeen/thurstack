@@ -94,7 +94,7 @@ function routingStatus(
   const routingCase = evals.cases.find((c) => c.id === task.case)!;
   const unrun = notRun(record);
   if (unrun) {
-    const missed = record?.result ? { items: [{ item: pickItem, pass: false }] } : {};
+    const missed = ended(record) ? { items: [{ item: pickItem, pass: false }] } : {};
     return { status: "not run", detail: unrun, ...missed };
   }
   const picked = String(record!.result!.outputs?.picked ?? "")
@@ -123,7 +123,7 @@ function scenarioStatus(
   const ran = notRun(record);
   const prefix = ran ? `${ran}; ` : "";
   if (mine.length === 0) return { status: "not run", detail: `${prefix}not graded` };
-  if (!record?.result) return { status: "not run", detail: ran! };
+  if (!ended(record)) return { status: "not run", detail: ran! };
   const items = rubric.map(({ item }): ItemResult => {
     const grade = mine.find((g) => g.item === item);
     return {
@@ -137,6 +137,10 @@ function scenarioStatus(
   return failed.length === 0
     ? { status: "pass", detail: `${prefix}${score}`, score, items }
     : { status: "fail", detail: `${prefix}${score}; failed: ${failed.join(", ")}`, score, items };
+}
+
+function ended(record: TaskRecord | undefined): boolean {
+  return record?.result !== undefined || record?.phase === "Stalled";
 }
 
 function notRun(record: TaskRecord | undefined): string | undefined {
@@ -184,7 +188,7 @@ function abTable(plan: Plan, evals: Evals, rows: Row[]): string {
     groups.set(key, [...(groups.get(key) ?? []), row]);
   }
   const lines = [
-    `Pass rate per item and arm over ${plan.repeat} run${plan.repeat === 1 ? "" : "s"} each; a run with no result or no grade is left out, and a routing run that ended without a pick counts as a miss. A difference is within noise when Fisher's exact test (two-sided) gives p ≥ ${noise}.`,
+    `Pass rate per item and arm over ${plan.repeat} run${plan.repeat === 1 ? "" : "s"} each; a run that never ended (no result, not stalled) or has no grade is left out, and a routing run that ended without a pick counts as a miss. A difference is within noise when Fisher's exact test (two-sided) gives p ≥ ${noise}.`,
     "",
     `| Case | Run | Harness | Item | ${columns.map((c) => c.title).join(" | ")} | Difference |`,
     `| --- | --- | --- | --- | ${columns.map(() => "---").join(" | ")} | --- |`,

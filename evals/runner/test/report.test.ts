@@ -248,16 +248,17 @@ describe("the A/B table", () => {
         { id: "a", ref: "v1" },
         { id: "b", ref: "v2" },
       ],
-      repeat: 2,
+      repeat: 3,
     });
     const records = new Map<string, TaskRecord>([
       ["r-pub-push-codex-a-r1", { result: shipped({ picked: "skill:publish" }) }],
       ["r-pub-push-codex-a-r2", { result: shipped({ picked: "skill:publish" }) }],
       ["r-pub-push-codex-b-r1", { result: shipped({ picked: "skill:publish" }) }],
       ["r-pub-push-codex-b-r2", { result: { outcome: "failed" } }],
+      ["r-pub-push-codex-a-r3", { phase: "Stalled" }],
     ]);
     expect(buildReport(abPlan, evals, records, new Map()).markdown).toContain(
-      "| pub-push | routing | codex | pick | 2/2 | 1/2 | within noise (p=1.00) |",
+      "| pub-push | routing | codex | pick | 2/3 | 1/2 | within noise (p=1.00) |",
     );
   });
 });
@@ -283,6 +284,7 @@ describe("a run that never ran", () => {
     const records = new Map<string, TaskRecord>([
       ["s-unslop-session-codex-a-r1", { result: shipped({}) }],
       ["s-unslop-session-codex-b-r1", { result: shipped({}) }],
+      ["s-unslop-session-codex-a-r2", { phase: "Stalled" }],
       ["s-unslop-session-codex-b-r2", { phase: "Pending" }],
       [
         "g-unslop",
@@ -296,7 +298,9 @@ describe("a run that never ran", () => {
       ],
     ]);
     const report = buildReport(abPlan, evals, records, new Map());
-    expect(report.markdown).toContain("| unslop | session | codex | Shorter | 1/1 | 1/1 | none |");
+    expect(report.markdown).toContain(
+      "| unslop | session | codex | Shorter | 1/2 | 1/1 | within noise (p=1.00) |",
+    );
     expect(report.rows.find((r) => r.task === "s-unslop-session-codex-b-r2")).toMatchObject({
       status: "not run",
       detail: "phase Pending, no result",
