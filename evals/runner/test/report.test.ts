@@ -262,6 +262,48 @@ describe("the A/B table", () => {
   });
 });
 
+describe("a run that never ran", () => {
+  it("is left out of the A/B table even when the grader failed it", () => {
+    const abPlan = planEvals(evals, {
+      root,
+      store: "/store",
+      harnesses: ["codex"],
+      host: "local",
+      baselineHost: "local",
+      graderHarness: "codex",
+      only: ["unslop"],
+      arms: [
+        { id: "a", ref: "v1" },
+        { id: "b", ref: "v2" },
+      ],
+      repeat: 2,
+      baseline: false,
+    });
+    const items = evals.scenarios.find((s) => s.name === "unslop")!.rubric.map((r) => r.item);
+    const records = new Map<string, TaskRecord>([
+      ["s-unslop-session-codex-a-r1", { result: shipped({}) }],
+      ["s-unslop-session-codex-b-r1", { result: shipped({}) }],
+      ["s-unslop-session-codex-b-r2", { phase: "Pending" }],
+      [
+        "g-unslop",
+        {
+          result: shipped({
+            grades: abPlan.tasks.flatMap((run) =>
+              items.map((item) => ({ run: run.name, item, pass: run.name.endsWith("r1") })),
+            ),
+          }),
+        },
+      ],
+    ]);
+    const report = buildReport(abPlan, evals, records, new Map());
+    expect(report.markdown).toContain("| unslop | session | codex | Shorter | 1/1 | 1/1 | none |");
+    expect(report.rows.find((r) => r.task === "s-unslop-session-codex-b-r2")).toMatchObject({
+      status: "not run",
+      detail: "phase Pending, no result",
+    });
+  });
+});
+
 describe("readPlan", () => {
   it("reads a plan.json written before arms and repeats", () => {
     const legacy = JSON.parse(JSON.stringify(plan));

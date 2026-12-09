@@ -264,6 +264,35 @@ describe.skipIf(!FLEET)("the eval runner under a real fleet", { timeout: 300_000
     }
   });
 
+  it("starts nothing once the deadline has passed", () => {
+    const env = home();
+    const saved = { ...process.env };
+    Object.assign(process.env, env);
+    try {
+      const evals = loadEvals(root);
+      const storeRoot = join(env.HOME!, "store");
+      const plan = planEvals(evals, {
+        root,
+        store: storeRoot,
+        harnesses: ["codex"],
+        host: "local",
+        baselineHost: "local",
+        graderHarness: "codex",
+        only: ["unslop"],
+      });
+      const store = EvalStore.create(storeRoot, "fake");
+      stagePlan(store, plan, evals, root);
+      const graders = plan.graders.map((g) => g.name);
+      expect(drive(store, graders, { parallel: 2, waitMs: 200, deadline: Date.now() - 1 })).toEqual(
+        graders,
+      );
+      const grader = JSON.parse(store.fleet("get", "task", "g-unslop"));
+      expect(grader.spec.dispatch).toBe(false);
+    } finally {
+      process.env = saved;
+    }
+  });
+
   it("reports an A/B with repeats and hands every run to the exporter", () => {
     const env = home();
     const saved = { ...process.env };

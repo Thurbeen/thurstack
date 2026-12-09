@@ -123,6 +123,7 @@ function scenarioStatus(
   const ran = notRun(record);
   const prefix = ran ? `${ran}; ` : "";
   if (mine.length === 0) return { status: "not run", detail: `${prefix}not graded` };
+  if (!record?.result) return { status: "not run", detail: ran! };
   const items = rubric.map(({ item }): ItemResult => {
     const grade = mine.find((g) => g.item === item);
     return {

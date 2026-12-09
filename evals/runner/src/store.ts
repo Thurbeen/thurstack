@@ -163,7 +163,7 @@ export function drive(store: EvalStore, names: string[], options: DriveOptions):
   const pending = [...names];
   const open = new Set<string>();
   let cursor = 0;
-  while (pending.length > 0 || open.size > 0) {
+  while ((pending.length > 0 || open.size > 0) && Date.now() <= options.deadline) {
     while (open.size < options.parallel && pending.length > 0) {
       const name = pending.shift()!;
       dispatch(store, name);
