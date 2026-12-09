@@ -93,7 +93,10 @@ function routingStatus(
 ): Pick<Row, "status" | "detail" | "picked" | "items"> {
   const routingCase = evals.cases.find((c) => c.id === task.case)!;
   const unrun = notRun(record);
-  if (unrun) return { status: "not run", detail: unrun };
+  if (unrun) {
+    const missed = record?.result ? { items: [{ item: pickItem, pass: false }] } : {};
+    return { status: "not run", detail: unrun, ...missed };
+  }
   const picked = String(record!.result!.outputs?.picked ?? "")
     .replaceAll("`", "")
     .trim();
@@ -180,7 +183,7 @@ function abTable(plan: Plan, evals: Evals, rows: Row[]): string {
     groups.set(key, [...(groups.get(key) ?? []), row]);
   }
   const lines = [
-    `Pass rate per item and arm over ${plan.repeat} run${plan.repeat === 1 ? "" : "s"} each; a run that was not graded is left out. A difference is within noise when Fisher's exact test (two-sided) gives p ≥ ${noise}.`,
+    `Pass rate per item and arm over ${plan.repeat} run${plan.repeat === 1 ? "" : "s"} each; a run with no result or no grade is left out, and a routing run that ended without a pick counts as a miss. A difference is within noise when Fisher's exact test (two-sided) gives p ≥ ${noise}.`,
     "",
     `| Case | Run | Harness | Item | ${columns.map((c) => c.title).join(" | ")} | Difference |`,
     `| --- | --- | --- | --- | ${columns.map(() => "---").join(" | ")} | --- |`,
@@ -229,10 +232,10 @@ function difference(first: Tally, second: Tally): string {
     second.passes,
     second.runs - second.passes,
   );
-  const shown = p >= 0.01 ? p.toFixed(2) : p.toFixed(3);
+  const shown = p >= 0.01 ? p.toFixed(2) : p >= 0.001 ? p.toFixed(3) : "<0.001";
   if (p >= noise) return `within noise (p=${shown})`;
   const ahead = first.passes / first.runs > second.passes / second.runs ? first : second;
-  return `${ahead.arm} ahead (p=${shown})`;
+  return `${ahead.arm} ahead (p${shown.startsWith("<") ? "" : "="}${shown})`;
 }
 
 function markdown(rows: Row[], skipped: Skipped[]): string {

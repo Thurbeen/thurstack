@@ -132,6 +132,23 @@ export function runFolder(store: string, task: string): string {
   return join(store, "runs", task);
 }
 
+export function readPlan(text: string): Plan {
+  const plan = JSON.parse(text) as Partial<Plan> &
+    Pick<Plan, "configs" | "tasks" | "graders" | "skipped">;
+  const placed = (task: PlannedTask): PlannedTask => ({
+    ...task,
+    arm: task.arm ?? (task.baseline ? baselineArm : task.kind === "grader" ? "" : checkout),
+    repeat: task.repeat ?? 1,
+  });
+  return {
+    ...plan,
+    arms: plan.arms ?? [{ id: checkout, ref: checkout }],
+    repeat: plan.repeat ?? 1,
+    tasks: plan.tasks.map(placed),
+    graders: plan.graders.map(placed),
+  };
+}
+
 function selector(evals: Evals, only: string[]): (group: string, id: string) => boolean {
   for (const name of only) {
     const known =

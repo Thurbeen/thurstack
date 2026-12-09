@@ -7,13 +7,21 @@ export type Arm = {
   ref: string;
   commit?: string;
   skills?: Record<string, string>;
+  dirty?: boolean;
 };
 
 export const checkout = "checkout";
 
 export function checkoutArm(root: string): Arm {
   const commit = git(root, "rev-parse", "HEAD");
-  return { id: checkout, ref: checkout, commit, skills: skillTrees(root, commit) };
+  const dirty = git(root, "status", "--porcelain", "--", "skills") !== "";
+  return {
+    id: checkout,
+    ref: checkout,
+    commit,
+    skills: skillTrees(root, commit),
+    ...(dirty ? { dirty } : {}),
+  };
 }
 
 export function resolveArms(root: string, refs: string[]): Arm[] {

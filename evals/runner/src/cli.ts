@@ -6,7 +6,7 @@ import { parseArgs } from "node:util";
 import { checkoutArm, resolveArms } from "./arms.ts";
 import { loadEvals, type Evals } from "./evals.ts";
 import { exporterFromEnv, exportReport, type Exporter } from "./exporter.ts";
-import { planEvals, type Plan } from "./plan.ts";
+import { planEvals, readPlan, type Plan } from "./plan.ts";
 import { buildReport } from "./report.ts";
 import { cleanStore, drive, EvalStore, stagePlan } from "./store.ts";
 import { readUsage } from "./telemetry.ts";
@@ -165,7 +165,7 @@ async function report(
   telemetry: string | undefined,
   exporter: Exporter | undefined,
 ): Promise<void> {
-  const plan = JSON.parse(readFileSync(join(storeRoot, "plan.json"), "utf8")) as Plan;
+  const plan = readPlan(readFileSync(join(storeRoot, "plan.json"), "utf8"));
   await writeReport(storeRoot, plan, loadEvals(thurstackRoot), telemetry, exporter);
 }
 

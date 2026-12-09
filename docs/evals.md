@@ -98,12 +98,14 @@ pnpm eval --spend --harness claude --ref main --ref my-branch --repeat 3 --no-ba
 - Only the skills change between arms. Each arm's `skills/` folder comes from `git archive` of
   its ref, into `<store>/arms/<arm>/`; the routing cases, scenarios, fixtures and rubrics come
   from this checkout for every arm.
-- `--repeat k` runs every case k times per arm; Task names end in `-<arm>-r<n>`. One grader
+- `--repeat k` runs every case k times per arm. Task names gain `-<arm>` when there are several
+  arms, `-base` for the baseline and `-r<n>` when k > 1. One grader
   per scenario grades every run without being told which arm it came from.
 - `--no-baseline` leaves the baseline out; without it the baseline is one more arm, and
   `--spend` needs `--baseline-host` for it.
 - `report.json` records each arm's ref, commit and the git tree hash of every skill folder at
-  that commit, so a report says which skills it measured.
+  that commit, so a report says which skills it measured. The default arm, this checkout, is
+  marked `dirty` when `skills/` has changes HEAD does not hold.
 - `report.md` opens with the A/B table: per case, run, harness and rubric item, the pass rate
   of each arm over its graded runs, and how the first two arms differ. With k runs per arm a
   difference is within noise when Fisher's exact test (two-sided) gives p ≥ 0.05; it takes

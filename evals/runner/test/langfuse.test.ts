@@ -177,10 +177,10 @@ describe("the langfuse exporter", { timeout: 30_000 }, () => {
     expect(roots).toHaveLength(2);
     for (const root of roots) {
       expect(root).toMatchObject({
-        "langfuse.experiment.name": "b-codex",
         "langfuse.experiment.dataset.id": "ds-thurstack-evals",
         "langfuse.experiment.item.id": "thurstack-unslop-session",
       });
+      expect(root["langfuse.experiment.name"]).toMatch(/^b-codex - /);
       expect(JSON.parse(root["langfuse.experiment.metadata"]!)).toMatchObject({
         arm: "b",
         ref: "v2",
@@ -199,5 +199,39 @@ describe("the langfuse exporter", { timeout: 30_000 }, () => {
     ]);
     expect(scores.every((s: any) => typeof s.traceId === "string")).toBe(true);
     expect(url).toMatch(new RegExp(`^${host}/project/p1/experiments/results\\?baseline=`));
+  });
+
+  it("starts a new experiment run on every export, even under the same arm name", async () => {
+    const exporter = (await exporterFromEnv(env()))!;
+    await exporter.dataset({
+      name: "thurstack-evals",
+      items: [
+        { id: "thurstack-x-routing", case: "x", run: "routing", input: "Go.", expected: "none" },
+      ],
+    });
+    const before = new Set(spanAttributes().map((a) => a["langfuse.experiment.name"]));
+    const once = () =>
+      exporter.experiment(
+        { name: "a-codex", arm: "a", ref: "v1", harness: "codex", models: [], skills: {} },
+        [
+          {
+            item: "thurstack-x-routing",
+            task: "r-x-codex",
+            repeat: 1,
+            outcome: "shipped",
+            output: "none",
+            scores: [],
+          },
+        ],
+      );
+    const urls = [await once(), await once()];
+    const runs = new Set(
+      spanAttributes()
+        .map((a) => a["langfuse.experiment.name"])
+        .filter((name) => name && !before.has(name)),
+    );
+    expect([...runs].every((name) => name!.startsWith("a-codex"))).toBe(true);
+    expect(runs.size).toBe(2);
+    expect(urls[0]).not.toBe(urls[1]);
   });
 });

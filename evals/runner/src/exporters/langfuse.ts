@@ -5,6 +5,8 @@ import type { Dataset, Experiment, Exporter, RunRecord } from "../exporter.ts";
 
 export type LangfuseSettings = { host: string; publicKey: string; secretKey: string };
 
+let provider: NodeTracerProvider | undefined;
+
 type StoredItem = Awaited<ReturnType<LangfuseClient["api"]["datasetItems"]["create"]>>;
 
 export function langfuseExporter(settings: LangfuseSettings): Exporter {
@@ -14,10 +16,15 @@ export function langfuseExporter(settings: LangfuseSettings): Exporter {
     secretKey: settings.secretKey,
   };
   const client = new LangfuseClient(credentials);
-  const provider = new NodeTracerProvider({
-    spanProcessors: [new LangfuseSpanProcessor({ ...credentials, exportMode: "immediate" })],
-  });
-  provider.register();
+  const tracing = () => {
+    if (!provider) {
+      provider = new NodeTracerProvider({
+        spanProcessors: [new LangfuseSpanProcessor({ ...credentials, exportMode: "immediate" })],
+      });
+      provider.register();
+    }
+    return provider;
+  };
   const items = new Map<string, StoredItem>();
 
   return {
@@ -39,9 +46,9 @@ export function langfuseExporter(settings: LangfuseSettings): Exporter {
 
     async experiment(experiment: Experiment, records: RunRecord[]) {
       const byTask = new Map(records.map((record) => [record.task, record]));
+      const traces = tracing();
       const result = await client.experiment.run({
         name: experiment.name,
-        runName: experiment.name,
         description: `thurstack skills at ${experiment.ref} on ${experiment.harness}`,
         metadata: {
           arm: experiment.arm,
@@ -77,8 +84,13 @@ export function langfuseExporter(settings: LangfuseSettings): Exporter {
             })),
         ],
       });
-      await provider.forceFlush();
+      await traces.forceFlush();
       await client.flush();
+      if (result.itemResults.length !== records.length) {
+        throw new Error(
+          `${experiment.name}: Langfuse took ${result.itemResults.length} of ${records.length} runs`,
+        );
+      }
       return result.experimentUrl ?? (await client.getExperimentUrl(result.experimentId));
     },
   };

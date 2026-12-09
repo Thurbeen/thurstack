@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadEvals } from "../src/evals.ts";
-import { planEvals } from "../src/plan.ts";
+import { planEvals, readPlan } from "../src/plan.ts";
 import { buildReport, type TaskRecord } from "../src/report.ts";
 import { readUsage } from "../src/telemetry.ts";
 
@@ -231,5 +231,53 @@ describe("buildReport across arms", () => {
     expect(report.markdown).toContain(
       "| unslop | session | codex | Shorter | 0/6 | 6/6 | b ahead (p=0.002) |",
     );
+  });
+});
+
+describe("the A/B table", () => {
+  it("counts a routing run that ended without a pick as a miss", () => {
+    const abPlan = planEvals(evals, {
+      root,
+      store: "/store",
+      harnesses: ["codex"],
+      host: "local",
+      baselineHost: "local",
+      graderHarness: "codex",
+      only: ["pub-push"],
+      arms: [
+        { id: "a", ref: "v1" },
+        { id: "b", ref: "v2" },
+      ],
+      repeat: 2,
+    });
+    const records = new Map<string, TaskRecord>([
+      ["r-pub-push-codex-a-r1", { result: shipped({ picked: "skill:publish" }) }],
+      ["r-pub-push-codex-a-r2", { result: shipped({ picked: "skill:publish" }) }],
+      ["r-pub-push-codex-b-r1", { result: shipped({ picked: "skill:publish" }) }],
+      ["r-pub-push-codex-b-r2", { result: { outcome: "failed" } }],
+    ]);
+    expect(buildReport(abPlan, evals, records, new Map()).markdown).toContain(
+      "| pub-push | routing | codex | pick | 2/2 | 1/2 | within noise (p=1.00) |",
+    );
+  });
+});
+
+describe("readPlan", () => {
+  it("reads a plan.json written before arms and repeats", () => {
+    const legacy = JSON.parse(JSON.stringify(plan));
+    delete legacy.arms;
+    delete legacy.repeat;
+    for (const task of [...legacy.tasks, ...legacy.graders]) {
+      delete task.arm;
+      delete task.repeat;
+    }
+    const read = readPlan(JSON.stringify(legacy));
+    expect(read.arms).toEqual([{ id: "checkout", ref: "checkout" }]);
+    expect(read.tasks.map((t) => [t.name, t.arm, t.repeat])).toContainEqual([
+      "s-unslop-session-codex-base",
+      "baseline",
+      1,
+    ]);
+    expect(buildReport(read, evals, new Map(), new Map()).rows).toHaveLength(plan.tasks.length);
   });
 });
