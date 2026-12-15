@@ -61,7 +61,7 @@ describe("checkFleetCommands", () => {
     ]);
   });
 
-  it("accepts an Artifact with an id, a title, a revision and a known type", () => {
+  it("accepts an Artifact with every field of the contract", () => {
     const text = `fleet declare t --json '{"kind":"Artifact","id":"design","type":"design","title":"Artifacts","revision":2,"source":{"path":"design.md","media":"text/markdown"},"renders":[{"renderer":"page","url":"https://example.test/a"}],"questions":["gate-approval-g2"],"addresses":["t-3"]}'`;
     expect(checkFleetCommands(file, text)).toEqual([]);
   });
@@ -79,6 +79,72 @@ describe("checkFleetCommands", () => {
     const text = `fleet declare t --json '{"kind":"Artifact","id":"plan","title":"Plan","revision":${revision}}'`;
     expect(checkFleetCommands(file, text)).toEqual([
       "line 1: Artifact declaration has no revision; a revision is an integer from 1",
+    ]);
+  });
+
+  it.each([
+    ["no id", `{"kind":"Artifact","title":"x","revision":1}`, "Artifact declaration has no id"],
+    [
+      "an id with @",
+      `{"kind":"Artifact","id":"design@2","title":"x","revision":1}`,
+      'Artifact id "design@2" holds an @ or a space',
+    ],
+    [
+      "an id with a space",
+      `{"kind":"Artifact","id":"the design","title":"x","revision":1}`,
+      'Artifact id "the design" holds an @ or a space',
+    ],
+    [
+      "a blank title",
+      `{"kind":"Artifact","id":"design","title":"  ","revision":1}`,
+      "Artifact declaration has no title",
+    ],
+    [
+      "renders that is not a list",
+      `{"kind":"Artifact","id":"design","title":"x","revision":1,"renders":"https://example.test"}`,
+      "Artifact renders is not a list of objects that each have a url",
+    ],
+    [
+      "a render with no url",
+      `{"kind":"Artifact","id":"design","title":"x","revision":1,"renders":[{"renderer":"page"}]}`,
+      "Artifact renders is not a list of objects that each have a url",
+    ],
+    [
+      "a render with an empty url",
+      `{"kind":"Artifact","id":"design","title":"x","revision":1,"renders":[{"url":""}]}`,
+      "Artifact renders is not a list of objects that each have a url",
+    ],
+  ])("reports an Artifact with %s", (_name, json, problem) => {
+    expect(checkFleetCommands(file, `fleet declare t --json '${json}'`)).toEqual([
+      `line 1: ${problem}`,
+    ]);
+  });
+
+  it("reads a declaration whose text holds an apostrophe", () => {
+    const text = `fleet declare t --json '{"kind":"Artifact","id":"design","title":"The worker's plan"}'`;
+    expect(checkFleetCommands(file, text)).toEqual([
+      "line 1: Artifact declaration has no revision; a revision is an integer from 1",
+    ]);
+  });
+
+  it("reads a declaration across continued lines", () => {
+    const text = [
+      "```sh",
+      "fleet declare t \\",
+      `  --json '{"kind":"Artifact","id":"design","title":"Plan"}'`,
+      "```",
+    ].join("\n");
+    expect(checkFleetCommands(file, text)).toEqual([
+      "line 2: Artifact declaration has no revision; a revision is an integer from 1",
+    ]);
+  });
+
+  it("reports a declaration that is not JSON and holds no placeholder", () => {
+    const broken = `fleet declare t --json '{"kind":"Artifact","id":"design",}'`;
+    const open = `fleet declare t --json '{"kind":"Artifact","id":"design"'`;
+    expect(checkFleetCommands(file, `${broken}\n${open}`)).toEqual([
+      "line 1: fleet declare --json is not valid JSON",
+      "line 2: fleet declare --json is not valid JSON",
     ]);
   });
 
