@@ -117,8 +117,9 @@ fleet declare <task> --json '{"kind":"Artifact","id":"design","type":"design","t
   Question about an Artifact has the view URL in its `text`.
 - **Feedback** arrives in the inbox as threads (section 4). Never read a renderer or a hosted
   page for comments.
-- **Refused.** Fleet refuses an `id` that holds an `@` or a space, a blank `title`, a render
-  with no `url`, and an `addresses` entry that names a thread this Task does not have.
+- **Refused.** Fleet refuses an `id` that holds anything but letters, digits, `.`, `_` and `-`,
+  a blank `title`, a render with no `url`, and an `addresses` entry that names a thread this Task
+  does not have.
 
 ## 3. Gates: one Question, only for an approval class
 

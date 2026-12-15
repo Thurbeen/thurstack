@@ -87,12 +87,17 @@ describe("checkFleetCommands", () => {
     [
       "an id with @",
       `{"kind":"Artifact","id":"design@2","title":"x","revision":1}`,
-      'Artifact id "design@2" holds an @ or a space',
+      'Artifact id "design@2" holds a character other than letters, digits, ".", "_" and "-"',
     ],
     [
       "an id with a space",
       `{"kind":"Artifact","id":"the design","title":"x","revision":1}`,
-      'Artifact id "the design" holds an @ or a space',
+      'Artifact id "the design" holds a character other than letters, digits, ".", "_" and "-"',
+    ],
+    [
+      "an id with a quote",
+      `{"kind":"Artifact","id":"design;x","title":"x","revision":1}`,
+      'Artifact id "design;x" holds a character other than letters, digits, ".", "_" and "-"',
     ],
     [
       "a blank title",

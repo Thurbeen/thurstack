@@ -100,8 +100,10 @@ function checkArtifact(declaration: Declaration, lineNumber: number): string[] {
   const problems: string[] = [];
   if (typeof id !== "string" || id === "") {
     problems.push(`line ${lineNumber}: Artifact declaration has no id`);
-  } else if (/[@\s]/.test(id)) {
-    problems.push(`line ${lineNumber}: Artifact id "${id}" holds an @ or a space`);
+  } else if (/[^A-Za-z0-9._-]/.test(id)) {
+    problems.push(
+      `line ${lineNumber}: Artifact id "${id}" holds a character other than letters, digits, ".", "_" and "-"`,
+    );
   }
   if (typeof title !== "string" || title.trim() === "") {
     problems.push(`line ${lineNumber}: Artifact declaration has no title`);
