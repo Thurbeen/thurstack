@@ -57,8 +57,8 @@ fleet apply --create-only -f <child>.json
 `--create-only` refuses a name already taken (exit 5) and never updates one, so a restarted
 parent cannot overwrite a child it made before: on exit 5, read that child's status and go on
 (`idempotent-steps`). Fleet accepts the parent labels only at creation and only together; with
-them, the child's Questions, Comments, Drafts and result reach the parent's inbox and never a
-thread.
+them, the child's Questions, Comments, Drafts, Artifacts and result reach the parent's inbox
+and never a chat thread.
 
 ## 2. Hear their results
 
@@ -95,10 +95,22 @@ Otherwise put it in the parent's own gate Question, batched with the parent's ot
 and pass the answer down the same way. An answer to a Concluded child re-opens it as an
 amendment, so its next result reaches the parent again.
 
+A child's Artifact reaches the parent's inbox with its id, revision, title, summary and the URL
+of each render. To comment on it or ask about it, open a thread; the child replies with a
+Comment, which is relayed back:
+
+```sh
+fleet send <child> --about <artifact id> --anchor "<quoted text>" "<the comment>"
+fleet send <child> --thread <thread id> "<the next message>"
+```
+
+`--about <artifact id>@<revision>` names one revision, and `--anchor` is optional. Fleet refuses
+an id the child has not declared.
+
 ## 4. Waves
 
 The parent's inbox refuses appends past 20 entries still to deliver, and every child can send a
-Question, Comments, Drafts and a result. Start children in waves no larger than the inbox can
+Question, Comments, Drafts, Artifacts and a result. Start children in waves no larger than the inbox can
 take (at most 10 open at a time leaves room for a Question and a result each), and start the
 next wave once the last one's results are read. A parent has at most 200 children; split deeper
 past that. Subscriptions count against 16 per Task: keep the one prefix subscription.
