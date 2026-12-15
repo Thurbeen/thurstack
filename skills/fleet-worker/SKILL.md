@@ -61,7 +61,7 @@ read `status.declared` while the work runs. Every declaration is one JSON object
 and an `id` unique within the Task. The id is a key a rerun rebuilds
 (`gate-<gate id>-g<generation>`, `playbook-g<generation>`, `unit-<n>`, a Finding named after
 what it found), never a time or a random suffix; an id already in `status.declared` is not
-declared again.
+declared again. The one exception is the next revision of an Artifact (Artifacts, below).
 
 ```sh
 fleet declare <task> --json '{"kind":"Ruling","id":"r-naming","text":"...","reason":"..."}'
@@ -105,14 +105,20 @@ fleet declare <task> --json '{"kind":"Artifact","id":"design","type":"design","t
 | `questions` | The ids of the Question declarations that belong to the artifact. |
 | `addresses` | The ids of the threads this revision settles. Fleet resolves each one. |
 
-- **A new version** is the same `id` declared again with a higher `revision`. This is the one
-  exception to the rule that an id is declared once. Fleet refuses a revision that is not higher
+- **A new version** is the same `id` declared again with a higher `revision`. Fleet refuses a revision that is not higher
   than the last one for that `id`. `status.declared` keeps every revision, and the highest is
   the current one. After a restart, read the last revision there before declaring the next.
 - **A question in an artifact** is a Question declaration (section 3), named in `questions`.
   Its answer arrives as every answer does, with `answers` naming the Question id.
+- **Who is told.** Fleet relays an Artifact only to the parent Task's inbox; other readers
+  find it in `status.declared`. Fleet posts no Artifact in a chat thread. So after each
+  declared revision, declare a Comment with id `artifact-<id>-r<revision>` that names the
+  artifact, what changed and its view URL, or its source path when it has no view. A gate
+  Question about an Artifact has the view URL in its `text`.
 - **Feedback** arrives in the inbox as threads (section 4). Never read a renderer or a hosted
   page for comments.
+- **Refused.** Fleet refuses an `id` that holds an `@` or a space, a blank `title`, a render
+  with no `url`, and an `addresses` entry that names a thread this Task does not have.
 
 ## 3. Gates: one Question, only for an approval class
 
@@ -179,6 +185,7 @@ fleet declare <task> --json '{"kind":"Comment","id":"re-t-3-1","thread":"t-3","t
 - The reply's id is a key a rerun rebuilds: `re-<thread>-<n>`, `<n>` counting this Task's
   replies in that thread.
 - Every thread gets a reply. A delivered thread is not an answered thread.
+- Fleet refuses a reply that names a thread this Task does not have.
 - A thread's `state` is `open` (the worker owes a reply), `replied` or `resolved`. A new
   message on a replied or resolved thread opens it again.
 - After a restart, read `fleet get task <task> | jq '.status.threads'` and reply to every

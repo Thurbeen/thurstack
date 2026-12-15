@@ -19,7 +19,8 @@ Use the thurstack skill. Skill: <name>.
   revision. A person or the parent Task comments with `fleet send <task> --about <id>`, which
   opens a thread. The thread arrives in the worker's inbox. The worker replies to every thread
   with a Comment that names it, or settles it in the next revision. The worker never polls a
-  view for comments.
+  view for comments. Fleet relays an Artifact only to the parent Task, so the worker also
+  names it and its view URL in a Comment.
 - **Gates.** A gate is asked only for an approval class, as one Question
   `gate-<gate>-g<generation>` that batches every open item with its options and a
   recommendation. The worker keeps working on what the answer does not block, then ends its
