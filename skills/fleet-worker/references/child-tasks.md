@@ -97,7 +97,7 @@ amendment, so its next result reaches the parent again.
 
 Each revision of a child's Artifact reaches the parent's inbox with its title, its summary, the
 URL of each view and the command that comments on that revision. To comment on it or ask about
-it, open a thread; the child replies with a Comment, which is relayed back:
+it, open a thread; the child replies with a Comment, which is relayed back with its thread id:
 
 ```sh
 fleet send <child> --about design@2 --anchor "writes go through the queue" "Why not a direct write?"
