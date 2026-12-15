@@ -79,8 +79,8 @@
     <use href="#tag" x="71" y="10" width="28" height="28"/>
     <text class="label" x="85" y="56">status.declared</text>
     <text class="note" x="85" y="76">Decision, Ruling, Finding,</text>
-    <text class="note" x="85" y="92">Draft, Comment, Page,</text>
-    <text class="note" x="85" y="108">the change</text>
+    <text class="note" x="85" y="92">Artifact, Draft, Comment,</text>
+    <text class="note" x="85" y="108">Page, the change</text>
   </g>
 
   <g transform="translate(660 172)">
