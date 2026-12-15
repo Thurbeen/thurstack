@@ -15,12 +15,13 @@ Use the thurstack skill. Skill: <name>.
   Comments, Pages and the change are declared as they happen, into the Task's
   `status.declared`, where the plugin and people read them.
 - **Artifacts.** A plan, design, doc or report that a person should comment on is an Artifact:
-  a source file, its views and a revision. A changed artifact is the same id with a higher
-  revision. A person or the parent Task comments with `fleet send <task> --about <id>`, which
-  opens a thread. The thread arrives in the worker's inbox. The worker replies to every thread
-  with a Comment that names it, or settles it in the next revision. The worker never polls a
-  view for comments. Fleet relays an Artifact only to the parent Task, so the worker also
-  names it and its view URL in a Comment.
+  a source file, its views and a revision. A changed Artifact is the same `id` with a higher
+  revision. A person or the parent Task comments with
+  `fleet send <task> --about <id>@<revision>`, which opens a thread. The thread arrives in the
+  worker's inbox. The worker replies to every thread with a Comment that names it, and settles
+  it there or in the next revision. The worker never polls a view for comments. Fleet relays
+  each revision only to the parent Task, so the worker also names the Artifact and the URL of
+  its view in a Comment.
 - **Gates.** A gate is asked only for an approval class, as one Question
   `gate-<gate>-g<generation>` that batches every open item with its options and a
   recommendation. The worker keeps working on what the answer does not block, then ends its

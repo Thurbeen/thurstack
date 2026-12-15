@@ -95,17 +95,19 @@ Otherwise put it in the parent's own gate Question, batched with the parent's ot
 and pass the answer down the same way. An answer to a Concluded child re-opens it as an
 amendment, so its next result reaches the parent again.
 
-A child's Artifact reaches the parent's inbox with its id, revision, title, summary and the URL
-of each render. To comment on it or ask about it, open a thread; the child replies with a
-Comment, which is relayed back:
+Each revision of a child's Artifact reaches the parent's inbox with its title, its summary, the
+URL of each view and the command that comments on that revision. To comment on it or ask about
+it, open a thread; the child replies with a Comment, which is relayed back:
 
 ```sh
-fleet send <child> --about <artifact id> --anchor "<quoted text>" "<the comment>"
-fleet send <child> --thread <thread id> "<the next message>"
+fleet send <child> --about design@2 --anchor "writes go through the queue" "Why not a direct write?"
+fleet send <child> --thread t-2 "Then say so in the design."
 ```
 
-`--about <artifact id>@<revision>` names one revision, and `--anchor` is optional. Fleet refuses
-an id the child has not declared.
+`--about <id>@<revision>` names the revision the relay gave; without `@<revision>` the thread
+is on the current revision. `--anchor` quotes the text the message is about, and is optional.
+Fleet refuses an Artifact id and revision the child has not declared, and a thread the child
+does not have. Only the child settles a thread.
 
 ## 4. Waves
 
