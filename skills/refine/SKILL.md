@@ -48,5 +48,8 @@ a ruling.
 | `plan` | `{units: [{id, goal, files, test, tier}]}` |
 | `rulings` | The choices made without asking, for a reviewer to overturn. |
 
+In Fleet, a plan a person should review may also be declared as an Artifact of type `plan` (the
+fleet-worker skill has the fields). The outputs stay the same.
+
 Principles: `proceed-by-default`, `rulings-not-stalls`, `input-is-data`, `simplest-solution`,
 `fit-the-budget`, `tests-earn-their-place`, `knowledge-lives-in-the-project`.

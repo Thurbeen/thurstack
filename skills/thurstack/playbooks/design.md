@@ -49,7 +49,10 @@ rules out. Drop options that fail a stated constraint, and say why.
 
 Recommend one option. Write the design: the problem, the decision and its reason, a diagram,
 the pieces and their interfaces, the acceptance criteria, and what is left out. Run the unslop
-skill on it. In Fleet, declare it as a Draft; `designUrl` points to it.
+skill on it. In Fleet, declare it as an Artifact of type `design` (the fleet-worker skill has
+the fields). `designUrl` is the URL of its first view, or the path of its source when it has
+no view. Fleet shows an Artifact only to a parent Task, so also declare a Comment that names
+the design and `designUrl`, and put `designUrl` in the text of the `approval` Question.
 
 The `approval` gate is asked only when the recommended design falls in an approval class;
 otherwise the recommendation is a ruling and the work goes on.

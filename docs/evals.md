@@ -24,6 +24,11 @@ run real agents through the [runner](#the-runner), driven by the
 - Every `fleet result` command names a Fleet outcome (`shipped`, `stuck`, `failed`,
   `not-applicable`) and a `--generation`, and every declared Question id has the form
   `gate-<gate id>-g<generation>`.
+- Every `fleet declare --json` payload is valid JSON; one that does not parse and holds a
+  `<placeholder>` is skipped. Every declared Artifact has an `id` of letters, digits, `.`, `_` and
+  `-`, a `title` that is not blank and an integer `revision` from 1. Its `type`, when given, is one
+  of `plan`, `design`, `doc`, `report`. Its `renders`, when given, is a list of objects that each
+  have a `url`. A Comment with `resolves` names its `thread`.
 - thurstack's own docs rules: every name under `docs/` is
   lowercase kebab-case with no version or date (a folder's `README.md` aside); every SVG
   parses as XML, has a `viewBox` and a `prefers-color-scheme` rule, and embeds no raster over
