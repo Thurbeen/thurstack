@@ -102,7 +102,7 @@ fleet declare <task> --json '{"kind":"Artifact","id":"design","type":"design","t
 | `summary` | no | What the revision holds, or what it changes. Fleet quotes it to the parent Task. |
 | `source` | no | The content: `path`, a file or a folder with an `index.html` in the workspace, and `media`, its media type. Declare it even when the Artifact has a view: a Mission Control keeps a copy and draws it in place, and a view only opens in a browser. |
 | `renders` | no | The views of the content, each `{renderer, url}`. A view needs a `url`. Leave `renders` out when the Artifact has no view. |
-| `questions` | no | The ids of the declared Questions that belong to the Artifact. |
+| `questions` | no | The ids of the Questions that belong to the Artifact, one declared right after it included. |
 | `addresses` | no | The ids of the threads that this revision settles. |
 
 This table is the short form. The page "Artifacts and threads" in Fleet's documentation has
@@ -173,16 +173,17 @@ document is: a chat thread, a ticket and a parent Task show only the `text`.
   with the Question first in `questions`; then declare the Question.
 - Until the Question is answered, every later revision names it first in `questions` and keeps
   its blocks.
-- The blocks belong to the first Question in `questions`. A second Question keeps its items in
-  its `text` only. In a revision that asks a new Question, replace each answered block with what
-  was decided.
+- The blocks belong to the first Question in `questions`. While it is open, another Question
+  keeps its items in its `text` only. Once it is answered, the next revision replaces its blocks
+  with what was decided, names the new Question first and holds the new blocks.
 - When the Artifact is an HTML page, add the same objects to the Question's `text`, after the
   numbered items, as a JSON list in one fenced block named `decisions`. In the page, the element
   of the passage has the decision's `id` as its own `id`. Leave the list out when the `text`
   would pass 4000 bytes. With no document, the numbered items are enough.
 - The answer has one line for each decision: `legacy-export: B`, or the person's own words
   after the `id`. It can also name an item by its number, or be free text. An item the answer
-  does not cover is not answered: do not act on it.
+  does not cover is not answered: do not act on it. Finish the rest, then record `stuck` and
+  name the item; an answer to a Concluded Task re-opens it.
 
 Keep working on everything the answer does not block, then end the turn. A Question is never
 reposted: do not declare it again after a restart, read `status.answered` instead. On a child
