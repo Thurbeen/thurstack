@@ -149,9 +149,10 @@ every open item with its options and a recommendation.
 fleet declare <task> --json '{"kind":"Question","id":"gate-scope-g1","text":"1. Drop the legacy export (delete): A keep, B drop. Recommend B: unused for 90 days.\n2. Grant the bot write access (permissions): A grant, B skip. Recommend A."}'
 ```
 
-When the Question belongs to a Markdown Artifact, write each item in that file instead, at the
-passage it concerns, as one JSON object in a fenced block named `decision`. The Question's
-`text` then says how many decisions the document holds, and where it is:
+When the Question belongs to a Markdown Artifact, also write each item in that file, at the
+passage it concerns, as one JSON object in a fenced block named `decision`. Keep the numbered
+items in the Question's `text`, each starting with its `id`, and say where the document is: a
+chat thread, a ticket and a parent Task show only the `text`.
 
 ````markdown
 ```decision
@@ -165,10 +166,15 @@ passage it concerns, as one JSON object in a fenced block named `decision`. The 
 ```
 ````
 
-- `id` is unique in the Question and made of words, since a person sees it as a name. `then`
-  says what follows from an option.
-- For a page, or with no document, put the same objects as a JSON list in one fenced block named
-  `decisions` in the Question's `text`.
+- `id` is unique in the document and holds only letters, digits, `.`, `_` and `-`. Make it of
+  words, since a person sees it as a name. `then` says what follows from an option.
+- Order: write the blocks, declare the Artifact's next revision with the Question first in
+  `questions`, then declare the Question.
+- The blocks belong to the first Question in `questions`. A second Question keeps its items in
+  its `text` only. In a revision that asks a new Question, replace each answered block with what
+  was decided.
+- For a page, add the same objects after the numbered items, as a JSON list in one fenced block
+  named `decisions`. With no document, the numbered items are enough.
 - The answer has one line for each decision: `legacy-export: B`, or the person's own words
   after the `id`. An answer in free text is an answer too.
 
