@@ -100,7 +100,7 @@ fleet declare <task> --json '{"kind":"Artifact","id":"design","type":"design","t
 | `revision` | yes | A whole number from 1. |
 | `type` | no | A label: `plan`, `design`, `doc` or `report`. |
 | `summary` | no | What the revision holds, or what it changes. Fleet quotes it to the parent Task. |
-| `source` | no | The content: `path`, a file in the workspace, and `media`, its media type. |
+| `source` | no | The content: `path`, a file or a folder with an `index.html` in the workspace, and `media`, its media type. Declare it even when the Artifact has a view: a Mission Control keeps a copy and draws it in place, and a view only opens in a browser. |
 | `renders` | no | The views of the content, each `{renderer, url}`. A view needs a `url`. Leave `renders` out when the Artifact has no view. |
 | `questions` | no | The ids of the declared Questions that belong to the Artifact. |
 | `addresses` | no | The ids of the threads that this revision settles. |
@@ -114,6 +114,7 @@ the full contract.
   before declaring the next.
 - **A Question that belongs to an Artifact** is an ordinary Question (section 3), named in
   `questions`. Its answer arrives as every answer does, with `answers` naming the Question id.
+- **A decision in a plan** stands at the passage it concerns, in a fenced block (section 3).
 - **Who is told.** Fleet relays each revision of an Artifact only to the parent Task's inbox;
   other readers find it in `status.declared`. Fleet posts no Artifact in a chat thread. So
   after each declared revision, declare a Comment with id `artifact-<id>-r<revision>` that
@@ -147,6 +148,29 @@ every open item with its options and a recommendation.
 ```sh
 fleet declare <task> --json '{"kind":"Question","id":"gate-scope-g1","text":"1. Drop the legacy export (delete): A keep, B drop. Recommend B: unused for 90 days.\n2. Grant the bot write access (permissions): A grant, B skip. Recommend A."}'
 ```
+
+When the Question belongs to a Markdown Artifact, write each item in that file instead, at the
+passage it concerns, as one JSON object in a fenced block named `decision`. The Question's
+`text` then says how many decisions the document holds, and where it is:
+
+````markdown
+```decision
+{ "id": "legacy-export",
+  "question": "Drop the legacy export?",
+  "options": [
+    { "key": "A", "label": "Keep it", "then": "Its table stays in every backup." },
+    { "key": "B", "label": "Drop it", "then": "Its rows are deleted." } ],
+  "recommend": "B",
+  "reason": "Unused for 90 days." }
+```
+````
+
+- `id` is unique in the Question and made of words, since a person sees it as a name. `then`
+  says what follows from an option.
+- For a page, or with no document, put the same objects as a JSON list in one fenced block named
+  `decisions` in the Question's `text`.
+- The answer has one line for each decision: `legacy-export: B`, or the person's own words
+  after the `id`. An answer in free text is an answer too.
 
 Keep working on everything the answer does not block, then end the turn. A Question is never
 reposted: do not declare it again after a restart, read `status.answered` instead. On a child
