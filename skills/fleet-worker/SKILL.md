@@ -146,13 +146,13 @@ Ask once: one Question per gate and generation, id `gate-<gate id>-g<generation>
 every open item with its options and a recommendation.
 
 ```sh
-fleet declare <task> --json '{"kind":"Question","id":"gate-scope-g1","text":"1. Drop the legacy export (delete): A keep, B drop. Recommend B: unused for 90 days.\n2. Grant the bot write access (permissions): A grant, B skip. Recommend A."}'
+fleet declare <task> --json '{"kind":"Question","id":"gate-scope-g1","text":"1. Drop the legacy export (legacy-export, delete): A keep, B drop. Recommend B: unused for 90 days.\n2. Grant the bot write access (bot-access, permissions): A grant, B skip. Recommend A."}'
 ```
 
 When the Question belongs to a Markdown Artifact, also write each item in that file, at the
 passage it concerns, as one JSON object in a fenced block named `decision`. Keep the numbered
-items in the Question's `text`, each starting with its `id`, and say where the document is: a
-chat thread, a ticket and a parent Task show only the `text`.
+items in the Question's `text`, each with its `id` in parentheses as above, and say where the
+document is: a chat thread, a ticket and a parent Task show only the `text`.
 
 ````markdown
 ```decision
@@ -168,15 +168,21 @@ chat thread, a ticket and a parent Task show only the `text`.
 
 - `id` is unique in the document and holds only letters, digits, `.`, `_` and `-`. Make it of
   words, since a person sees it as a name. `then` says what follows from an option.
-- Order: write the blocks, declare the Artifact's next revision with the Question first in
-  `questions`, then declare the Question.
+- Order: write the blocks; check that each parses as JSON, that no option key repeats in a
+  block, and that there is one block for each numbered item; declare the Artifact's next revision
+  with the Question first in `questions`; then declare the Question.
+- Until the Question is answered, every later revision names it first in `questions` and keeps
+  its blocks.
 - The blocks belong to the first Question in `questions`. A second Question keeps its items in
   its `text` only. In a revision that asks a new Question, replace each answered block with what
   was decided.
-- For a page, add the same objects after the numbered items, as a JSON list in one fenced block
-  named `decisions`. With no document, the numbered items are enough.
+- When the Artifact is an HTML page, add the same objects to the Question's `text`, after the
+  numbered items, as a JSON list in one fenced block named `decisions`. In the page, the element
+  of the passage has the decision's `id` as its own `id`. Leave the list out when the `text`
+  would pass 4000 bytes. With no document, the numbered items are enough.
 - The answer has one line for each decision: `legacy-export: B`, or the person's own words
-  after the `id`. An answer in free text is an answer too.
+  after the `id`. It can also name an item by its number, or be free text. An item the answer
+  does not cover is not answered: do not act on it.
 
 Keep working on everything the answer does not block, then end the turn. A Question is never
 reposted: do not declare it again after a restart, read `status.answered` instead. On a child
