@@ -100,9 +100,9 @@ fleet declare <task> --json '{"kind":"Artifact","id":"design","type":"design","t
 | `revision` | yes | A whole number from 1. |
 | `type` | no | A label: `plan`, `design`, `doc` or `report`. |
 | `summary` | no | What the revision holds, or what it changes. Fleet quotes it to the parent Task. |
-| `source` | no | The content: `path`, a file in the workspace, and `media`, its media type. |
+| `source` | no | The content: `path`, a file or a folder with an `index.html` in the workspace, and `media`, its media type. Declare it even when the Artifact has a view: a Mission Control keeps a copy and draws it in place, and a view only opens in a browser. |
 | `renders` | no | The views of the content, each `{renderer, url}`. A view needs a `url`. Leave `renders` out when the Artifact has no view. |
-| `questions` | no | The ids of the declared Questions that belong to the Artifact. |
+| `questions` | no | The ids of the Questions that belong to the Artifact, one declared right after it included. |
 | `addresses` | no | The ids of the threads that this revision settles. |
 
 This table is the short form. The page "Artifacts and threads" in Fleet's documentation has
@@ -114,6 +114,7 @@ the full contract.
   before declaring the next.
 - **A Question that belongs to an Artifact** is an ordinary Question (section 3), named in
   `questions`. Its answer arrives as every answer does, with `answers` naming the Question id.
+- **A decision in a plan** stands at the passage it concerns, in a fenced block (section 3).
 - **Who is told.** Fleet relays each revision of an Artifact only to the parent Task's inbox;
   other readers find it in `status.declared`. Fleet posts no Artifact in a chat thread. So
   after each declared revision, declare a Comment with id `artifact-<id>-r<revision>` that
@@ -145,8 +146,44 @@ Ask once: one Question per gate and generation, id `gate-<gate id>-g<generation>
 every open item with its options and a recommendation.
 
 ```sh
-fleet declare <task> --json '{"kind":"Question","id":"gate-scope-g1","text":"1. Drop the legacy export (delete): A keep, B drop. Recommend B: unused for 90 days.\n2. Grant the bot write access (permissions): A grant, B skip. Recommend A."}'
+fleet declare <task> --json '{"kind":"Question","id":"gate-scope-g1","text":"1. Drop the legacy export (legacy-export, delete): A keep, B drop. Recommend B: unused for 90 days.\n2. Grant the bot write access (bot-access, permissions): A grant, B skip. Recommend A."}'
 ```
+
+When the Question belongs to a Markdown Artifact, also write each item in that file, at the
+passage it concerns, as one JSON object in a fenced block named `decision`. Keep the numbered
+items in the Question's `text`, each with its `id` in parentheses as above, and say where the
+document is: a chat thread, a ticket and a parent Task show only the `text`.
+
+````markdown
+```decision
+{ "id": "legacy-export",
+  "question": "Drop the legacy export?",
+  "options": [
+    { "key": "A", "label": "Keep it", "then": "Its table stays in every backup." },
+    { "key": "B", "label": "Drop it", "then": "Its rows are deleted." } ],
+  "recommend": "B",
+  "reason": "Unused for 90 days." }
+```
+````
+
+- `id` is unique in the document and holds only letters, digits, `.`, `_` and `-`. Make it of
+  words, since a person sees it as a name. `then` says what follows from an option.
+- Order: write the blocks; check that each parses as JSON, that no option key repeats in a
+  block, and that there is one block for each numbered item; declare the Artifact's next revision
+  with the Question first in `questions`; then declare the Question.
+- Until the Question is answered, every later revision names it first in `questions` and keeps
+  its blocks.
+- The blocks belong to the first Question in `questions`. While it is open, another Question
+  keeps its items in its `text` only. Once it is answered, the next revision replaces its blocks
+  with what was decided, names the new Question first and holds the new blocks.
+- When the Artifact is an HTML page, add the same objects to the Question's `text`, after the
+  numbered items, as a JSON list in one fenced block named `decisions`. In the page, the element
+  of the passage has the decision's `id` as its own `id`. Leave the list out when the `text`
+  would pass 4000 bytes. With no document, the numbered items are enough.
+- The answer has one line for each decision: `legacy-export: B`, or the person's own words
+  after the `id`. It can also name an item by its number, or be free text. An item the answer
+  does not cover is not answered: do not act on it. Finish the rest, then record `stuck` and
+  name the item; an answer to a Concluded Task re-opens it.
 
 Keep working on everything the answer does not block, then end the turn. A Question is never
 reposted: do not declare it again after a restart, read `status.answered` instead. On a child
