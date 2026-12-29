@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="thurstack mark">
+<style>
+.lit,.turn,.pulse{opacity:0}
+@media (prefers-reduced-motion:no-preference){
+.blink{animation:blink 6s step-end infinite}
+.lit1{animation:lit1 6s linear infinite}.lit2{animation:lit2 6s linear infinite}.lit3{animation:lit3 6s linear infinite}
+.card1{animation:card1 6s ease-in-out infinite}.card2{animation:card2 6s ease-in-out infinite}
+}
+@keyframes blink{8.33%{opacity:0}13.33%{opacity:1}18.33%{opacity:0}23.33%{opacity:1}}
+@keyframes lit1{0%,33.33%{opacity:0}35.83%{opacity:1}46.67%{opacity:0}}
+@keyframes lit2{0%,38.33%{opacity:0}40.83%{opacity:1}51.67%{opacity:0}}
+@keyframes lit3{0%,43.33%{opacity:0}45.83%{opacity:1}56.67%{opacity:0}}
+@keyframes card1{0%,6.67%,21.67%{transform:none}12.5%{transform:translate(1.6px,-1.6px)}}
+@keyframes card2{0%,11.67%,26.67%{transform:none}17.5%{transform:translate(1.6px,-1.6px)}}
+</style>
+<path class="card card2" d="M18 7.25H50A6.75 6.75 0 0 1 56.75 14V24" fill="none" stroke="#ff5c54" stroke-width="2.5" stroke-linecap="round"/><path class="card card1" d="M14.5 10.75H46.5A6.75 6.75 0 0 1 53.25 17.5V27.5" fill="none" stroke="#ff5c54" stroke-width="2.5" stroke-linecap="round"/><rect x="6" y="13" width="45" height="21" rx="7" fill="#1a080a"/><rect x="7.25" y="14.25" width="42.5" height="18.5" rx="5.75" fill="none" stroke="#ff5c54" stroke-width="2.5"/><path d="M14.5 19L21 23.5L14.5 28Z" fill="#6eff6e" stroke="#6eff6e" stroke-width="1.4" stroke-linejoin="round"/><rect class="blink" x="26" y="20.75" width="12" height="5.5" rx="1" fill="#6eff6e"/><path d="M32 34V40M14 40H50M14 40V44M32 40V44M50 40V44" fill="none" stroke="#ff5c54" stroke-width="1.8" stroke-linecap="round"/><rect x="8" y="46" width="12" height="8" rx="4" fill="#1a080a" stroke="#6eff6e" stroke-width="2.2"/><rect x="8" y="46" width="12" height="8" rx="4" class="lit lit1" fill="#6eff6e" stroke="#6eff6e" stroke-width="2.2"/><rect x="26" y="46" width="12" height="8" rx="4" fill="#1a080a" stroke="#ffb627" stroke-width="2.2"/><rect x="26" y="46" width="12" height="8" rx="4" class="lit lit2" fill="#ffb627" stroke="#ffb627" stroke-width="2.2"/><rect x="44" y="46" width="12" height="8" rx="4" fill="#1a080a" stroke="#ff5c54" stroke-width="2.2"/><rect x="44" y="46" width="12" height="8" rx="4" class="lit lit3" fill="#ff5c54" stroke="#ff5c54" stroke-width="2.2"/>
+</svg>
