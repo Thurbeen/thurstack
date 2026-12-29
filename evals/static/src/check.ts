@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadEvals } from "../../runner/src/evals.ts";
+import { checkBrandFolder, checkBrandSvg, isBrandFile } from "./brand.ts";
 import { checkDocName, checkSvg, unlinkedDiagrams } from "./docs.ts";
 import { checkFleetCommands } from "./fleet-commands.ts";
 import { checkSkillFile } from "./frontmatter.ts";
@@ -45,6 +46,7 @@ export function checkRepository(root: string): Problem[] {
     ...problems,
     ...checkSkillDirectories(root),
     ...checkDiagramLinks(root, files),
+    ...checkBrandFolder(files, readText(root, "README.md")),
     ...checkPendingSkills(context.playbook),
     ...checkPrinciplesSkill(root, context.principles),
     ...loadEvals(root).problems,
@@ -74,7 +76,7 @@ function checkFile(root: string, file: string, context: Context): Problem[] {
     ...(isSkillFile(file) ? checkSkillFile(file.split("/")[1] ?? "", text) : []),
     ...(isPlaybook(file) ? checkPlaybook(file, text, context.playbook) : []),
     ...(file.endsWith(".md") ? checkLinks(root, file, text) : []),
-    ...(file.endsWith(".svg") ? checkSvg(text) : []),
+    ...(file.endsWith(".svg") ? checkSvgFile(file, text) : []),
     ...checkDocName(file),
     ...checkVocabulary(file, text, context.vocabulary),
     ...checkPlainWords(file, text, context.plainWords),
@@ -84,6 +86,16 @@ function checkFile(root: string, file: string, context: Context): Problem[] {
       : []),
   ];
   return messages.map((message) => ({ file, message }));
+}
+
+function checkSvgFile(file: string, text: string): string[] {
+  if (!isBrandFile(file)) return checkSvg(text);
+  return [...checkSvg(text, "its own"), ...checkBrandSvg(file, text)];
+}
+
+function readText(root: string, file: string): string | undefined {
+  const path = join(root, file);
+  return existsSync(path) ? readFileSync(path, "utf8") : undefined;
 }
 
 function checkDiagramLinks(root: string, files: string[]): Problem[] {

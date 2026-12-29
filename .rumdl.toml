@@ -5,3 +5,9 @@ exclude = [".git", "node_modules", "dist", "skills", "evals/scenarios/*/fixture"
 line_length = 100
 tables = false
 code_blocks = false
+
+[MD033]
+allowed-elements = ["p", "picture", "source", "img"]
+
+[per-file-ignores]
+"README.md" = ["MD041"]

@@ -1,3 +1,5 @@
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="brand/logo-dark.svg"><source media="(prefers-reduced-motion: reduce)" srcset="brand/logo-light.svg"><source media="(prefers-color-scheme: dark)" srcset="brand/logo-animated-dark.svg"><img src="brand/logo-animated-light.svg" alt="thurstack" height="64"></picture></p>
+
 # thurstack
 
 thurstack turns a coding agent into a software factory: it takes work from a ticket, an alert or

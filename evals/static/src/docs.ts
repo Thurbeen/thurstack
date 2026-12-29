@@ -31,12 +31,12 @@ function checkName(name: string): string[] {
   return [];
 }
 
-export function checkSvg(text: string): string[] {
+export function checkSvg(text: string, ground: "both" | "its own" = "both"): string[] {
   const parsed = XMLValidator.validate(text);
   if (parsed !== true) return [`does not parse as XML: ${parsed.err.msg}`];
   return [
     ...(svgWithViewBox.test(text) ? [] : ["the svg element has no viewBox"]),
-    ...(colourSchemeRule.test(text)
+    ...(ground === "its own" || colourSchemeRule.test(text)
       ? []
       : ["has no prefers-color-scheme rule; give it colours for the light and the dark theme"]),
     ...checkEmbeddedRasters(text),
