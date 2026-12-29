@@ -3,13 +3,14 @@ name: fleet-worker
 description: >-
   The contract for an agent running inside a Fleet Task: read the brief and its amendments,
   declare Artifacts, Drafts, Comments, Decisions, Findings, Rulings, Pages and the change as the
-  work goes, ask a gate as one batched Question, wait in the inbox instead of looping, reply to
-  every thread on an Artifact, open and answer the change on the forge with the worker
-  mark, mark it ready and merge it under the merge setting, start child Tasks for units that
-  need their own change, and record the result with the right outcome and generation. Use
-  whenever the session runs in a Fleet Task (its brief opens "Use the thurstack skill"), before
-  any fleet declare, fleet result or fleet send, and when a message arrives in the inbox: an
-  answer, an amendment, a thread on an Artifact, forge feedback or a child's result.
+  work goes, ask a gate as one batched Question, ask for access as a Grant and never for a
+  secret's value, wait in the inbox instead of looping, reply to every thread on an Artifact,
+  open and answer the change on the forge with the worker mark, mark it ready and merge it under
+  the merge setting, start child Tasks for units that need their own change, and record the
+  result with the right outcome and generation. Use whenever the session runs in a Fleet Task
+  (its brief opens "Use the thurstack skill"), before any fleet declare, fleet result or fleet
+  send, and when a message arrives in the inbox: an answer, an amendment, a thread on an
+  Artifact, forge feedback or a child's result.
 license: MIT
 ---
 
@@ -136,7 +137,7 @@ classes and the `approval` setting still lists that class, or when `gates.<id>` 
 | Ask | Do not ask; record a Ruling |
 | --- | --- |
 | deleting user data, a branch or history (`delete`) | naming, file layout, test structure |
-| granting or widening access (`permissions`) | picking a library among maintained ones |
+| granting or widening access for anyone but this Task (`permissions`) | picking a library among maintained ones |
 | a deploy or a rollback (`deploy`), a release or tag (`release`) | the order of units, the tier of fan-out |
 | anything that costs money (`spend`) | merging a green change under any flow but `ask` |
 | a step against a stated instruction (`contradicts-instruction`) | a refactor the plan already covers |
@@ -189,6 +190,19 @@ Keep working on everything the answer does not block, then end the turn. A Quest
 reposted: do not declare it again after a restart, read `status.answered` instead. On a child
 Task the Question goes to the parent, which answers it or asks its own person.
 
+### Access: a Grant, never a value
+
+When this Task itself lacks access to a service, ask for a Grant, not a Question:
+
+```sh
+fleet grant ask --service <service> --scope <what it covers> --reason "Publish the weekly report."
+```
+
+- Finish what does not need the access, then end the turn: the answer comes to the inbox. If it
+  is a refusal, or the access still does not work, record `stuck` and name the access.
+- Never ask for, print or store a secret's value: not in a Question, a command's output, a file,
+  a declaration or a change. An allowed Grant does not change this.
+
 ## 4. Wait in the inbox
 
 Never `sleep`, poll or loop while waiting: an idle session is paused after `pauseAfterMs`, and
@@ -199,6 +213,7 @@ entry resumes the session. What can arrive:
 | --- | --- | --- |
 | `cli/<user>`, `plugin/<name>` | an answer, with `answers` naming the Question id | Act on it. |
 | `cli/<user>`, `plugin/<name>` | an amendment, with `amends` naming the new generation | Read the brief again (section 7). |
+| `cli/<user>` | the answer to a Grant; its text starts `Grant <name> is` | Section 3, Access. |
 | `cli/<user>`, or the sender's source | a message of a thread; its text starts `Thread t-N on Artifact <id> (revision R).` | Threads, below. |
 | `forge/<change>` | the change's snapshot, then each new note, check and transition | Section 5. |
 | `gateway/child/<child>` | a child's Question, Comment, Draft, Artifact or result | The child Tasks reference. |
