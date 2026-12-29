@@ -138,6 +138,92 @@ describe("the brand folder", () => {
       { file: "brand/mark-light.svg", message: "the svg element has no viewBox" },
     ]);
   });
+  it("reports a file under brand/ that is not one of the eleven names or the README", () => {
+    expect(
+      problemsIn(brand({ "brand/README.md": "# The logo\n", "brand/draft.svg": still })),
+    ).toEqual([
+      {
+        file: "brand/draft.svg",
+        message: "is not one of the logo files; brand/ holds the eleven names and README.md only",
+      },
+    ]);
+  });
+
+  it("reports a load from outside whatever its case", () => {
+    const loading = (part: string) => still.replace("<rect", `${part}<rect`);
+    expect(
+      problemsIn(
+        brand({
+          "brand/logo-dark.svg": loading('<rect fill="URL(#paint)"/>'),
+          "brand/logo-light.svg": loading("<style>@IMPORT 'theme.css';</style>"),
+        }),
+      ),
+    ).toEqual([
+      { file: "brand/logo-dark.svg", message: "loads from outside the file: url(" },
+      { file: "brand/logo-light.svg", message: "loads from outside the file: @import" },
+    ]);
+  });
+
+  it("reports movement written as longhand properties", () => {
+    const styled = (rule: string) => moving.replace("</style>", `${rule}\n</style>`);
+    expect(
+      problemsIn(
+        brand({
+          "brand/logo-animated-dark.svg": styled(".blink{animation-duration:6s}"),
+          "brand/mark-animated-dark.svg": styled(".blink{transition-property:opacity}"),
+          "brand/mark-animated-light.svg": styled(".blink{animation-iteration-count : infinite}"),
+        }),
+      ),
+    ).toEqual(
+      ["logo-animated-dark.svg", "mark-animated-dark.svg", "mark-animated-light.svg"].map(
+        (name) => ({
+          file: `brand/${name}`,
+          message: "moves outside @media (prefers-reduced-motion:no-preference)",
+        }),
+      ),
+    );
+  });
+
+  it("reports a README whose logo sources are in the wrong order", () => {
+    const [reducedDark, reducedLight] = [
+      '<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="brand/logo-dark.svg">',
+      '<source media="(prefers-reduced-motion: reduce)" srcset="brand/logo-light.svg">',
+    ];
+    const swapped = logoLine.replace(reducedDark + reducedLight, reducedLight + reducedDark);
+    expect(swapped).not.toEqual(logoLine);
+    expect(problemsIn(brand({ "README.md": `${swapped}\n\n# thurstack\n` }))).toEqual([
+      {
+        file: "README.md",
+        message:
+          "does not open with the thurstack logo: one picture with the four brand/logo files, still under reduced motion",
+      },
+    ]);
+  });
+
+  it("reports an animated file whose overlays are not hidden at rest", () => {
+    const overlay = '<rect class="lit lit1" x="8" y="46" width="12" height="8"/>';
+    const hidden = ".lit,.turn,.pulse{opacity:0}";
+    const withOverlay = (style: string) => style.replace("</svg>", `${overlay}\n</svg>`);
+    expect(
+      problemsIn(
+        brand({
+          "brand/logo-animated-dark.svg": withOverlay(
+            moving.replace("<style>", `<style>\n${hidden}`),
+          ),
+          "brand/mark-animated-dark.svg": withOverlay(moving),
+          "brand/mark-animated-light.svg": withOverlay(
+            moving.replace("no-preference){", `no-preference){\n${hidden}`),
+          ),
+        }),
+      ),
+    ).toEqual(
+      ["mark-animated-dark.svg", "mark-animated-light.svg"].map((name) => ({
+        file: `brand/${name}`,
+        message:
+          "shows an overlay at rest: put .lit,.turn,.pulse{opacity:0} outside @media (prefers-reduced-motion:no-preference)",
+      })),
+    );
+  });
 });
 
 describe("this repository", () => {

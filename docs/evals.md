@@ -34,9 +34,11 @@ run real agents through the [runner](#the-runner), driven by the
   parses as XML, has a `viewBox` and a `prefers-color-scheme` rule, and embeds no raster over
   4 KB; every SVG under `docs/` is linked from a markdown file.
 - The logo rules, once a file is under `brand/`: the folder holds the eleven files of the
-  logo family; each SVG parses, has a `viewBox`, is drawn for one ground in place of a
-  `prefers-color-scheme` rule, loads nothing from outside itself and moves only under
-  `@media (prefers-reduced-motion:no-preference)`; the root `README.md` opens with the logo.
+  logo family, a `README.md` and nothing else; each SVG parses, has a `viewBox`, is drawn for
+  one ground in place of a `prefers-color-scheme` rule, loads nothing from outside itself and
+  moves only under `@media (prefers-reduced-motion:no-preference)`; an animated file hides its
+  `lit`, `turn` and `pulse` overlays at rest; the root `README.md` opens with the logo, its
+  four sources in order.
 - The example ad-hoc playbooks under `skills/thurstack/references/ad-hoc/` pass the same
   playbook checks. `node evals/static/src/cli.ts --playbook <file>` checks any one playbook, for
   example one the router wrote for ad-hoc work.

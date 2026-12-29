@@ -6,8 +6,5 @@ line_length = 100
 tables = false
 code_blocks = false
 
-[MD033]
-allowed-elements = ["p", "picture", "source", "img"]
-
 [per-file-ignores]
-"README.md" = ["MD041"]
+"README.md" = ["MD033", "MD041"]
