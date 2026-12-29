@@ -81,6 +81,9 @@ fleet declare <task> --change-request <change url>
 | `Finding` | A problem to follow up: the plugin files it as a ticket. | `title`, `text`, `severity`, `evidence` |
 | `Page` | An incident that needs a person now: the plugin pages. | `severity`, `text` |
 
+At the start of each stage, run `fleet signal doing "TEXT"`: one line, at most 120 characters, on
+what you do now. If it fails, go on with the work, and never send another state instead.
+
 The router's ad-hoc work declares its playbook as a Draft with id `playbook-g<generation>`, and each
 kept or reverted unit as a Decision with the numbers before and after in `text`.
 
