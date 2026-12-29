@@ -10,6 +10,7 @@ request number. In Fleet, end every body with the worker mark line.
 | Attach an image to the description | add `--attach <image>` to `gh pr create` or `gh pr edit`; `![alt](<image>)` in the body points at the upload |
 | Edit the description | `gh pr edit <n> --body-file <file>` |
 | Declare it | `fleet declare <task> --change-request <pull request url>` |
+| Ask for access, one repository per Grant | `fleet grant ask --service github --scope <owner/name> --reason "<why>"` |
 | Comment on the change | `gh pr comment <n> --body-file <file>` |
 | Reply in a review thread | `gh api repos/{owner}/{repo}/pulls/<n>/comments/<comment id>/replies -F body=@<file>` |
 | Mark ready | `gh pr ready <n>` |

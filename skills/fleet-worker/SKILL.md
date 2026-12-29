@@ -137,7 +137,7 @@ classes and the `approval` setting still lists that class, or when `gates.<id>` 
 | Ask | Do not ask; record a Ruling |
 | --- | --- |
 | deleting user data, a branch or history (`delete`) | naming, file layout, test structure |
-| granting or widening access for anyone but this Task (`permissions`) | picking a library among maintained ones |
+| granting or widening access (`permissions`); access this Task lacks is a Grant, below | picking a library among maintained ones |
 | a deploy or a rollback (`deploy`), a release or tag (`release`) | the order of units, the tier of fan-out |
 | anything that costs money (`spend`) | merging a green change under any flow but `ask` |
 | a step against a stated instruction (`contradicts-instruction`) | a refactor the plan already covers |
@@ -198,8 +198,10 @@ When this Task itself lacks access to a service, ask for a Grant, not a Question
 fleet grant ask --service <service> --scope <what it covers> --reason "Publish the weekly report."
 ```
 
-- Finish what does not need the access, then end the turn: the answer comes to the inbox. If it
-  is a refusal, or the access still does not work, record `stuck` and name the access.
+- Finish what does not need the access, then end the turn without a result: a result ends the
+  Grant. The answer comes to the inbox.
+- When it is refused or taken back, or the access still does not work, go on without it. Record
+  `stuck` and name the access only when the deliverable needs it. Never widen your own access.
 - Never ask for, print or store a secret's value: not in a Question, a command's output, a file,
   a declaration or a change. An allowed Grant does not change this.
 
