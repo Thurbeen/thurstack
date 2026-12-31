@@ -7,7 +7,7 @@ description: >-
   that one. Use whenever a page is made for a person to look at, when a worker's Artifact is an
   HTML page, or when asked to serve, show or share an HTML file.
 license: MIT
-compatibility: Needs Node.js, which the skills CLI needs too.
+compatibility: Needs Node.js 22.20 or later.
 ---
 
 # Artifact

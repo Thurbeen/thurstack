@@ -51,12 +51,12 @@ the server stops with its last page
 
 The server is one Node script with no dependency, one process for a user and an address. It gives
 out the one file or folder of each page, without hidden files and links out of it, at a key that
-cannot be guessed, so one page cannot read another. It keeps its list of pages in
-`~/.local/state/thurstack/artifacts`. `THURSTACK_ARTIFACT_HOST` makes it listen on another address
-than 127.0.0.1, for example a VPN address of the machine. It takes one address or host name, not a
-wildcard, and the page opens under that name only. Only the user sets it, in Fleet in the `env` of
-a Task or TaskConfig. In Fleet the worker also declares the file as the Artifact's `source`, so a
-Mission Control draws its own copy and keeps it after the server stops.
+cannot be guessed, so one page cannot fetch another; they do share browser storage. It keeps its
+list of pages in `~/.local/state/thurstack/artifacts`. `THURSTACK_ARTIFACT_HOST` makes it listen on
+another address than 127.0.0.1, for example a VPN address of the machine. It takes one address or
+host name, not a wildcard, and the page opens under that name only. Only the user sets it, in Fleet
+in the `env` of a Task or TaskConfig. In Fleet the worker also declares the file as the Artifact's
+`source`, so a Mission Control draws its own copy and keeps it after the server stops.
 
 ## Publish and review
 

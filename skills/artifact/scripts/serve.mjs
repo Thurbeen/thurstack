@@ -31,6 +31,7 @@ const servedNames = loopbackNames.includes(urlHost) ? loopbackNames : [urlHost];
 const checkEveryMs = Number(process.env.THURSTACK_ARTIFACT_CHECK_MS) || 60_000;
 const idleLimitMs = Number(process.env.THURSTACK_ARTIFACT_IDLE_MS) || 7 * 24 * 60 * 60 * 1000;
 const answerLimitMs = 5000;
+const portsToTry = 20;
 const startLimitMs = 20_000;
 const goneText = "This page is no longer served. Ask whoever gave you the link for it again.\n";
 const idHeader = "x-artifact-server";
@@ -131,7 +132,7 @@ async function runningServer() {
 function pageAt(path) {
   if (!path) throw new Error(usage);
   if (!existsSync(path)) throw new Error(`${path} does not exist`);
-  const source = realpathSync(path);
+  const source = realpathSync.native(path);
   if (statSync(source).isDirectory()) {
     if (!existsSync(join(source, "index.html"))) throw new Error(`${path} has no index.html`);
   } else if (!/^[^.].*\.html?$/i.test(basename(source))) {
@@ -184,7 +185,7 @@ function fileOf(source, path) {
   if (statSync(source).isDirectory()) {
     return readPlainFile(source, path.endsWith("/") ? `${path}index.html` : path);
   }
-  if (path !== "/" || realpathSync(source) !== source) throw new Error("not the page");
+  if (path !== "/" || realpathSync.native(source) !== source) throw new Error("not the page");
   return readPlainFile(dirname(source), basename(source));
 }
 
@@ -209,7 +210,7 @@ async function answer({ method, url, headers }, lastRead) {
 function taskIsGone({ task, taskUid, fleetConfig }) {
   if (!task) return false;
   return new Promise((resolve) => {
-    const env = fleetConfig ? { ...process.env, FLEET_CONFIG: fleetConfig } : process.env;
+    const env = { ...process.env, FLEET_CONFIG: fleetConfig };
     const options = { env, timeout: 10_000, maxBuffer: 64 * 1024 * 1024, windowsHide: true };
     execFile("fleet", ["get", "task", task], options, (error, stdout, stderr) => {
       if (error) return resolve(error.code === fleetNotFound && /not found/.test(stderr));
@@ -241,6 +242,30 @@ async function removeFinishedPages(startedAt, lastRead) {
   }
 }
 
+function listen(server, port) {
+  return new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, address, () => {
+      server.off("error", reject);
+      resolve();
+    });
+  });
+}
+
+async function listenOnFirstFreePort(server) {
+  for (let port = usualPort; port < usualPort + portsToTry; port += 1) {
+    try {
+      await listen(server, port);
+      return true;
+    } catch (error) {
+      if (!["EADDRINUSE", "EACCES"].includes(error.code)) throw error;
+    }
+    const holder = await serverIdAt(urlAt(port));
+    if (holder?.startsWith(`${serverName}.`)) return false;
+  }
+  throw new Error(`no free port from ${usualPort} on`);
+}
+
 async function runInForeground() {
   const id = `${serverName}.${randomUUID()}`;
   const startedAt = Date.now();
@@ -258,15 +283,7 @@ async function runInForeground() {
     response.end(request.method === "HEAD" ? undefined : body);
   });
 
-  server.once("error", async () => {
-    const holder = await serverIdAt(urlAt(usualPort));
-    if (holder?.startsWith(`${serverName}.`)) process.exit();
-    server.listen(0, address);
-  });
-  await new Promise((resolve) => {
-    server.once("listening", resolve);
-    server.listen(usualPort, address);
-  });
+  if (!(await listenOnFirstFreePort(server))) process.exit();
   replaceFile(serverFile, JSON.stringify({ id, url: urlAt(server.address().port) }));
 
   while (true) {

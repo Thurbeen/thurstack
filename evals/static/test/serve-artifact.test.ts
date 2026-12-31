@@ -248,7 +248,7 @@ describe("the artifact server", () => {
     expect(stderr).toMatch(/one address/);
   });
 
-  it("takes a free port when its own is taken", async () => {
+  it("takes one free port for starts at once when its own is taken", async () => {
     const url = urlOf(page);
     serve("--stop", page);
     await expectNoServer(url);
@@ -258,9 +258,11 @@ describe("the artifact server", () => {
     ]);
     try {
       await expect.poll(() => answers(url)).toBe(true);
-      const other = urlOf(page);
-      expect(other).not.toBe(url);
-      expect(await (await fetch(other)).text()).toBe("<h1>first</h1>");
+      const urls = await Promise.all([page, page, page, page].map(startAtOnce));
+      expect(new Set(urls).size).toBe(1);
+      expect(urls[0]).not.toBe(url);
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      expect(await (await fetch(urls[0]!)).text()).toBe("<h1>first</h1>");
     } finally {
       squatter.kill();
     }
@@ -363,6 +365,18 @@ describe("the artifact server in a Fleet Task", () => {
   ])("stops when the Task %s", async (_name, answer) => {
     installFleet(answer);
     await expectGone(urlOf(page));
+  });
+
+  it("asks the Fleet store of the page's own Task", async () => {
+    installFleet(
+      `[ -z "$FLEET_CONFIG" ] || { echo 'error: Task/report not found' >&2; exit 3; }\n${task({}, "Briefed")}`,
+    );
+    const other = join(workspace, "other.html");
+    writeFileSync(other, "<h1>other</h1>");
+    env.FLEET_CONFIG = join(home, "fleet.toml");
+    urlOf(other);
+    delete env.FLEET_CONFIG;
+    await staysUp(urlOf(page));
   });
 
   it("stays up when Fleet cannot answer", async () => {
