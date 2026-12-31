@@ -2,7 +2,7 @@
 
 In Fleet, every stage runs in a Task. The plugin creates one Task per stage with a brief whose
 first line names the playbook and stage, or one skill; the agent follows the fleet-worker skill,
-and tells Fleet what happened only through `fleet declare` and `fleet result`.
+and tells Fleet what happened through `fleet declare` and `fleet result`.
 
 ![A stage Task: brief, declarations, Questions, child Tasks and result](fleet.svg)
 
@@ -14,6 +14,9 @@ Use the thurstack skill. Skill: <name>.
 - **Declarations.** Routine choices are Rulings. Decisions, Findings, Artifacts, Drafts,
   Comments, Pages and the change are declared as they happen, into the Task's
   `status.declared`, where the plugin and people read them.
+- **Doing.** The worker says in one line what it does now with `fleet signal doing`, when its step
+  changes. `fleet list tasks` shows the line until the result. A Fleet before 3.51.0 has no such
+  command, and the worker goes on without it.
 - **Artifacts.** A plan, design, doc or report that a person should comment on is an Artifact: a
   source file, its views and a revision. The [artifact skill](skills.md#artifact) serves an HTML
   page from this machine; an agent's own page service is used only when the user asks. A changed
