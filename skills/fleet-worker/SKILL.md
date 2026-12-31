@@ -147,7 +147,8 @@ Ask once: one Question per gate and generation, id `gate-<gate id>-g<generation>
 every open item with its options and a recommendation. Its `text` has two parts: what the person
 needs to know, in a few lines, then every item with a choice in one fenced block named
 `decisions`, a JSON list with one object for each decision. A Mission Control draws the options
-to press from that block, and without it the person may see only prose.
+to press from that block, and without it the person may see only prose. Write the `text` to a
+file outside the checkout.
 
 ```sh
 fleet declare <task> --json "$(jq -n --rawfile text question.md '{kind: "Question", id: "gate-scope-g1", text: $text}')"
