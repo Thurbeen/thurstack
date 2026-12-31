@@ -204,6 +204,15 @@ describe("the artifact server", () => {
     expect(await answers(usual)).toBe(true);
   }, 20_000);
 
+  it("starts beside a server of the same page that another state folder holds", async () => {
+    const first = urlOf(page);
+    env.XDG_STATE_HOME = join(home, "other-state");
+    const second = urlOf(page);
+    expect(second).not.toBe(first);
+    expect(await answers(first)).toBe(true);
+    expect(await answers(second)).toBe(true);
+  });
+
   it("names the cause when it cannot start", () => {
     writeFileSync(join(home, "blocked"), "");
     env.XDG_STATE_HOME = join(home, "blocked");
@@ -212,7 +221,7 @@ describe("the artifact server", () => {
     expect(stderr).toMatch(/^serve: .*ENOTDIR/);
   });
 
-  it.each(["0.0.0.0", "::"])("refuses the wildcard address %s", (wildcard) => {
+  it.each(["0.0.0.0", "::", "0", "::0"])("refuses the wildcard address %s", (wildcard) => {
     env.THURSTACK_ARTIFACT_HOST = wildcard;
     const { status, stderr } = serve(page);
     expect(status).toBe(1);

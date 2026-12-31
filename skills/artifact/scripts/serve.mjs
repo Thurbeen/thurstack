@@ -21,14 +21,15 @@ import { fileURLToPath } from "node:url";
 const usage = "usage: serve.mjs [--stop] <folder with an index.html, or one .html file>";
 const loopback = "127.0.0.1";
 const loopbackNames = [loopback, "localhost", "[::1]"];
-const wildcards = ["0.0.0.0", "::"];
+const wildcards = ["0.0.0.0", "[::]"];
 const address = process.env.THURSTACK_ARTIFACT_HOST || loopback;
-const urlHost = isIPv6(address) ? `[${address}]` : address.toLowerCase();
+const urlHost = URL.parse(`http://${isIPv6(address) ? `[${address}]` : address}`)?.hostname;
 const servedNames = loopbackNames.includes(urlHost) ? loopbackNames : [urlHost];
 const taskUid = process.env.FLEET_TASK_UID;
 const checkEveryMs = Number(process.env.THURSTACK_ARTIFACT_CHECK_MS) || 60_000;
 const idleLimitMs = Number(process.env.THURSTACK_ARTIFACT_IDLE_MS) || 7 * 24 * 60 * 60 * 1000;
 const startLimitMs = 10_000;
+const recordLimitMs = 1000;
 const idHeader = "x-artifact-server";
 const fleetNotFound = 3;
 const stateFolder = join(
@@ -110,7 +111,7 @@ function pageAt(path) {
 async function start(source) {
   const running = await runningServer(source);
   if (running?.address === address && running.taskUid === taskUid) return running.url;
-  if (running) await stop(source);
+  if (running) await stopServer(source, running);
   mkdirSync(stateFolder, { recursive: true, mode: 0o700 });
   spawn(process.execPath, [fileURLToPath(import.meta.url), "--foreground", source], {
     cwd: homedir(),
@@ -127,11 +128,28 @@ async function start(source) {
   throw new Error(`no server started on ${address}`);
 }
 
+async function stopServer(source, { id, pid }) {
+  try {
+    process.kill(pid);
+  } catch (error) {
+    if (error.code !== "ESRCH") throw error;
+  }
+  while ((await runningServer(source))?.id === id) await sleep(50);
+  if (readState(source)?.id === id) rmSync(stateFile(source), { force: true });
+}
+
 async function stop(source) {
   const running = await runningServer(source);
-  if (running) process.kill(running.pid);
-  while (await runningServer(source)) await sleep(50);
-  rmSync(stateFile(source), { force: true });
+  if (running) await stopServer(source, running);
+}
+
+async function isRecorded(source, id) {
+  const deadline = Date.now() + recordLimitMs;
+  while (readState(source)?.id !== id) {
+    if (Date.now() > deadline) return false;
+    await sleep(50);
+  }
+  return true;
 }
 
 function isHidden(path) {
@@ -207,15 +225,17 @@ async function runInForeground(source) {
 
   server.once("error", async () => {
     const holder = await serverIdAt(urlAt(usualPort(source)));
-    if (holder?.startsWith(`${keyOf(source)}.`)) process.exit();
+    const isSamePage = holder?.startsWith(`${keyOf(source)}.`);
+    if (isSamePage && (await isRecorded(source, holder))) process.exit();
     server.listen(0, address);
   });
-  server.once("listening", () => {
-    const url = urlAt(server.address().port);
-    const state = { id, pid: process.pid, address, taskUid, url };
-    writeFileSync(stateFile(source), JSON.stringify(state), { mode: 0o600 });
+  await new Promise((resolve) => {
+    server.once("listening", resolve);
+    server.listen(usualPort(source), address);
   });
-  server.listen(usualPort(source), address);
+  const url = urlAt(server.address().port);
+  const state = { id, pid: process.pid, address, taskUid, url };
+  writeFileSync(stateFile(source), JSON.stringify(state), { mode: 0o600 });
 
   while (true) {
     await sleep(checkEveryMs);
@@ -228,7 +248,8 @@ async function runInForeground(source) {
 }
 
 async function main([first, second]) {
-  if (wildcards.includes(address)) throw new Error("THURSTACK_ARTIFACT_HOST must be one address");
+  if (!urlHost || wildcards.includes(urlHost))
+    throw new Error("THURSTACK_ARTIFACT_HOST must be one address");
   if (first === "--foreground") await runInForeground(second);
   else if (first === "--stop") await stop(pageAt(second));
   else console.log(await start(pageAt(first)));
