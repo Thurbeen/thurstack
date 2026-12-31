@@ -81,8 +81,9 @@ fleet declare <task> --change-request <change url>
 | `Finding` | A problem to follow up: the plugin files it as a ticket. | `title`, `text`, `severity`, `evidence` |
 | `Page` | An incident that needs a person now: the plugin pages. | `severity`, `text` |
 
-At the start of each stage, run `fleet signal doing "TEXT"`: one line, at most 120 characters, on
-what you do now. If it fails, go on with the work, and never send another state instead.
+Run `fleet signal doing "TEXT"` when you start, when your step changes, before you wait, and after
+an amendment: one line, at most 120 characters, on what you do now. If it fails, go on with the
+work, and never send another state instead.
 
 The router's ad-hoc work declares its playbook as a Draft with id `playbook-g<generation>`, and each
 kept or reverted unit as a Decision with the numbers before and after in `text`.
@@ -237,7 +238,7 @@ fleet grant ask --service <service> --scope <what it covers> --reason "Publish t
 - When it is refused or taken back, or the access still does not work, go on without it. Record
   `stuck` and name the access only when the deliverable needs it. Never widen your own access.
 - Never ask for, print or store a secret's value: not in a Question, a command's output, a file,
-  a declaration or a change. An allowed Grant does not change this.
+  a declaration, a `doing` line or a change. An allowed Grant does not change this.
 
 ## 4. Wait in the inbox
 
