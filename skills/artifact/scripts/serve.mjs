@@ -113,7 +113,10 @@ function pageFile(key) {
 
 async function serverIdAt(url) {
   try {
-    const response = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(answerLimitMs) });
+    const response = await fetch(url, {
+      method: "HEAD",
+      signal: AbortSignal.timeout(answerLimitMs),
+    });
     return response.headers.get(idHeader);
   } catch {
     return undefined;
