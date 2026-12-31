@@ -14,6 +14,7 @@ skills/<name>/
   SKILL.md           frontmatter (name, description, optional license, compatibility,
                      metadata, allowed-tools) and the instructions
   references/        optional: files SKILL.md links to, read only when needed
+  scripts/           optional: programs SKILL.md runs
 ```
 
 | Skill | What it does |
@@ -23,6 +24,7 @@ skills/<name>/
 | [build](../skills/build/SKILL.md) | Failing end-to-end test first, fan-out, proof with evidence, `Solution:` notes. |
 | [publish](../skills/publish/SKILL.md) | Committed work to a merged change: rebase, detected gate, stale docs, artefact-first draft, review, ready and merge. |
 | [review](../skills/review/SKILL.md) | Architecture-first review along the project's own review agents, with a confidence and a verdict; inline by default, posted or its own Task on request. |
+| [artifact](../skills/artifact/SKILL.md) | Shows a person an HTML page from a small read-only server on this machine, for any agent. |
 | [monitor](../skills/monitor/SKILL.md) | Is it working where it runs? A scope, an alert or a release to a healthy, degraded or broken verdict, with the project's signals. |
 | [fleet-worker](../skills/fleet-worker/SKILL.md) | The Fleet contract: brief, declarations, gate Questions, inbox, forge, merge, child Tasks, result. |
 | [setup](../skills/setup/SKILL.md) | After the skills CLI installed the skills, brings a machine to a working thurstack through the script in its own folder; on first use, a failing `fleet doctor` or a missing program. |
@@ -31,6 +33,24 @@ skills/<name>/
 
 Skills name ports ("the forge", "the tracker"), never vendors
 ([ports](architecture.md#ports)).
+
+## artifact
+
+A page made for people is one self-contained HTML file, served from the machine it was made on.
+An agent's own page service is used only when the user asks for it.
+
+```text
+page.html ─► serve.mjs ─► http://127.0.0.1:<port>/ ─► a new revision shows at the same URL
+                              │
+                              └─ stops: --stop, the Task is deleted, the page is removed,
+                                 or a week without a reader
+```
+
+The server is one Node script with no dependency. It gives out one file or one folder, without
+hidden files and links out of it. `THURSTACK_ARTIFACT_HOST` makes it listen on another address
+than 127.0.0.1, for example a VPN address of the machine; only the user sets it, in Fleet in the
+`env` of a Task or TaskConfig. In Fleet the worker also declares the file as the Artifact's
+`source`, so a Mission Control draws its own copy and keeps it after the server stops.
 
 ## Publish and review
 

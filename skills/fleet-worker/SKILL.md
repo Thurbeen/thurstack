@@ -87,8 +87,10 @@ kept or reverted unit as a Decision with the numbers before and after in `text`.
 ### Artifacts
 
 Prefer an Artifact to a Draft for anything a person may comment on, and for anything that has
-a URL. Write the content to a file in the workspace, publish a view of it however the session
-can (a page, a file), then declare it:
+a URL. Write the content to a file in the workspace: Markdown, or one self-contained HTML page
+when it is made to be looked at. Serve an HTML page with the artifact skill and declare its URL as
+the view. Put a page on the agent's own page service only when the user asks for it. Then
+declare it:
 
 ```sh
 fleet declare <task> --json '{"kind":"Artifact","id":"design","type":"design","title":"Export pipeline design","revision":2,"summary":"r2: writes go through the queue","source":{"path":"design.md","media":"text/markdown"},"renders":[{"renderer":"page","url":"https://example.test/design"}],"questions":["gate-approval-g1"],"addresses":["t-1"]}'

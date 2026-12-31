@@ -30,6 +30,7 @@ and run it.
      it, or to answer the feedback on that change: publish;
    - to review the local branch before it goes out: review, inline. A change already open on
      the forge goes to the review playbook instead.
+   - to show a page to people, or to serve or share an HTML page: artifact;
    - to install, set up, repair or re-check thurstack on this machine, or when `fleet doctor`
      fails or a program a stage needs is missing: setup.
 3. **A request for the project's own know-how goes to the project.** Writing its tests, docs,
