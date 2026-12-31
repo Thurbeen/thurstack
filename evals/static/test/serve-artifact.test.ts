@@ -38,13 +38,13 @@ function urlOf(source: string): string {
 }
 
 function rawGet(url: string, path: string, options: { method?: string; host?: string } = {}) {
-  const { hostname, port, host } = new URL(url);
+  const { hostname, port, host, pathname } = new URL(url);
   return new Promise<{ status: number; body: string }>((resolve, reject) => {
     request(
       {
         hostname,
         port,
-        path,
+        path: pathname + path.slice(1),
         method: options.method ?? "GET",
         headers: { host: options.host ?? host },
       },
@@ -61,7 +61,7 @@ function rawGet(url: string, path: string, options: { method?: string; host?: st
 
 async function answers(url: string): Promise<boolean> {
   return fetch(url).then(
-    () => true,
+    ({ ok }) => ok,
     () => false,
   );
 }
@@ -70,8 +70,23 @@ async function expectGone(url: string) {
   await expect.poll(() => answers(url), { timeout: 4000 }).toBe(false);
 }
 
-function stateFiles(): string[] {
-  return readdirSync(join(home, "state/thurstack/artifacts"));
+function serverFiles(): string[] {
+  return readdirSync(join(home, "state"), { recursive: true, encoding: "utf8" }).filter((file) =>
+    file.endsWith("server.json"),
+  );
+}
+
+async function expectNoServer(url: string) {
+  await expect.poll(serverFiles, { timeout: 4000 }).toEqual([]);
+  await expect(fetch(url)).rejects.toThrow();
+}
+
+function startAtOnce(source: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [script, source], { env });
+    child.stdout.once("data", (chunk) => resolve(String(chunk).trim()));
+    child.once("error", reject);
+  });
 }
 
 function installFleet(answer: string) {
@@ -103,7 +118,7 @@ afterEach(() => {
 describe("the artifact server", () => {
   it("serves the page on 127.0.0.1 and shows a new revision at the same URL", async () => {
     const url = urlOf(page);
-    expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/);
+    expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/[\w-]{22}\/$/);
     const first = await fetch(url);
     expect(await first.text()).toBe("<h1>first</h1>");
     expect(first.headers.get("content-type")).toBe("text/html; charset=utf-8");
@@ -177,41 +192,46 @@ describe("the artifact server", () => {
     }
   });
 
-  it("runs once for each artifact and keeps its URL after a stop", async () => {
+  it("serves every artifact from one server, each at its own URL", async () => {
+    const plan = join(workspace, "plan.html");
+    writeFileSync(plan, "<h1>plan</h1>");
+    const pageUrl = urlOf(page);
+    const planUrl = urlOf(plan);
+    expect(new URL(planUrl).origin).toBe(new URL(pageUrl).origin);
+    expect(planUrl).not.toBe(pageUrl);
+    expect(serverFiles()).toHaveLength(1);
+    expect(await (await fetch(pageUrl)).text()).toBe("<h1>first</h1>");
+    expect(await (await fetch(planUrl)).text()).toBe("<h1>plan</h1>");
+    expect((await fetch(new URL("/", pageUrl))).status).toBe(404);
+
+    expect(serve("--stop", page).status).toBe(0);
+    const gone = await fetch(pageUrl);
+    expect(gone.status).toBe(404);
+    expect(await gone.text()).toMatch(/no longer served/);
+    expect(await answers(planUrl)).toBe(true);
+
+    expect(serve("--stop", plan).status).toBe(0);
+    await expectNoServer(planUrl);
+  });
+
+  it("prints the same URL again, while it runs and after a stop", async () => {
     const url = urlOf(page);
     expect(urlOf(page)).toBe(url);
-    expect(stateFiles()).toHaveLength(1);
-
     expect(serve("--stop", page).status).toBe(0);
-    expect(await answers(url)).toBe(false);
-    expect(stateFiles()).toEqual([]);
     expect(serve("--stop", page).status).toBe(0);
-
+    await expectNoServer(url);
     expect(urlOf(page)).toBe(url);
   });
 
-  it("gives two starts at once one server and one lasting URL", async () => {
-    const usual = urlOf(page);
-    serve("--stop", page);
-    const start = () =>
-      new Promise<string>((resolve, reject) => {
-        const child = spawn(process.execPath, [script, page], { env });
-        child.stdout.once("data", (chunk) => resolve(String(chunk).trim()));
-        child.once("error", reject);
-      });
-    expect(await Promise.all([start(), start(), start()])).toEqual([usual, usual, usual]);
+  it("gives starts at once one server and lasting URLs", async () => {
+    const pages = ["a.html", "b.html", "c.html"].map((name) => join(workspace, name));
+    for (const file of pages) writeFileSync(file, file);
+    const urls = await Promise.all([...pages, pages[0]!].map(startAtOnce));
+    expect(new Set(urls.map((url) => new URL(url).origin)).size).toBe(1);
+    expect(urls[3]).toBe(urls[0]);
     await new Promise((resolve) => setTimeout(resolve, 700));
-    expect(await answers(usual)).toBe(true);
+    expect(await Promise.all(urls.map(answers))).toEqual([true, true, true, true]);
   }, 20_000);
-
-  it("starts beside a server of the same page that another state folder holds", async () => {
-    const first = urlOf(page);
-    env.XDG_STATE_HOME = join(home, "other-state");
-    const second = urlOf(page);
-    expect(second).not.toBe(first);
-    expect(await answers(first)).toBe(true);
-    expect(await answers(second)).toBe(true);
-  });
 
   it("names the cause when it cannot start", () => {
     writeFileSync(join(home, "blocked"), "");
@@ -231,6 +251,7 @@ describe("the artifact server", () => {
   it("takes a free port when its own is taken", async () => {
     const url = urlOf(page);
     serve("--stop", page);
+    await expectNoServer(url);
     const squatter = spawn(process.execPath, [
       "-e",
       `require("http").createServer((q, s) => s.end("other")).listen(${new URL(url).port}, "127.0.0.1")`,
@@ -266,15 +287,28 @@ describe("the artifact server", () => {
   it("stops when the artifact is gone", async () => {
     const url = urlOf(page);
     rmSync(page, { recursive: true });
-    await expectGone(url);
-    expect(stateFiles()).toEqual([]);
+    await expectNoServer(url);
   });
+
+  it("counts the week of a page from when it was served, not from the server's start", async () => {
+    env.THURSTACK_ARTIFACT_IDLE_MS = "1500";
+    const read = urlOf(page);
+    const readUntil = Date.now() + 1800;
+    while (Date.now() < readUntil) {
+      expect(await answers(read)).toBe(true);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    const late = join(workspace, "late.html");
+    writeFileSync(late, "<h1>late</h1>");
+    const url = urlOf(late);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(await answers(url)).toBe(true);
+  }, 20_000);
 
   it("stops after a week without a reader", async () => {
     env.THURSTACK_ARTIFACT_IDLE_MS = "500";
     const url = urlOf(page);
-    await expect.poll(stateFiles, { timeout: 4000 }).toEqual([]);
-    await expectGone(url);
+    await expectNoServer(url);
   });
 
   it.runIf(lanAddress)("listens on another address only when the user set one", async () => {
@@ -286,8 +320,7 @@ describe("the artifact server", () => {
     expect(new URL(url).hostname).toBe(lanAddress);
     expect(await (await fetch(url)).text()).toBe("<h1>first</h1>");
     expect((await rawGet(url, "/", { host: "attacker.example" })).status).toBe(403);
-    expect(stateFiles()).toHaveLength(1);
-    if (loopback !== url) expect(await answers(loopback)).toBe(false);
+    expect(await answers(loopback)).toBe(true);
   });
 });
 

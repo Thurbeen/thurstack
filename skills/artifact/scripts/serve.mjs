@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 import { execFile, spawn } from "node:child_process";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import {
   existsSync,
+  linkSync,
   mkdirSync,
   readFileSync,
+  readdirSync,
   realpathSync,
+  renameSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -25,17 +28,24 @@ const wildcards = ["0.0.0.0", "[::]"];
 const address = process.env.THURSTACK_ARTIFACT_HOST || loopback;
 const urlHost = URL.parse(`http://${isIPv6(address) ? `[${address}]` : address}`)?.hostname;
 const servedNames = loopbackNames.includes(urlHost) ? loopbackNames : [urlHost];
-const taskUid = process.env.FLEET_TASK_UID;
 const checkEveryMs = Number(process.env.THURSTACK_ARTIFACT_CHECK_MS) || 60_000;
 const idleLimitMs = Number(process.env.THURSTACK_ARTIFACT_IDLE_MS) || 7 * 24 * 60 * 60 * 1000;
-const startLimitMs = 10_000;
-const recordLimitMs = 1000;
+const answerLimitMs = 5000;
+const startLimitMs = 20_000;
+const goneText = "This page is no longer served. Ask whoever gave you the link for it again.\n";
 const idHeader = "x-artifact-server";
 const fleetNotFound = 3;
 const stateFolder = join(
   process.env.XDG_STATE_HOME || join(homedir(), ".local/state"),
   "thurstack/artifacts",
+  encodeURIComponent(urlHost ?? address),
 );
+const pagesFolder = join(stateFolder, "pages");
+const serverFile = join(stateFolder, "server.json");
+const secretFile = join(stateFolder, "secret");
+const stateDigest = createHash("sha256").update(stateFolder).digest();
+const serverName = stateDigest.toString("hex").slice(0, 16);
+const usualPort = 20_000 + (stateDigest.readUInt32BE() % 10_000);
 const mediaTypes = {
   ".css": "text/css; charset=utf-8",
   ".gif": "image/gif",
@@ -58,42 +68,61 @@ const mediaTypes = {
   ".woff2": "font/woff2",
 };
 
-function digest(source) {
-  return createHash("sha256").update(source).digest();
+function urlAt(port) {
+  return `http://${urlHost}:${port}/`;
 }
 
-function keyOf(source) {
-  return digest(source).toString("hex").slice(0, 16);
-}
-
-function stateFile(source) {
-  return join(stateFolder, `${keyOf(source)}.json`);
-}
-
-function usualPort(source) {
-  return 20_000 + (digest(source).readUInt32BE() % 10_000);
-}
-
-function readState(source) {
+function readJson(file) {
   try {
-    return JSON.parse(readFileSync(stateFile(source), "utf8"));
+    return JSON.parse(readFileSync(file, "utf8"));
   } catch {
     return undefined;
   }
 }
 
+function writeAside(text) {
+  const file = join(stateFolder, `${randomUUID()}.tmp`);
+  writeFileSync(file, text, { mode: 0o600 });
+  return file;
+}
+
+function replaceFile(file, text) {
+  renameSync(writeAside(text), file);
+}
+
+function secret() {
+  if (!existsSync(secretFile)) {
+    const written = writeAside(randomUUID());
+    try {
+      linkSync(written, secretFile);
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+    }
+    rmSync(written);
+  }
+  return readFileSync(secretFile, "utf8");
+}
+
+function keyOf(source) {
+  return createHmac("sha256", secret()).update(source).digest("base64url").slice(0, 22);
+}
+
+function pageFile(key) {
+  return join(pagesFolder, `${key}.json`);
+}
+
 async function serverIdAt(url) {
   try {
-    const response = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(2000) });
+    const response = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(answerLimitMs) });
     return response.headers.get(idHeader);
   } catch {
     return undefined;
   }
 }
 
-async function runningServer(source) {
-  const state = readState(source);
-  return state && (await serverIdAt(state.url)) === state.id ? state : undefined;
+async function runningServer() {
+  const server = readJson(serverFile);
+  return server && (await serverIdAt(server.url)) === server.id ? server : undefined;
 }
 
 function pageAt(path) {
@@ -109,11 +138,13 @@ function pageAt(path) {
 }
 
 async function start(source) {
-  const running = await runningServer(source);
-  if (running?.address === address && running.taskUid === taskUid) return running.url;
-  if (running) await stopServer(source, running);
-  mkdirSync(stateFolder, { recursive: true, mode: 0o700 });
-  spawn(process.execPath, [fileURLToPath(import.meta.url), "--foreground", source], {
+  mkdirSync(pagesFolder, { recursive: true, mode: 0o700 });
+  const key = keyOf(source);
+  const { FLEET_TASK: task, FLEET_TASK_UID: taskUid, FLEET_CONFIG: fleetConfig } = process.env;
+  replaceFile(pageFile(key), JSON.stringify({ source, task, taskUid, fleetConfig }));
+  const running = await runningServer();
+  if (running) return `${running.url}${key}/`;
+  spawn(process.execPath, [fileURLToPath(import.meta.url), "--foreground"], {
     cwd: homedir(),
     detached: true,
     stdio: "ignore",
@@ -121,35 +152,15 @@ async function start(source) {
   }).unref();
   const deadline = Date.now() + startLimitMs;
   while (Date.now() < deadline) {
-    const started = await runningServer(source);
-    if (started) return started.url;
+    const started = await runningServer();
+    if (started) return `${started.url}${key}/`;
     await sleep(50);
   }
   throw new Error(`no server started on ${address}`);
 }
 
-async function stopServer(source, { id, pid }) {
-  try {
-    process.kill(pid);
-  } catch (error) {
-    if (error.code !== "ESRCH") throw error;
-  }
-  while ((await runningServer(source))?.id === id) await sleep(50);
-  if (readState(source)?.id === id) rmSync(stateFile(source), { force: true });
-}
-
-async function stop(source) {
-  const running = await runningServer(source);
-  if (running) await stopServer(source, running);
-}
-
-async function isRecorded(source, id) {
-  const deadline = Date.now() + recordLimitMs;
-  while (readState(source)?.id !== id) {
-    if (Date.now() > deadline) return false;
-    await sleep(50);
-  }
-  return true;
+function stop(source) {
+  if (existsSync(pagesFolder)) rmSync(pageFile(keyOf(source)), { force: true });
 }
 
 function isHidden(path) {
@@ -166,9 +177,10 @@ async function readPlainFile(root, path) {
   return { body: await readFile(real), type: mediaTypes[extname(real).toLowerCase()] };
 }
 
-function fileOf(source, isFolder, url) {
-  const path = decodeURIComponent(url.split("?")[0]);
-  if (isFolder) return readPlainFile(source, path.endsWith("/") ? `${path}index.html` : path);
+function fileOf(source, path) {
+  if (statSync(source).isDirectory()) {
+    return readPlainFile(source, path.endsWith("/") ? `${path}index.html` : path);
+  }
   if (path !== "/" || realpathSync(source) !== source) throw new Error("not the page");
   return readPlainFile(dirname(source), basename(source));
 }
@@ -177,26 +189,32 @@ function isOtherSite(host = "") {
   return !servedNames.includes(host.toLowerCase().replace(/:\d+$/, ""));
 }
 
-async function answer(source, isFolder, { method, url, headers }) {
+async function answer({ method, url, headers }, lastRead) {
   if (method !== "GET" && method !== "HEAD") return { status: 405, body: "Read-only\n" };
   if (isOtherSite(headers.host)) return { status: 403, body: "Unknown host\n" };
+  const [, key, path] = /^\/([\w-]{22})(\/[^?]*)/.exec(url) ?? [];
+  const page = key && readJson(pageFile(key));
+  if (!page) return { status: 404, body: goneText, type: mediaTypes[".txt"] };
+  lastRead.set(key, Date.now());
   try {
-    return { status: 200, ...(await fileOf(source, isFolder, url)) };
+    return { status: 200, ...(await fileOf(page.source, decodeURIComponent(path))) };
   } catch {
     return { status: 404, body: "Not found\n", type: mediaTypes[".txt"] };
   }
 }
 
-function taskIsGone() {
-  const { FLEET_TASK: task, FLEET_TASK_UID: uid } = process.env;
-  if (!task) return Promise.resolve(false);
+function taskIsGone({ task, taskUid, fleetConfig }) {
+  if (!task) return false;
   return new Promise((resolve) => {
-    const options = { timeout: 10_000, maxBuffer: 64 * 1024 * 1024, windowsHide: true };
+    const env = fleetConfig ? { ...process.env, FLEET_CONFIG: fleetConfig } : process.env;
+    const options = { env, timeout: 10_000, maxBuffer: 64 * 1024 * 1024, windowsHide: true };
     execFile("fleet", ["get", "task", task], options, (error, stdout, stderr) => {
       if (error) return resolve(error.code === fleetNotFound && /not found/.test(stderr));
       try {
         const { metadata } = JSON.parse(stdout);
-        resolve(Boolean(metadata.deletionTimestamp) || (Boolean(uid) && metadata.uid !== uid));
+        resolve(
+          Boolean(metadata.deletionTimestamp) || (Boolean(taskUid) && metadata.uid !== taskUid),
+        );
       } catch {
         resolve(false);
       }
@@ -204,15 +222,29 @@ function taskIsGone() {
   });
 }
 
-async function runInForeground(source) {
-  const id = `${keyOf(source)}.${randomUUID()}`;
-  const urlAt = (port) => `http://${urlHost}:${port}/`;
-  const isFolder = statSync(source).isDirectory();
-  let lastRead = Date.now();
+function servedAt(file) {
+  return statSync(file, { throwIfNoEntry: false })?.mtimeMs;
+}
+
+async function removeFinishedPages(startedAt, lastRead) {
+  for (const name of readdirSync(pagesFolder)) {
+    const file = join(pagesFolder, name);
+    const served = servedAt(file);
+    const page = readJson(file);
+    const lastUse = Math.max(startedAt, served ?? 0, lastRead.get(basename(name, ".json")) ?? 0);
+    const isIdle = Date.now() - lastUse > idleLimitMs;
+    if (page && !isIdle && existsSync(page.source) && !(await taskIsGone(page))) continue;
+    if (servedAt(file) === served) rmSync(file, { force: true });
+  }
+}
+
+async function runInForeground() {
+  const id = `${serverName}.${randomUUID()}`;
+  const startedAt = Date.now();
+  const lastRead = new Map();
 
   const server = createServer(async (request, response) => {
-    lastRead = Date.now();
-    const { status, body, type } = await answer(source, isFolder, request);
+    const { status, body, type } = await answer(request, lastRead);
     response.writeHead(status, {
       "cache-control": "no-store",
       "content-length": Buffer.byteLength(body),
@@ -224,25 +256,22 @@ async function runInForeground(source) {
   });
 
   server.once("error", async () => {
-    const holder = await serverIdAt(urlAt(usualPort(source)));
-    const isSamePage = holder?.startsWith(`${keyOf(source)}.`);
-    if (isSamePage && (await isRecorded(source, holder))) process.exit();
+    const holder = await serverIdAt(urlAt(usualPort));
+    if (holder?.startsWith(`${serverName}.`)) process.exit();
     server.listen(0, address);
   });
   await new Promise((resolve) => {
     server.once("listening", resolve);
-    server.listen(usualPort(source), address);
+    server.listen(usualPort, address);
   });
-  const url = urlAt(server.address().port);
-  const state = { id, pid: process.pid, address, taskUid, url };
-  writeFileSync(stateFile(source), JSON.stringify(state), { mode: 0o600 });
+  replaceFile(serverFile, JSON.stringify({ id, url: urlAt(server.address().port) }));
 
   while (true) {
     await sleep(checkEveryMs);
-    const isCurrent = readState(source)?.id === id;
-    const isIdle = Date.now() - lastRead > idleLimitMs;
-    if (isCurrent && !isIdle && existsSync(source) && !(await taskIsGone())) continue;
-    if (isCurrent) rmSync(stateFile(source), { force: true });
+    await removeFinishedPages(startedAt, lastRead);
+    if (readJson(serverFile)?.id !== id) process.exit();
+    if (readdirSync(pagesFolder).length > 0) continue;
+    rmSync(serverFile, { force: true });
     process.exit();
   }
 }
@@ -250,8 +279,8 @@ async function runInForeground(source) {
 async function main([first, second]) {
   if (!urlHost || wildcards.includes(urlHost))
     throw new Error("THURSTACK_ARTIFACT_HOST must be one address");
-  if (first === "--foreground") await runInForeground(second);
-  else if (first === "--stop") await stop(pageAt(second));
+  if (first === "--foreground") await runInForeground();
+  else if (first === "--stop") stop(pageAt(second));
   else console.log(await start(pageAt(first)));
 }
 

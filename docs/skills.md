@@ -40,18 +40,23 @@ A page made for people is one self-contained HTML file, served from the machine 
 An agent's own page service is used only when the user asks for it.
 
 ```text
-page.html ─► serve.mjs ─► http://127.0.0.1:<port>/ ─► a new revision shows at the same URL
-                              │
-                              └─ stops: --stop, the Task is deleted, the page is removed,
-                                 or a week without a reader
+Task a: report.html ─┐                 ┌─► http://127.0.0.1:<port>/<key a>/
+Task b: plan.html ───┼─► one server ───┼─► http://127.0.0.1:<port>/<key b>/
+Task b: demo/ ───────┘                 └─► http://127.0.0.1:<port>/<key c>/
+
+a new revision shows at the same URL
+a page stops: --stop, its Task is deleted, its file is removed, or a week without a reader
+the server stops with its last page
 ```
 
-The server is one Node script with no dependency. It gives out one file or one folder, without
-hidden files and links out of it. `THURSTACK_ARTIFACT_HOST` makes it listen on another address
+The server is one Node script with no dependency, one process for a user and an address. It gives
+out the one file or folder of each page, without hidden files and links out of it, at a key that
+cannot be guessed, so one page cannot read another. It keeps its list of pages in
+`~/.local/state/thurstack/artifacts`. `THURSTACK_ARTIFACT_HOST` makes it listen on another address
 than 127.0.0.1, for example a VPN address of the machine. It takes one address or host name, not a
 wildcard, and the page opens under that name only. Only the user sets it, in Fleet in the `env` of
-a Task or TaskConfig. In Fleet the worker also declares the file as the Artifact's
-`source`, so a Mission Control draws its own copy and keeps it after the server stops.
+a Task or TaskConfig. In Fleet the worker also declares the file as the Artifact's `source`, so a
+Mission Control draws its own copy and keeps it after the server stops.
 
 ## Publish and review
 
