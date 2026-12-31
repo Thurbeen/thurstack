@@ -74,7 +74,7 @@ fleet declare <task> --change-request <change url>
 | `Artifact` | A plan, design, doc or report a person should read and be able to comment on. Not a request for approval. | `title`, `revision`; optional `type`, `summary`, `source`, `renders`, `questions`, `addresses` |
 | `Draft` | Text with no view that people should be able to read, such as an ad-hoc playbook. Not a request for approval. | `title`, `text` |
 | `Comment` | A short note at the end of a stage, news worth a line in the chat thread, or a reply in a thread on an Artifact. | `text`; `thread` and optional `resolves` for a reply |
-| `Question` | A gate, only; see below. | `text`: the items, options and recommendations |
+| `Question` | A gate, only; see below. | `text`: what to know, then the `decisions` block (section 3) |
 | `ChangeRequest` | Right after opening a change: `--change-request <url>`, never `--json`. Fleet then follows it. | written by Fleet: `url`, `name` |
 | `Decision` | A choice made with evidence: a kept or reverted unit, an approach picked. | `text`, `reason` |
 | `Ruling` | A routine question decided without a person (`proceed-by-default`). | `text`, `reason`; `options` when there were several |
@@ -144,16 +144,47 @@ classes and the `approval` setting still lists that class, or when `gates.<id>` 
 | merging under `merge.flow: ask` | |
 
 Ask once: one Question per gate and generation, id `gate-<gate id>-g<generation>`, batching
-every open item with its options and a recommendation.
+every open item with its options and a recommendation. Its `text` has two parts: what the person
+needs to know, in a few lines, then every item with a choice in one fenced block named
+`decisions`, a JSON list with one object for each decision. A Mission Control draws the options
+to press from that block, and without it the person may see only prose. Write the `text` to a
+file outside the checkout.
 
 ```sh
-fleet declare <task> --json '{"kind":"Question","id":"gate-scope-g1","text":"1. Drop the legacy export (legacy-export, delete): A keep, B drop. Recommend B: unused for 90 days.\n2. Grant the bot write access (bot-access, permissions): A grant, B skip. Recommend A."}'
+fleet declare <task> --json "$(jq -n --rawfile text question.md '{kind: "Question", id: "gate-scope-g1", text: $text}')"
 ```
 
+````markdown
+The export is built; two items wait for you.
+
+```decisions
+[{ "id": "legacy-export",
+   "question": "Drop the legacy export (delete)?",
+   "options": [
+     { "key": "A", "label": "Keep it", "then": "Its table stays in every backup." },
+     { "key": "B", "label": "Drop it", "then": "Its rows are deleted." } ],
+   "recommend": "B",
+   "reason": "Unused for 90 days." },
+ { "id": "bot-access",
+   "question": "Grant the bot write access (permissions)?",
+   "options": [
+     { "key": "A", "label": "Grant it", "then": "The bot pushes the report itself." },
+     { "key": "B", "label": "Skip it", "then": "A person pushes the report." } ],
+   "recommend": "A",
+   "reason": "The report is due every day." }]
+```
+````
+
+- Each `question` stands on its own. Notes, risks and steps go before the block, never as numbered
+  lines that look like decisions.
+- An open-ended item has no `options`. A Question with nothing to choose needs no block.
+- Keep the `text` under 4000 bytes, or it is not quoted to the parent: shorten the prose, never
+  drop the block. Put a long explanation in an Artifact.
+
 When the Question belongs to a Markdown Artifact, also write each item in that file, at the
-passage it concerns, as one JSON object in a fenced block named `decision`. Keep the numbered
-items in the Question's `text`, each with its `id` in parentheses as above, and say where the
-document is: a chat thread, a ticket and a parent Task show only the `text`.
+passage it concerns, as one JSON object in a fenced block named `decision`. Keep the `decisions`
+block in the Question's `text`, with the same objects, and say where the document is: a chat
+thread, a ticket and a parent Task show only the `text`.
 
 ````markdown
 ```decision
@@ -170,19 +201,17 @@ document is: a chat thread, a ticket and a parent Task show only the `text`.
 - `id` is unique in the document and holds only letters, digits, `.`, `_` and `-`. Make it of
   words, since a person sees it as a name. `then` says what follows from an option.
 - Order: write the blocks; check that each parses as JSON, that no option key repeats in a
-  block, and that there is one block for each numbered item; declare the Artifact's next revision
+  block, and that the file and the Question hold the same decisions; declare the Artifact's next revision
   with the Question first in `questions`; then declare the Question.
 - Until the Question is answered, every later revision names it first in `questions` and keeps
   its blocks.
 - The blocks belong to the first Question in `questions`. While it is open, another Question
-  keeps its items in its `text` only. Once it is answered, the next revision replaces its blocks
+  keeps its decisions in its `text` only. Once it is answered, the next revision replaces its blocks
   with what was decided, names the new Question first and holds the new blocks.
-- When the Artifact is an HTML page, add the same objects to the Question's `text`, after the
-  numbered items, as a JSON list in one fenced block named `decisions`. In the page, the element
-  of the passage has the decision's `id` as its own `id`. Leave the list out when the `text`
-  would pass 4000 bytes. With no document, the numbered items are enough.
+- When the Artifact is an HTML page, the element of the passage has the decision's `id` as its own
+  `id`.
 - The answer has one line for each decision: `legacy-export: B`, or the person's own words
-  after the `id`. It can also name an item by its number, or be free text. An item the answer
+  after the `id`. It can also be free text. An item the answer
   does not cover is not answered: do not act on it. Finish the rest, then record `stuck` and
   name the item; an answer to a Concluded Task re-opens it.
 

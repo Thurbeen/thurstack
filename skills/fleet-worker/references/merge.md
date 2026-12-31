@@ -89,8 +89,8 @@ Every merge pins that head, so a push after the check cannot merge unchecked.
   The queue builds the change on top of the others and merges it; a relay that the queue
   dropped the change is feedback: read its failed check and fix the cause. A base with no
   queue falls back to `direct`, as a Ruling.
-- **ask.** When the gates hold, ask `gate-merge-g<generation>` with options merge and hold,
-  recommendation merge. Merge on merge. On hold, leave it open and record `shipped` with the
+- **ask.** When the gates hold, ask `gate-merge-g<generation>` with one decision in its
+  `decisions` block: options merge and hold, recommendation merge. Merge on merge. On hold, leave it open and record `shipped` with the
   hold in the summary: the change is done, the merge is the person's.
 - **draft.** Never mark it ready and never merge. The change stays open as a draft. A Fleet
   resource whose ready policy marks changes ready on a `shipped` result would undo that: under
