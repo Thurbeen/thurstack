@@ -55,7 +55,8 @@ Otherwise the agent records a ruling and continues. `by: forge` gates are the fo
 merge gate also becomes a question.
 
 Asking, in Fleet: declare one Question whose id is `gate-<gate id>-g<brief generation>`, batching
-every open item, each with its options and a recommendation:
+every open item, each with its options and a recommendation, in the `decisions` block the
+fleet-worker skill's section 3 shows:
 
 ```sh
 fleet declare <task> --json '{"kind":"Question","id":"gate-scope-g1","text":"..."}'
