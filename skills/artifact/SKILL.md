@@ -35,12 +35,14 @@ node <this skill's folder>/scripts/serve.mjs report.html
   runs, or starts it again, at the same URL unless another program took the port.
 - It listens on 127.0.0.1. Only the user sets another address, in `THURSTACK_ARTIFACT_HOST`:
   never set it yourself.
+- When it fails, give the path of the file and say that it is not served, with the error.
 
 ## 3. Give the URL
 
-Tell the reader three things: the URL, the path of the file, and that the page opens on this
-machine only, until the server stops. A page that is gone refuses the connection; the reader then
-opens the file, or asks for the page again.
+Tell the reader three things: the URL, the path of the file, and that the URL works until the
+server stops, on this machine only when it starts with `http://127.0.0.1`. A page that is gone
+does not open: the browser says it cannot connect. The reader then opens the file, or asks for the
+page again.
 
 In Fleet, declare the Artifact (the fleet-worker skill has the fields), always with the file as
 its `source`: a Mission Control draws the page from it. The URL is a view for everyone else, named

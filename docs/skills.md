@@ -48,8 +48,9 @@ page.html ─► serve.mjs ─► http://127.0.0.1:<port>/ ─► a new revision
 
 The server is one Node script with no dependency. It gives out one file or one folder, without
 hidden files and links out of it. `THURSTACK_ARTIFACT_HOST` makes it listen on another address
-than 127.0.0.1, for example a VPN address of the machine; only the user sets it, in Fleet in the
-`env` of a Task or TaskConfig. In Fleet the worker also declares the file as the Artifact's
+than 127.0.0.1, for example a VPN address of the machine. It takes one address or host name, not a
+wildcard, and the page opens under that name only. Only the user sets it, in Fleet in the `env` of
+a Task or TaskConfig. In Fleet the worker also declares the file as the Artifact's
 `source`, so a Mission Control draws its own copy and keeps it after the server stops.
 
 ## Publish and review

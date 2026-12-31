@@ -20,8 +20,12 @@ import { fileURLToPath } from "node:url";
 
 const usage = "usage: serve.mjs [--stop] <folder with an index.html, or one .html file>";
 const loopback = "127.0.0.1";
-const loopbackNames = new Set([loopback, "localhost"]);
+const loopbackNames = [loopback, "localhost", "[::1]"];
+const wildcards = ["0.0.0.0", "::"];
 const address = process.env.THURSTACK_ARTIFACT_HOST || loopback;
+const urlHost = isIPv6(address) ? `[${address}]` : address.toLowerCase();
+const servedNames = loopbackNames.includes(urlHost) ? loopbackNames : [urlHost];
+const taskUid = process.env.FLEET_TASK_UID;
 const checkEveryMs = Number(process.env.THURSTACK_ARTIFACT_CHECK_MS) || 60_000;
 const idleLimitMs = Number(process.env.THURSTACK_ARTIFACT_IDLE_MS) || 7 * 24 * 60 * 60 * 1000;
 const startLimitMs = 10_000;
@@ -53,17 +57,16 @@ const mediaTypes = {
   ".woff2": "font/woff2",
 };
 
-function fail(message) {
-  console.error(`serve: ${message}`);
-  process.exit(1);
-}
-
 function digest(source) {
   return createHash("sha256").update(source).digest();
 }
 
+function keyOf(source) {
+  return digest(source).toString("hex").slice(0, 16);
+}
+
 function stateFile(source) {
-  return join(stateFolder, `${digest(source).toString("hex").slice(0, 16)}.json`);
+  return join(stateFolder, `${keyOf(source)}.json`);
 }
 
 function usualPort(source) {
@@ -78,33 +81,37 @@ function readState(source) {
   }
 }
 
-async function runningServer(source) {
-  const state = readState(source);
-  if (!state) return undefined;
+async function serverIdAt(url) {
   try {
-    const response = await fetch(state.url, { method: "HEAD", signal: AbortSignal.timeout(2000) });
-    return response.headers.get(idHeader) === state.id ? state : undefined;
+    const response = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(2000) });
+    return response.headers.get(idHeader);
   } catch {
     return undefined;
   }
 }
 
+async function runningServer(source) {
+  const state = readState(source);
+  return state && (await serverIdAt(state.url)) === state.id ? state : undefined;
+}
+
 function pageAt(path) {
-  if (!path) fail(usage);
-  if (!existsSync(path)) fail(`${path} does not exist`);
+  if (!path) throw new Error(usage);
+  if (!existsSync(path)) throw new Error(`${path} does not exist`);
   const source = realpathSync(path);
   if (statSync(source).isDirectory()) {
-    if (!existsSync(join(source, "index.html"))) fail(`${path} has no index.html`);
+    if (!existsSync(join(source, "index.html"))) throw new Error(`${path} has no index.html`);
   } else if (!/^[^.].*\.html?$/i.test(basename(source))) {
-    fail(`${path} is not an HTML page`);
+    throw new Error(`${path} is not an HTML page`);
   }
   return source;
 }
 
 async function start(source) {
   const running = await runningServer(source);
-  if (running?.address === address) return running.url;
-  await stop(source);
+  if (running?.address === address && running.taskUid === taskUid) return running.url;
+  if (running) await stop(source);
+  mkdirSync(stateFolder, { recursive: true, mode: 0o700 });
   spawn(process.execPath, [fileURLToPath(import.meta.url), "--foreground", source], {
     cwd: homedir(),
     detached: true,
@@ -117,7 +124,7 @@ async function start(source) {
     if (started) return started.url;
     await sleep(50);
   }
-  return fail(`no server started on ${address}`);
+  throw new Error(`no server started on ${address}`);
 }
 
 async function stop(source) {
@@ -144,12 +151,12 @@ async function readPlainFile(root, path) {
 function fileOf(source, isFolder, url) {
   const path = decodeURIComponent(url.split("?")[0]);
   if (isFolder) return readPlainFile(source, path.endsWith("/") ? `${path}index.html` : path);
-  if (path !== "/") throw new Error("only the page is given out");
+  if (path !== "/" || realpathSync(source) !== source) throw new Error("not the page");
   return readPlainFile(dirname(source), basename(source));
 }
 
 function isOtherSite(host = "") {
-  return address === loopback && !loopbackNames.has(host.replace(/:\d+$/, ""));
+  return !servedNames.includes(host.toLowerCase().replace(/:\d+$/, ""));
 }
 
 async function answer(source, isFolder, { method, url, headers }) {
@@ -180,7 +187,8 @@ function taskIsGone() {
 }
 
 async function runInForeground(source) {
-  const id = randomUUID();
+  const id = `${keyOf(source)}.${randomUUID()}`;
+  const urlAt = (port) => `http://${urlHost}:${port}/`;
   const isFolder = statSync(source).isDirectory();
   let lastRead = Date.now();
 
@@ -197,14 +205,15 @@ async function runInForeground(source) {
     response.end(request.method === "HEAD" ? undefined : body);
   });
 
-  server.once("error", () => server.listen(0, address));
+  server.once("error", async () => {
+    const holder = await serverIdAt(urlAt(usualPort(source)));
+    if (holder?.startsWith(`${keyOf(source)}.`)) process.exit();
+    server.listen(0, address);
+  });
   server.once("listening", () => {
-    const host = isIPv6(address) ? `[${address}]` : address;
-    const url = `http://${host}:${server.address().port}/`;
-    mkdirSync(stateFolder, { recursive: true, mode: 0o700 });
-    writeFileSync(stateFile(source), JSON.stringify({ id, pid: process.pid, address, url }), {
-      mode: 0o600,
-    });
+    const url = urlAt(server.address().port);
+    const state = { id, pid: process.pid, address, taskUid, url };
+    writeFileSync(stateFile(source), JSON.stringify(state), { mode: 0o600 });
   });
   server.listen(usualPort(source), address);
 
@@ -218,7 +227,14 @@ async function runInForeground(source) {
   }
 }
 
-const [first, second] = process.argv.slice(2);
-if (first === "--foreground") await runInForeground(second);
-else if (first === "--stop") await stop(pageAt(second));
-else console.log(await start(pageAt(first)));
+async function main([first, second]) {
+  if (wildcards.includes(address)) throw new Error("THURSTACK_ARTIFACT_HOST must be one address");
+  if (first === "--foreground") await runInForeground(second);
+  else if (first === "--stop") await stop(pageAt(second));
+  else console.log(await start(pageAt(first)));
+}
+
+main(process.argv.slice(2)).catch((error) => {
+  console.error(`serve: ${error.message}`);
+  process.exit(1);
+});

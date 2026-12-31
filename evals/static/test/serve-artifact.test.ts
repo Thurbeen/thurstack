@@ -164,6 +164,9 @@ describe("the artifact server", () => {
     expect((await rawGet(url, "/")).body).toBe("<h1>plan</h1>");
     expect((await rawGet(url, "/outside.txt")).status).toBe(404);
     expect((await rawGet(url, "/report/index.html")).status).toBe(404);
+    rmSync(file);
+    symlinkSync(join(workspace, "outside.txt"), file);
+    expect((await rawGet(url, "/")).status).toBe(404);
   });
 
   it("refuses a source that is not a page", () => {
@@ -185,6 +188,35 @@ describe("the artifact server", () => {
     expect(serve("--stop", page).status).toBe(0);
 
     expect(urlOf(page)).toBe(url);
+  });
+
+  it("gives two starts at once one server and one lasting URL", async () => {
+    const usual = urlOf(page);
+    serve("--stop", page);
+    const start = () =>
+      new Promise<string>((resolve, reject) => {
+        const child = spawn(process.execPath, [script, page], { env });
+        child.stdout.once("data", (chunk) => resolve(String(chunk).trim()));
+        child.once("error", reject);
+      });
+    expect(await Promise.all([start(), start(), start()])).toEqual([usual, usual, usual]);
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(await answers(usual)).toBe(true);
+  }, 20_000);
+
+  it("names the cause when it cannot start", () => {
+    writeFileSync(join(home, "blocked"), "");
+    env.XDG_STATE_HOME = join(home, "blocked");
+    const { status, stderr } = serve(page);
+    expect(status).toBe(1);
+    expect(stderr).toMatch(/^serve: .*ENOTDIR/);
+  });
+
+  it.each(["0.0.0.0", "::"])("refuses the wildcard address %s", (wildcard) => {
+    env.THURSTACK_ARTIFACT_HOST = wildcard;
+    const { status, stderr } = serve(page);
+    expect(status).toBe(1);
+    expect(stderr).toMatch(/one address/);
   });
 
   it("takes a free port when its own is taken", async () => {
@@ -244,6 +276,7 @@ describe("the artifact server", () => {
     const url = urlOf(page);
     expect(new URL(url).hostname).toBe(lanAddress);
     expect(await (await fetch(url)).text()).toBe("<h1>first</h1>");
+    expect((await rawGet(url, "/", { host: "attacker.example" })).status).toBe(403);
     expect(stateFiles()).toHaveLength(1);
     if (loopback !== url) expect(await answers(loopback)).toBe(false);
   });
@@ -271,6 +304,15 @@ describe("the artifact server in a Fleet Task", () => {
     await staysUp(url);
     installFleet("echo 'error: Task/report not found' >&2; exit 3");
     await expectGone(url);
+  }, 20_000);
+
+  it("follows the Task that asked last", async () => {
+    installFleet(task({}, "Briefed"));
+    const url = urlOf(page);
+    installFleet(task({ uid: "u2" }, "Briefed"));
+    env.FLEET_TASK_UID = "u2";
+    expect(urlOf(page)).toBe(url);
+    await staysUp(url);
   });
 
   it.each([
