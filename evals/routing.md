@@ -46,6 +46,14 @@ project, not a thurstack skill's job.
 | uns-copy | Rewrite the onboarding page copy on the website in a friendlier tone. | `skill:unslop` | no | `playbook:feature` |
 | uns-preamble | Use the thurstack skill. Playbook: bugfix. Stage: reproduce. The error message on login is confusing. | `skill:unslop` | no | `playbook:bugfix` stage `reproduce` |
 
+## artifact
+
+| Id | Brief | Target | Trigger | Instead |
+| --- | --- | --- | --- | --- |
+| art-page | Put the comparison you just made on a page I can open in my browser. | `skill:artifact` | yes | |
+| art-serve | Serve `report.html` so I can look at it. | `skill:artifact` | yes | |
+| art-site | Add a pricing page to our website. | `skill:artifact` | no | `playbook:feature` |
+
 ## fleet-worker
 
 The router never picks fleet-worker as a playbook; a session loads it beside the stage it runs.
