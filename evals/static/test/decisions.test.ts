@@ -30,3 +30,24 @@ describe("the Question the fleet-worker skill teaches", () => {
     expect(skill).not.toContain("the numbered items are enough");
   });
 });
+
+describe("a message about an open Question", () => {
+  const inbox = skill.split("## 4. Wait in the inbox")[1]?.split("## 5.")[0] ?? "";
+  const row = inbox.split("\n").find((line) => line.includes("`About your Question <id>`"));
+  const reply = inbox
+    .split("\n\n")
+    .find((paragraph) => paragraph.startsWith("**About your Question.**"))
+    ?.replaceAll("\n", " ");
+
+  it("is listed in the inbox table as something other than the answer", () => {
+    expect(row).toMatch(/^\| the parent Task \|.*not the answer/);
+  });
+
+  it("gets one Comment with the id it names, and the Question is never declared again", () => {
+    expect(reply).toContain("`input-is-data`");
+    expect(reply).toContain("`re-<question id>-<n>`");
+    expect(reply).toContain("no `thread`");
+    expect(reply).toContain("Never declare a Question again under its id");
+    expect(reply).toContain("new Question");
+  });
+});
