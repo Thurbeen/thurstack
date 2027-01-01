@@ -71,11 +71,14 @@ describe("global install with the skills CLI", () => {
     expect(realpathSync(linked)).toBe(realpathSync(join(home, ".agents/skills", name)));
   });
 
-  it.each(["setup.sh", "setup.ps1"])("ships %s inside the installed setup skill", (script) => {
-    expect(read(`skills/setup/scripts/${script}`)).toBe(
-      readFileSync(join(home, ".agents/skills/setup/scripts", script), "utf8"),
-    );
-  });
+  it.each(["setup.sh", "setup.ps1", "vega-task.jq"])(
+    "ships %s inside the installed setup skill",
+    (script) => {
+      expect(read(`skills/setup/scripts/${script}`)).toBe(
+        readFileSync(join(home, ".agents/skills/setup/scripts", script), "utf8"),
+      );
+    },
+  );
 
   it("keeps setup.sh executable in the installed setup skill", () => {
     const mode = statSync(join(home, ".agents/skills/setup/scripts/setup.sh")).mode;

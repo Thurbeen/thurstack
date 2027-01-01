@@ -362,8 +362,20 @@ function Set-FleetService {
     Installed 'fleet up user service'
 }
 
+function Find-Vega {
+    try {
+        $tasks = fleet list tasks --json | Out-String
+        $tasks | jq -r -f (Join-Path $PSScriptRoot 'vega-task.jq')
+    } catch { 'unclear' }
+}
+
 function Install-Vega {
-    if (Succeeds { fleet get Task vega }) { Ok 'VEGA'; return }
+    $found = [string](Find-Vega)
+    if ($found -clike 'task *') { Ok "VEGA, the Task $($found.Substring(5))"; return }
+    if ($found -cne 'none') {
+        Note "VEGA not installed: could not tell whether one already runs here; look with 'fleet list tasks'"
+        return
+    }
     $vegaDir = Join-Path $DataDir 'vega'
     if (-not (Test-Path (Join-Path $vegaDir '.git'))) {
         git clone --quiet https://github.com/Thurbeen/vega $vegaDir

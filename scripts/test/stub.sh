@@ -189,14 +189,26 @@ case $name in
         esac
         ;;
       get) [ -f "$state/$2-$3" ] || exit 3 ;;
+      list)
+        printf '['
+        separator=""
+        for task in "$state"/Task-*; do
+          [ -f "$task" ] || continue
+          printf '%s%s' "$separator" "$(cat "$task")"
+          separator=,
+        done
+        printf ']\n'
+        exit "${STUB_FLEET_LIST_EXIT:-0}"
+        ;;
       apply)
         body=$(cat)
         kind=$(printf '%s' "$body" | sed -n 's/.*"kind": *"\([^"]*\)".*/\1/p')
         resource=$(printf '%s' "$body" | sed -n 's/.*"name": *"\([^"]*\)".*/\1/p')
-        : >"$state/$kind-$resource"
+        printf '%s\n' "$body" >"$state/$kind-$resource"
         ;;
     esac
     ;;
+  jq) if [ "${1:-}" = --version ]; then report_version "$@"; else exec "$STUB_REAL_JQ" "$@"; fi ;;
   *) report_version "$@" ;;
 esac
 exit 0
