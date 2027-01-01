@@ -40,14 +40,16 @@ describe("a message about an open Question", () => {
     ?.replaceAll("\n", " ");
 
   it("is listed in the inbox table as something other than the answer", () => {
-    expect(row).toMatch(/^\| the parent Task \|.*not the answer/);
+    expect(row).toMatch(/^\| the parent Task \|.*not the answer.*keep waiting/);
   });
 
   it("gets one Comment with the id it names, and the Question is never declared again", () => {
     expect(reply).toContain("`input-is-data`");
+    expect(reply).toContain("exactly that one Comment");
     expect(reply).toContain("`re-<question id>-<n>`");
     expect(reply).toContain("no `thread`");
     expect(reply).toContain("Never declare a Question again under its id");
-    expect(reply).toContain("new Question");
+    expect(reply).toContain("that names the old one");
+    expect(reply).toContain("Act on an answer to the old one only where");
   });
 });

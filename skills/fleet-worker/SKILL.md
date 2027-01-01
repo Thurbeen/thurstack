@@ -267,7 +267,7 @@ and ends with the declaration that replies. Declare exactly that one Comment, wi
 (`re-<question id>-<n>`), no `thread`, and your reply as its `text`. Never declare a Question again
 under its id: Fleet keeps the old text, and the first answer closes both. If what you ask has
 changed, declare a new Question, with a gate id of its own (`gate-scope-2-g1`), that names the old
-one.
+one. Act on an answer to the old one only where both ask the same.
 
 ### Threads
 
