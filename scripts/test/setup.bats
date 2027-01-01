@@ -12,6 +12,8 @@ setup() {
   unset XDG_CONFIG_HOME XDG_DATA_HOME FLEET_CONFIG NO_COLOR
   mkdir -p "$HOME" "$STUB_SYS_BIN" "$STUB_FIXTURES"
   : >"$STUB_CALLS"
+  STUB_REAL_JQ=$(command -v jq)
+  export STUB_REAL_JQ
 
   BASE_BIN="$BATS_TEST_TMPDIR/base-bin"
   mkdir -p "$BASE_BIN"
@@ -36,6 +38,16 @@ preinstall() {
 
 calls_matching() {
   grep -E "$1" "$STUB_CALLS" || true
+}
+
+fleet_has_task() {
+  mkdir -p "$STUB_STATE"
+  printf '{"kind":"Task","metadata":{"name":"%s","labels":%s},"spec":{"brief":"%s"}}\n' \
+    "$1" "$2" "$3" >"$STUB_STATE/Task-$1"
+}
+
+vega_was_not_installed() {
+  [ -z "$(calls_matching '^git clone .*Thurbeen/vega')" ] && [ ! -e "$STUB_STATE/Task-vega" ]
 }
 
 snapshot() {
@@ -190,6 +202,54 @@ snapshot() {
   : >"$STUB_CALLS"
   run_setup --yes
   [ -z "$(calls_matching '^(git clone|fleet apply)')" ]
+}
+
+@test "an upgrade keeps the VEGA that runs as a Task with another name" {
+  run_setup --yes
+  sed -i 's/^vega = false$/vega = true/' "$ANSWERS"
+  fleet_has_task mission-control '{"vega.fleet.dev/by":"mission-control"}' 'Keep the desk.'
+  run_setup --yes --upgrade
+  [ "$status" -eq 0 ]
+  vega_was_not_installed
+  [[ "$output" =~ ok\ +VEGA,\ the\ Task\ mission-control ]]
+}
+
+@test "knows a VEGA without a label by its brief" {
+  fleet_has_task mission-control null "You are VEGA, this workspace's dispatch-only Mission Control."
+  run_setup --yes --vega
+  [ "$status" -eq 0 ]
+  vega_was_not_installed
+  [[ "$output" =~ ok\ +VEGA,\ the\ Task\ mission-control ]]
+}
+
+@test "keeps a Task named vega whatever its brief" {
+  fleet_has_task vega null 'Keep the desk.'
+  run_setup --yes --vega
+  [ "$status" -eq 0 ]
+  [ -z "$(calls_matching '^git clone .*Thurbeen/vega')" ]
+  [[ "$output" =~ ok\ +VEGA,\ the\ Task\ vega ]]
+}
+
+@test "installs VEGA beside Tasks that no VEGA started" {
+  fleet_has_task nightly null 'Write about VEGA. You are VEGA is how its brief starts.'
+  run_setup --yes --vega
+  [ "$status" -eq 0 ]
+  [ -f "$STUB_STATE/Task-vega" ]
+}
+
+@test "does not install VEGA when a VEGA started a Task here but none is recognised" {
+  fleet_has_task worker '{"vega.fleet.dev/request":"fix login"}' 'Fix the bug.'
+  run_setup --yes --vega
+  [ "$status" -eq 0 ]
+  vega_was_not_installed
+  [[ "$output" =~ note\ +VEGA\ not\ installed:\ could\ not\ tell ]]
+}
+
+@test "does not install VEGA when Fleet cannot list its Tasks" {
+  STUB_FLEET_LIST_EXIT=1 run_setup --yes --vega
+  [ "$status" -eq 0 ]
+  vega_was_not_installed
+  [[ "$output" =~ note\ +VEGA\ not\ installed:\ could\ not\ tell ]]
 }
 
 @test "shows the diff and leaves an existing Fleet config alone unless asked" {

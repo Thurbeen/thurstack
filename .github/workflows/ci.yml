@@ -162,6 +162,14 @@ jobs:
           if ($status) { exit 1 }
           if ($log -match 'installed|Press Enter') { throw 'the re-run installed or asked something' }
           if ("$($files | ForEach-Object { Get-Content -Raw $_ })" -ne "$before") { throw 'the re-run changed a file' }
+      - name: A VEGA under another name is kept
+        run: |
+          $env:Path = "$env:LOCALAPPDATA/Programs/thurbox;$env:Path"
+          '{"apiVersion":"fleet/v1alpha1","kind":"Task","metadata":{"name":"mission-control","labels":{"vega.fleet.dev/by":"mission-control"}},"spec":{"harness":"claude","brief":"Keep the desk.","workspace":[]}}' | fleet apply -f -
+          $log = $null | pwsh -NoProfile -File skills/setup/scripts/setup.ps1 -Vega *>&1 | Out-String
+          Write-Output $log
+          if ($log -notmatch 'ok +VEGA, the Task mission-control') { throw 'the VEGA that is here was not recognised' }
+          if (Test-Path "$env:LOCALAPPDATA/thurstack/vega") { throw 'a second VEGA was cloned' }
 
   all-checks:
     name: All Checks

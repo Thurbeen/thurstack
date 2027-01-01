@@ -55,7 +55,7 @@ question                      herdr-core, thurview  repaired if missing  herdr r
 | EnvProvider | `thurstack-adapters` | an empty one, which the plugin's adapters read their tokens from |
 | Logins | `<forge CLI> auth status` | the CLI's own login, in a terminal only |
 | Service | `fleet service status` | `fleet service install --now`, when chosen and the machine has a user service manager |
-| VEGA | the Task `vega` | VEGA's own installer, from a pinned commit, when chosen |
+| VEGA | a Task of any name that VEGA's installer made: named `vega`, labelled `vega.fleet.dev/by` with its own name, or with a brief that starts `You are VEGA` | VEGA's own installer, from a pinned commit, when chosen. Not when Fleet cannot list its Tasks, or when one of them has a `vega.fleet.dev/` label but none is recognised as VEGA: a `note` says so |
 
 It ends with `fleet doctor`, and exits non-zero when a step failed or the doctor reports a
 failure. When git or curl is still missing after the system packages, it stops there with one
@@ -148,7 +148,8 @@ appends, and the service is recommended, since Task Scheduler is always there.
   pinned version, a floor, `--upgrade`, an installed tool kept), a fresh machine, a re-run that
   changes and asks nothing, a partly installed machine, skills the CLI already installed (kept)
   and a new `--ref` (upgraded), sudo and config consent, the one prompt, recorded answers and
-  flags, the service, logins and the doctor.
+  flags, the service, logins, the doctor, and VEGA (kept under any name, not installed when setup
+  cannot tell).
 - CI runs the real script in a fresh Ubuntu container (`--yes`, then a re-run), in a second
   container with git, curl, jq and tmux already installed, and on a macOS runner. Those runs
   install everything for real: system packages, jq, Node, the GitHub CLI, Fleet, thurview, the
@@ -163,4 +164,5 @@ appends, and the service is recommended, since Task Scheduler is always there.
 - CI runs `setup.ps1` on a Windows runner, then again, and checks that the re-run installs,
   asks and changes nothing. The runner image already has Git, jq, Node.js and the GitHub CLI, so
   that run installs Fleet, psmux, thurview, the checkout, the skills and the config for real;
-  the winget paths are not exercised.
+  the winget paths are not exercised. A last run with `-Vega` checks that a VEGA already in Fleet
+  under another name is kept.

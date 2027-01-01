@@ -15,6 +15,7 @@ CHECKOUT=$DATA_DIR/checkout
 ANSWERS_FILE=${XDG_CONFIG_HOME:-$HOME/.config}/thurstack/setup.toml
 FLEET_CONFIG_FILE=${FLEET_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/fleet/config.toml}
 TTY=${THURSTACK_SETUP_TTY:-/dev/tty}
+SCRIPT_DIR=$(dirname "$0")
 
 ORIGINAL_PATH=$PATH
 PATH="$BIN_DIR:$PATH"
@@ -596,9 +597,22 @@ fleet_service() {
   fi
 }
 
+find_vega() {
+  tasks=$(fleet list tasks --json 2>/dev/null) || return 0
+  printf '%s' "$tasks" | jq -r -f "$SCRIPT_DIR/vega-task.jq" 2>/dev/null || true
+}
+
 install_vega() {
   chosen vega && has fleet || return 0
-  if fleet get Task vega >/dev/null 2>&1; then ok "VEGA"; return 0; fi
+  found=$(find_vega)
+  case $found in
+    "task "*) ok "VEGA, the Task ${found#task }"; return 0 ;;
+    none) ;;
+    *)
+      note "VEGA not installed: could not tell whether one already runs here; look with 'fleet list tasks'"
+      return 0
+      ;;
+  esac
   if [ ! -d "$DATA_DIR/vega/.git" ]; then
     git clone --quiet https://github.com/Thurbeen/vega "$DATA_DIR/vega" || return 1
     git -C "$DATA_DIR/vega" checkout --quiet --detach "$VEGA_COMMIT" || return 1
