@@ -209,11 +209,12 @@ thread, a ticket and a parent Task show only the `text`.
 - Order: write the blocks; check that each parses as JSON, that no option key repeats in a
   block, and that the file and the Question hold the same decisions; declare the Artifact's next revision
   with the Question first in `questions`; then declare the Question.
-- Until the Question is answered, every later revision names it first in `questions` and keeps
-  its blocks.
+- Until the Question is answered or replaced (section 4), every later revision names it first in
+  `questions` and keeps its blocks.
 - The blocks belong to the first Question in `questions`. While it is open, another Question
-  keeps its decisions in its `text` only. Once it is answered, the next revision replaces its blocks
-  with what was decided, names the new Question first and holds the new blocks.
+  keeps its decisions in its `text` only. Once it is answered or replaced, the next revision
+  replaces its blocks with what was decided, if anything, names the new Question first and holds the
+  new blocks.
 - When the Artifact is an HTML page, the element of the passage has the decision's `id` as its own
   `id`.
 - The answer has one line for each decision: `legacy-export: B`, or the person's own words

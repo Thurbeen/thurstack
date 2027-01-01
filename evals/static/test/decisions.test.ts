@@ -50,6 +50,12 @@ describe("a message about an open Question", () => {
     expect(reply).toContain("no `thread`");
     expect(reply).toContain("Never declare a Question again under its id");
     expect(reply).toContain("that names the old one");
-    expect(reply).toContain("Act on an answer to the old one only where");
+    expect(reply).toContain("Act on an answer to the old one only where both ask the same");
+    expect(reply).toContain("a gate id of its own");
+  });
+
+  it("lets a changed Question take its place in the plan", () => {
+    expect(skill).toContain("Until the Question is answered or replaced (section 4)");
+    expect(skill).toContain("Once it is answered or replaced");
   });
 });
