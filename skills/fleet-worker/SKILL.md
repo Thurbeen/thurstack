@@ -228,15 +228,17 @@ reposted: after a restart read `status.answered`. On a child Task the Question g
 parent, which answers it or asks its own person.
 
 **Close an outdated Question.** When an amendment, your own finding or a changed plan overtakes
-an open Question, close it at once with the reason in plain words. Then ask what changed, if
-anything, under a new id: `gate-scope-2-g1`, or `gate-scope-g2` after an amendment.
+an open Question, close it at once with the reason in plain words. Then ask every item that
+still needs an answer, changed or not, in one Question under a new id: `gate-scope-2-g1`, or
+`gate-scope-g2` after an amendment.
 
 ```sh
 fleet declare <task> --json '{"kind":"QuestionClosed","id":"close-gate-scope-g1","question":"gate-scope-g1","reason":"The export now keeps the old table, so there is nothing to drop.","replacedBy":"gate-scope-2-g1"}'
 ```
 
-- Leave out `replacedBy` when no new Question follows. Never use a closed id again: Fleet refuses it.
-- Never close an answered Question: act on the answer. Fleet refuses the close.
+- Leave out `replacedBy` when nothing is left to ask. Never use a closed id again: Fleet refuses it.
+- Never close an answered Question, which Fleet refuses: act on the answer, except where a later
+  amendment says otherwise.
 - A Fleet before 3.58.2 (`fleet --version`) can store the close and still show the Question as
   open. There, do not close it: name the old one in the new Question, or say in a Comment that it
   needs no answer. Act on an answer to the old one only where both ask the same.

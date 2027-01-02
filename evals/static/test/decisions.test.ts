@@ -71,10 +71,11 @@ describe("an open Question that no longer needs an answer", () => {
     expect(close.replacedBy).toBe("gate-scope-2-g1");
     expect(closing).toMatch(/an amendment, your own finding or a changed plan/);
     expect(closing).toContain("Never use a closed id again");
+    expect(closing).toContain("ask every item that still needs an answer, changed or not");
   });
 
   it("stays as it is once a person has answered it", () => {
-    expect(closing).toContain("Never close an answered Question: act on the answer");
+    expect(closing).toContain("act on the answer, except where a later amendment says otherwise");
   });
 
   it("is named by the new one on a Fleet that cannot close it", () => {
