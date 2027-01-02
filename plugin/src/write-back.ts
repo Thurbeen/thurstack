@@ -68,28 +68,22 @@ export function postedQuestions(tasks: J[], effects: J): Posted[] {
   return posted(openQuestions(tasks), effects);
 }
 
-type Turn = { task: J; id: string; firstPostedAt: number; postedAt: number };
+type Turn = { task: J; id: string; closedPosts: number[]; postedAt: number };
 
 function turns(tasks: J[], effects: J): Turn[] {
   const byQuestion = new Map<string, Turn>();
   const questions = declarations(tasks).filter(({ fact }) => fact.kind === "Question");
   for (const { task, fact, postedAt } of posted(questions, effects)) {
     const id = latestReplacement(task, String(fact.id));
-    if (id === null || answered(task, id)) continue;
+    if (id === null || answered(task, id) || closed(task, id)) continue;
     const key = `${task.metadata.name}/${id}`;
-    const turn = byQuestion.get(key) ?? {
-      task,
-      id,
-      firstPostedAt: postedAt,
-      postedAt: Number.POSITIVE_INFINITY,
-    };
-    byQuestion.set(key, {
-      ...turn,
-      firstPostedAt: Math.min(turn.firstPostedAt, postedAt),
-      postedAt: String(fact.id) === id ? postedAt : turn.postedAt,
-    });
+    const turn = byQuestion.get(key) ?? { task, id, closedPosts: [], postedAt: Infinity };
+    if (String(fact.id) === id) turn.postedAt = postedAt;
+    else turn.closedPosts.push(postedAt);
+    byQuestion.set(key, turn);
   }
-  return [...byQuestion.values()].sort((a, b) => a.firstPostedAt - b.firstPostedAt);
+  const firstPostedAt = (turn: Turn) => Math.min(...turn.closedPosts, turn.postedAt);
+  return [...byQuestion.values()].sort((a, b) => firstPostedAt(a) - firstPostedAt(b));
 }
 
 export type WriteBackInput = {
@@ -171,9 +165,9 @@ function answers(input: WriteBackInput): J[] {
     if (reply) used.add(reply.id);
     return reply;
   };
-  return turns(input.tasks, input.effects).flatMap(({ task, id, firstPostedAt, postedAt }) => {
-    takeReply(firstPostedAt, postedAt);
-    const reply = takeReply(postedAt, Number.POSITIVE_INFINITY);
+  return turns(input.tasks, input.effects).flatMap(({ task, id, closedPosts, postedAt }) => {
+    for (const closedPost of closedPosts) takeReply(closedPost, postedAt);
+    const reply = takeReply(postedAt, Infinity);
     if (!reply) return [];
     return [
       {

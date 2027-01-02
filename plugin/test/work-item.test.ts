@@ -474,12 +474,12 @@ describe("WorkItem write-back", () => {
       expect(plan.status.phase).toBe("Asking");
     });
 
-    const ticketReply = (at: number) => ({
-      known: { comments: [{ ...reply, at }] },
+    const repliesAt = (times: number[]) => ({
+      known: { comments: times.map((at) => ({ ...reply, id: `reply-${at}`, at })) },
     });
-    const appended = (facts: J[], effects: J, at: number) => {
+    const appended = (facts: J[], effects: J, ...times: number[]) => {
       const task = declared(facts);
-      const observed = seen(source, [task], { comments: ticketReply(at) });
+      const observed = seen(source, [task], { comments: repliesAt(times) });
       const plan = reconcile(request(mine(task, { effects }), observed));
       return (plan.appends ?? []).map((append: J) => append.answers);
     };
@@ -509,6 +509,27 @@ describe("WorkItem write-back", () => {
 
     it("never takes a reply to the closed one as the answer to another Question", () => {
       expect(appended(replaced, bothPosted, NOW - 25)).toEqual([]);
+    });
+
+    it("keeps the replies to each of several closed ones from another Question", () => {
+      const facts = [
+        ask("gate-scope-g1"),
+        ask("gate-data-g1"),
+        other,
+        close("gate-scope-g1", "gate-scope-2-g1"),
+        close("gate-data-g1", "gate-scope-2-g1"),
+      ];
+      const effects = { ...bothPosted, [key("gate-data-g1")]: postedAt(NOW - 35) };
+      expect(appended(facts, effects, NOW - 25, NOW - 24)).toEqual([]);
+    });
+
+    it("gives no turn to a replacement that is itself closed", () => {
+      const facts = [
+        ...replaced,
+        ask("gate-scope-2-g1"),
+        close("gate-scope-2-g1", "gate-scope-g1"),
+      ];
+      expect(appended(facts, bothPosted, NOW - 5)).toEqual([["gate-access-g1"]]);
     });
 
     it("leaves the reply to another open Question when nothing replaces the closed one", () => {
