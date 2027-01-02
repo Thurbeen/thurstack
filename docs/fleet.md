@@ -32,6 +32,8 @@ Use the thurstack skill. Skill: <name>.
   turn; answers, amendments, threads on an Artifact, relayed forge feedback and child results
   arrive in its inbox and wake it. So does a message about the Question from a person who has not
   chosen yet: the worker replies with one Comment, and the Question stays open.
+  The worker closes an open Question that no longer needs an answer, with the reason, and asks a
+  changed one under a new id. Closing one needs Fleet 3.58.2.
 - **Access.** A worker that lacks access to a service asks for a Grant with `fleet grant ask`, and
   the answer arrives in its inbox. It never asks for, prints or stores a secret's value.
 - **The change.** The worker opens it as a draft, declares it, ends every post with

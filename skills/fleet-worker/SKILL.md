@@ -75,6 +75,7 @@ fleet declare <task> --change-request <change url>
 | `Draft` | Text with no view that people should be able to read, such as an ad-hoc playbook. Not a request for approval. | `title`, `text` |
 | `Comment` | A short note at the end of a stage, news worth a line in the chat thread, a reply in a thread on an Artifact, or a reply about an open Question (section 4). | `text`; `thread` and optional `resolves` for a reply in a thread |
 | `Question` | A gate, only; see below. | `text`: what to know, then the `decisions` block (section 3) |
+| `QuestionClosed` | An open Question no longer needs an answer (section 3). | `question`, `reason`; `replacedBy` when a new Question takes its place |
 | `ChangeRequest` | Right after opening a change: `--change-request <url>`, never `--json`. Fleet then follows it. | written by Fleet: `url`, `name` |
 | `Decision` | A choice made with evidence: a kept or reverted unit, an approach picked. | `text`, `reason` |
 | `Ruling` | A routine question decided without a person (`proceed-by-default`). | `text`, `reason`; `options` when there were several |
@@ -209,11 +210,11 @@ thread, a ticket and a parent Task show only the `text`.
 - Order: write the blocks; check that each parses as JSON, that no option key repeats in a
   block, and that the file and the Question hold the same decisions; declare the Artifact's next revision
   with the Question first in `questions`; then declare the Question.
-- Until the Question is answered or replaced (section 4), every later revision names it first in
-  `questions` and keeps its blocks.
+- Until the Question is answered, closed or replaced (below), every later revision names it first
+  in `questions` and keeps its blocks.
 - The blocks belong to the first Question in `questions`. While it is open, another Question
-  keeps its decisions in its `text` only. Once it is answered or replaced, the next revision
-  replaces its blocks with what was decided, if anything, names the new Question first and holds the
+  keeps its decisions in its `text` only. Once it is answered, closed or replaced, the next
+  revision replaces its blocks with what was decided, if anything, names the new Question first and holds the
   new blocks.
 - When the Artifact is an HTML page, the element of the passage has the decision's `id` as its own
   `id`.
@@ -223,9 +224,22 @@ thread, a ticket and a parent Task show only the `text`.
   name the item; an answer to a Concluded Task re-opens it.
 
 Keep working on everything the answer does not block, then end the turn. A Question is never
-reposted: after a restart read `status.answered`, and to change what you ask declare a new one
-(section 4). On a child Task the Question goes to the parent, which answers it or asks its own
-person.
+reposted: after a restart read `status.answered`. On a child Task the Question goes to the
+parent, which answers it or asks its own person.
+
+**Close an outdated Question.** When an amendment, your own finding or a changed plan overtakes
+an open Question, close it at once with the reason in plain words. Then ask what changed, if
+anything, under a new id: `gate-scope-2-g1`, or `gate-scope-g2` after an amendment.
+
+```sh
+fleet declare <task> --json '{"kind":"QuestionClosed","id":"close-gate-scope-g1","question":"gate-scope-g1","reason":"The export now keeps the old table, so there is nothing to drop.","replacedBy":"gate-scope-2-g1"}'
+```
+
+- Leave out `replacedBy` when no new Question follows. Never use a closed id again: Fleet refuses it.
+- Never close an answered Question: act on the answer. Fleet refuses the close.
+- A Fleet before 3.58.2 (`fleet --version`) can store the close and still show the Question as
+  open. There, do not close it: name the old one in the new Question, or say in a Comment that it
+  needs no answer. Act on an answer to the old one only where both ask the same.
 
 ### Access: a Grant, never a value
 
@@ -267,8 +281,7 @@ A relay is an observation at the revision it names, not the present: read
 and ends with the declaration that replies. Declare exactly that one Comment, with the id it names
 (`re-<question id>-<n>`), no `thread`, and your reply as its `text`. Never declare a Question again
 under its id: Fleet keeps the old text, and the first answer closes both. If what you ask has
-changed, declare a new Question, with a gate id of its own (`gate-scope-2-g1`), that names the old
-one. Act on an answer to the old one only where both ask the same.
+changed, close it and ask the changed one (section 3).
 
 ### Threads
 
@@ -375,8 +388,9 @@ fleet result <task> --generation <n> --outcome shipped \
 ## 7. After an amendment
 
 An amendment adds to the same deliverable and raises the generation; a Concluded Task re-opens.
-Read `fleet get task <task>` again, do what the amendment adds, and record a new result naming
-the new generation, with any outputs the amendment declared. The old result stays until then
+Read `fleet get task <task>` again, close each Question it overtakes (section 3), do what the
+amendment adds, and record a new result naming the new generation, with any outputs the amendment
+declared. The old result stays until then
 and counts for nothing: only a `shipped` result for the current generation advances the stage.
 Fleet refuses a result while an amendment waits to be delivered; finish the turn and take the
 amendment first. An answer sent to a Concluded Task is an amendment too.
