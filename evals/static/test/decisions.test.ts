@@ -75,7 +75,8 @@ describe("an open Question that no longer needs an answer", () => {
   });
 
   it("stays as it is once a person has answered it", () => {
-    expect(closing).toContain("act on the answer, except where a later amendment says otherwise");
+    expect(closing).toContain("Never close an answered Question");
+    expect(closing).toContain("Act on the answer only where what you asked still holds");
   });
 
   it("is named by the new one on a Fleet that cannot close it", () => {

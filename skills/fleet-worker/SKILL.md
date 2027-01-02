@@ -237,8 +237,9 @@ fleet declare <task> --json '{"kind":"QuestionClosed","id":"close-gate-scope-g1"
 ```
 
 - Leave out `replacedBy` when nothing is left to ask. Never use a closed id again: Fleet refuses it.
-- Never close an answered Question, which Fleet refuses: act on the answer, except where a later
-  amendment says otherwise.
+- Never close an answered Question: Fleet refuses it. Act on the answer only where what you asked
+  still holds: a later amendment wins, and an item that your finding or a changed plan altered is
+  asked again under a new id.
 - A Fleet before 3.58.2 (`fleet --version`) can store the close and still show the Question as
   open. There, do not close it: name the old one in the new Question, or say in a Comment that it
   needs no answer. Act on an answer to the old one only where both ask the same.
