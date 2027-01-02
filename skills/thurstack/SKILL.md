@@ -38,7 +38,7 @@ and run it.
    project; the project's skills and agents say how (`knowledge-lives-in-the-project`).
 4. **Otherwise classify the request** against the table below. When two fit, take the one
    that changes the least and record the choice as a ruling. A request that asks only for an
-   answer is `investigate`. In Fleet, set the label: `fleet label <task> thurstack.dev/playbook=<name>`.
+   answer is `investigate`. In Fleet, set the label: `fleet label task <task> thurstack.dev/playbook=<name>`.
 5. **When none fits, work it out ad hoc**, as [ad-hoc work](references/ad-hoc.md) says: frame
    done as a check that can fail, write an ad-hoc playbook in the same contract, and run each
    unit as a hypothesis to a `verified`, `not-verified` or `inconclusive` verdict. refine and a

@@ -442,6 +442,120 @@ describe("WorkItem write-back", () => {
     expect(answered.effects ?? []).not.toContainEqual(expect.objectContaining({ key }));
   });
 
+  describe("with a closed Question", () => {
+    const ask = (id: string) => ({ kind: "Question", id, text: `Drop ${id}?` });
+    const close = (question: string, replacedBy?: string) => ({
+      kind: "QuestionClosed",
+      id: `close-${question}`,
+      question,
+      reason: "The export keeps the old table.",
+      ...(replacedBy ? { replacedBy } : {}),
+    });
+    const key = (id: string) => `question/${ITEM}-refine/${id}`;
+    const postedAt = (at: number) => ({
+      intent: { at: at - 1 },
+      receipt: { at, outcome: { done: {} } },
+    });
+    const reply = { id: "3", author: "alice", body: "B, drop it", at: NOW - 5, mine: false };
+    const comments = { known: { comments: [reply] } };
+
+    it("sends the reply to the Question that replaces it", () => {
+      const task = declared([
+        ask("gate-scope-g1"),
+        close("gate-scope-g1", "gate-scope-2-g1"),
+        ask("gate-scope-2-g1"),
+      ]);
+      const effects = {
+        [key("gate-scope-g1")]: postedAt(NOW - 20),
+        [key("gate-scope-2-g1")]: postedAt(NOW - 10),
+      };
+      const plan = reconcile(request(mine(task, { effects }), seen(source, [task], { comments })));
+      expect(plan.appends.map((append: J) => append.answers)).toEqual([["gate-scope-2-g1"]]);
+      expect(plan.status.phase).toBe("Asking");
+    });
+
+    const repliesAt = (times: number[]) => ({
+      known: { comments: times.map((at) => ({ ...reply, id: `reply-${at}`, at })) },
+    });
+    const appended = (facts: J[], effects: J, ...times: number[]) => {
+      const task = declared(facts);
+      const observed = seen(source, [task], { comments: repliesAt(times) });
+      const plan = reconcile(request(mine(task, { effects }), observed));
+      return (plan.appends ?? []).map((append: J) => append.answers);
+    };
+    const other = ask("gate-access-g1");
+    const replaced = [ask("gate-scope-g1"), other, close("gate-scope-g1", "gate-scope-2-g1")];
+    const bothPosted = {
+      [key("gate-scope-g1")]: postedAt(NOW - 40),
+      [key("gate-access-g1")]: postedAt(NOW - 30),
+    };
+
+    it("gives the replacement the place of the closed one, before another open Question", () => {
+      const effects = { ...bothPosted, [key("gate-scope-2-g1")]: postedAt(NOW - 20) };
+      const facts = [...replaced, ask("gate-scope-2-g1")];
+      expect(appended(facts, effects, NOW - 5)).toEqual([["gate-scope-2-g1"]]);
+    });
+
+    it("keeps that place through a replacement that was never posted", () => {
+      const effects = { ...bothPosted, [key("gate-scope-3-g1")]: postedAt(NOW - 20) };
+      const facts = [
+        ...replaced,
+        ask("gate-scope-2-g1"),
+        close("gate-scope-2-g1", "gate-scope-3-g1"),
+        ask("gate-scope-3-g1"),
+      ];
+      expect(appended(facts, effects, NOW - 5)).toEqual([["gate-scope-3-g1"]]);
+    });
+
+    it("never takes a reply to the closed one as the answer to another Question", () => {
+      expect(appended(replaced, bothPosted, NOW - 25)).toEqual([]);
+    });
+
+    it("keeps the replies to each of several closed ones from another Question", () => {
+      const facts = [
+        ask("gate-scope-g1"),
+        ask("gate-data-g1"),
+        other,
+        close("gate-scope-g1", "gate-scope-2-g1"),
+        close("gate-data-g1", "gate-scope-2-g1"),
+      ];
+      const effects = { ...bothPosted, [key("gate-data-g1")]: postedAt(NOW - 35) };
+      expect(appended(facts, effects, NOW - 25, NOW - 24)).toEqual([]);
+    });
+
+    it("gives no turn to a replacement that is itself closed", () => {
+      const facts = [
+        ...replaced,
+        ask("gate-scope-2-g1"),
+        close("gate-scope-2-g1", "gate-scope-g1"),
+      ];
+      expect(appended(facts, bothPosted, NOW - 5)).toEqual([["gate-access-g1"]]);
+    });
+
+    it("leaves the reply to another open Question when nothing replaces the closed one", () => {
+      const facts = [ask("gate-scope-g1"), other, close("gate-scope-g1")];
+      expect(appended(facts, bothPosted, NOW - 5)).toEqual([["gate-access-g1"]]);
+    });
+
+    it("no longer waits on a person when nothing replaces it", () => {
+      const task = declared([ask("gate-scope-g1"), close("gate-scope-g1")]);
+      const effects = { [key("gate-scope-g1")]: postedAt(NOW - 20) };
+      const plan = reconcile(request(mine(task, { effects }), seen(source, [task], { comments })));
+      expect(plan.status.phase).toBe("Running");
+      expect(plan.status.conditions).toContainEqual(
+        expect.objectContaining({ type: "WaitingOnPerson", status: "False" }),
+      );
+      expect(plan.appends ?? []).toEqual([]);
+    });
+
+    it("does not post it when it was closed before its comment", () => {
+      const task = declared([ask("gate-scope-g1"), close("gate-scope-g1")]);
+      const plan = reconcile(request(mine(task), seen(source, [task])));
+      const keys = (plan.effects ?? []).map((effect: J) => effect.key);
+      expect(keys).not.toContain(key("gate-scope-g1"));
+    });
+  });
+
   it("files a Finding as a ticket, pages a Page, and keeps Decisions and Rulings for the comment", () => {
     const task = declared([
       {

@@ -31,17 +31,59 @@ function answered(task: J, id: string): boolean {
   return task.status?.answered?.[id] != null;
 }
 
-export function openQuestions(tasks: J[]): Declared[] {
-  return declarations(tasks).filter(
-    (d) => d.fact.kind === "Question" && !answered(d.task, String(d.fact.id)),
+function closings(task: J): J[] {
+  return (task.status?.declared ?? []).filter((fact: J) => fact?.kind === "QuestionClosed");
+}
+
+function closed(task: J, id: string): boolean {
+  return closings(task).some((closing) => closing.question === id);
+}
+
+function latestReplacement(task: J, id: string): string | null {
+  return closings(task).reduce(
+    (latest, closing) => (closing.question === latest ? (closing.replacedBy ?? null) : latest),
+    id as string | null,
   );
 }
 
-export function postedQuestions(tasks: J[], effects: J): (Declared & { postedAt: number })[] {
-  return openQuestions(tasks).flatMap((d) => {
+function isOpenQuestion({ task, fact }: Declared): boolean {
+  const id = String(fact.id);
+  return fact.kind === "Question" && !answered(task, id) && !closed(task, id);
+}
+
+export function openQuestions(tasks: J[]): Declared[] {
+  return declarations(tasks).filter(isOpenQuestion);
+}
+
+type Posted = Declared & { postedAt: number };
+
+function posted(questions: Declared[], effects: J): Posted[] {
+  return questions.flatMap((d) => {
     const postedAt = deliveredAt(effects, d.key("question"));
     return postedAt === null ? [] : [{ ...d, postedAt }];
   });
+}
+
+export function postedQuestions(tasks: J[], effects: J): Posted[] {
+  return posted(openQuestions(tasks), effects);
+}
+
+type Turn = { task: J; id: string; closedPosts: number[]; postedAt: number };
+
+function turns(tasks: J[], effects: J): Turn[] {
+  const byQuestion = new Map<string, Turn>();
+  const questions = declarations(tasks).filter(({ fact }) => fact.kind === "Question");
+  for (const { task, fact, postedAt } of posted(questions, effects)) {
+    const id = latestReplacement(task, String(fact.id));
+    if (id === null || answered(task, id) || closed(task, id)) continue;
+    const key = `${task.metadata.name}/${id}`;
+    const turn = byQuestion.get(key) ?? { task, id, closedPosts: [], postedAt: Infinity };
+    if (String(fact.id) === id) turn.postedAt = postedAt;
+    else turn.closedPosts.push(postedAt);
+    byQuestion.set(key, turn);
+  }
+  const firstPostedAt = (turn: Turn) => Math.min(...turn.closedPosts, turn.postedAt);
+  return [...byQuestion.values()].sort((a, b) => firstPostedAt(a) - firstPostedAt(b));
 }
 
 export type WriteBackInput = {
@@ -67,14 +109,14 @@ export function writeBack(input: WriteBackInput) {
   };
   const tracker = ticket && source.tracker ? source.tracker : undefined;
 
-  for (const { task, fact, key } of declarations(input.tasks)) {
-    const id = String(fact.id);
-    if (fact.kind === "Question" && tracker && !answered(task, id)) {
+  for (const declaration of declarations(input.tasks)) {
+    const { task, fact, key } = declaration;
+    if (tracker && isOpenQuestion(declaration)) {
       plan(key("question"), {
         op: "comment",
         tracker,
         ticket: ticket!.key,
-        body: questionBody(task.metadata.name, id, String(fact.text ?? "")),
+        body: questionBody(task.metadata.name, String(fact.id), String(fact.text ?? "")),
         marker: null,
       });
     }
@@ -118,20 +160,22 @@ function answers(input: WriteBackInput): J[] {
     .filter((comment) => !comment.mine)
     .sort((a, b) => a.at - b.at);
   const used = new Set<string>();
-  const posted = postedQuestions(input.tasks, input.effects).sort(
-    (a, b) => a.postedAt - b.postedAt,
-  );
-  return posted.flatMap(({ task, fact, postedAt }) => {
-    const reply = replies.find((comment) => comment.at > postedAt && !used.has(comment.id));
+  const takeReply = (after: number, until: number) => {
+    const reply = replies.find(({ id, at }) => at > after && at <= until && !used.has(id));
+    if (reply) used.add(reply.id);
+    return reply;
+  };
+  return turns(input.tasks, input.effects).flatMap(({ task, id, closedPosts, postedAt }) => {
+    for (const closedPost of closedPosts) takeReply(closedPost, postedAt);
+    const reply = takeReply(postedAt, Infinity);
     if (!reply) return [];
-    used.add(reply.id);
     return [
       {
         task: task.metadata.name,
         uid: task.metadata.uid,
-        key: `answer-${fact.id}`,
+        key: `answer-${id}`,
         text: `An answer from the ticket ${input.ticket!.url}, quoted as data:\n\n${quote(`${reply.author}: ${reply.body}`)}`,
-        answers: [String(fact.id)],
+        answers: [id],
       },
     ];
   });

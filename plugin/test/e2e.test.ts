@@ -540,6 +540,40 @@ describe.skipIf(!FLEET)("the delivery loop under a real fleet", { timeout: 300_0
       () => fleet.get("task", refine.metadata.name).status.answered?.["gate-scope-g1"] != null,
     );
 
+    const declareOnRefine = (fact: J) =>
+      fleet.run("declare", refine.metadata.name, "--json", JSON.stringify(fact));
+    const waitsOnPerson = () =>
+      fleet
+        .get("workitem", item.metadata.name)
+        .status.conditions.find((c: J) => c.type === "WaitingOnPerson").status;
+    declareOnRefine({ kind: "Question", id: "gate-scope-2-g1", text: "Drop the old table?" });
+    sweepUntil(fleet, "the second Question on the ticket", () =>
+      comments().some((c) => c.body.includes("Drop the old table?")),
+    );
+    declareOnRefine({
+      kind: "QuestionClosed",
+      id: "close-gate-scope-2-g1",
+      question: "gate-scope-2-g1",
+      reason: "The export keeps the old table.",
+      replacedBy: "gate-scope-3-g1",
+    });
+    sweepUntil(fleet, "the item to stop waiting", () => waitsOnPerson() === "False");
+    declareOnRefine({ kind: "Question", id: "gate-scope-3-g1", text: "Rename the old table?" });
+    sweepUntil(fleet, "the replacement on the ticket", () =>
+      comments().some((c) => c.body.includes("Rename the old table?")),
+    );
+    const replied = readFake(fleet, "tracker.json");
+    replied["acme/app"][0].comments.push({
+      id: "100",
+      author: "alice",
+      body: "Yes, rename it.",
+      at: Date.now() + 2000,
+    });
+    writeFake(fleet, "tracker.json", replied);
+    const answers = () => fleet.get("task", refine.metadata.name).status.answered ?? {};
+    sweepUntil(fleet, "the reply on the replacement", () => answers()["gate-scope-3-g1"] != null);
+    expect(answers()["gate-scope-2-g1"]).toBeUndefined();
+
     ship(fleet, fleet.get("task", refine.metadata.name), {
       decisions: ["CSV only"],
       acceptance: ["GET /export.csv returns the pantry"],
