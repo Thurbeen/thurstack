@@ -442,6 +442,57 @@ describe("WorkItem write-back", () => {
     expect(answered.effects ?? []).not.toContainEqual(expect.objectContaining({ key }));
   });
 
+  describe("with a closed Question", () => {
+    const ask = (id: string) => ({ kind: "Question", id, text: `Drop ${id}?` });
+    const close = (question: string, replacedBy?: string) => ({
+      kind: "QuestionClosed",
+      id: `close-${question}`,
+      question,
+      reason: "The export keeps the old table.",
+      ...(replacedBy ? { replacedBy } : {}),
+    });
+    const key = (id: string) => `question/${ITEM}-refine/${id}`;
+    const postedAt = (at: number) => ({
+      intent: { at: at - 1 },
+      receipt: { at, outcome: { done: {} } },
+    });
+    const reply = { id: "3", author: "alice", body: "B, drop it", at: NOW - 5, mine: false };
+    const comments = { known: { comments: [reply] } };
+
+    it("sends the reply to the Question that replaces it", () => {
+      const task = declared([
+        ask("gate-scope-g1"),
+        close("gate-scope-g1", "gate-scope-2-g1"),
+        ask("gate-scope-2-g1"),
+      ]);
+      const effects = {
+        [key("gate-scope-g1")]: postedAt(NOW - 20),
+        [key("gate-scope-2-g1")]: postedAt(NOW - 10),
+      };
+      const plan = reconcile(request(mine(task, { effects }), seen(source, [task], { comments })));
+      expect(plan.appends.map((append: J) => append.answers)).toEqual([["gate-scope-2-g1"]]);
+      expect(plan.status.phase).toBe("Asking");
+    });
+
+    it("no longer waits on a person when nothing replaces it", () => {
+      const task = declared([ask("gate-scope-g1"), close("gate-scope-g1")]);
+      const effects = { [key("gate-scope-g1")]: postedAt(NOW - 20) };
+      const plan = reconcile(request(mine(task, { effects }), seen(source, [task], { comments })));
+      expect(plan.status.phase).toBe("Running");
+      expect(plan.status.conditions).toContainEqual(
+        expect.objectContaining({ type: "WaitingOnPerson", status: "False" }),
+      );
+      expect(plan.appends ?? []).toEqual([]);
+    });
+
+    it("does not post it when it was closed before its comment", () => {
+      const task = declared([ask("gate-scope-g1"), close("gate-scope-g1")]);
+      const plan = reconcile(request(mine(task), seen(source, [task])));
+      const keys = (plan.effects ?? []).map((effect: J) => effect.key);
+      expect(keys).not.toContain(key("gate-scope-g1"));
+    });
+  });
+
   it("files a Finding as a ticket, pages a Page, and keeps Decisions and Rulings for the comment", () => {
     const task = declared([
       {

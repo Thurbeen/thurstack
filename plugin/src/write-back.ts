@@ -31,10 +31,19 @@ function answered(task: J, id: string): boolean {
   return task.status?.answered?.[id] != null;
 }
 
-export function openQuestions(tasks: J[]): Declared[] {
-  return declarations(tasks).filter(
-    (d) => d.fact.kind === "Question" && !answered(d.task, String(d.fact.id)),
+function closed(task: J, id: string): boolean {
+  return (task.status?.declared ?? []).some(
+    (fact: J) => fact?.kind === "QuestionClosed" && fact.question === id,
   );
+}
+
+function isOpenQuestion({ task, fact }: Declared): boolean {
+  const id = String(fact.id);
+  return fact.kind === "Question" && !answered(task, id) && !closed(task, id);
+}
+
+export function openQuestions(tasks: J[]): Declared[] {
+  return declarations(tasks).filter(isOpenQuestion);
 }
 
 export function postedQuestions(tasks: J[], effects: J): (Declared & { postedAt: number })[] {
@@ -67,14 +76,14 @@ export function writeBack(input: WriteBackInput) {
   };
   const tracker = ticket && source.tracker ? source.tracker : undefined;
 
-  for (const { task, fact, key } of declarations(input.tasks)) {
-    const id = String(fact.id);
-    if (fact.kind === "Question" && tracker && !answered(task, id)) {
+  for (const declaration of declarations(input.tasks)) {
+    const { task, fact, key } = declaration;
+    if (tracker && isOpenQuestion(declaration)) {
       plan(key("question"), {
         op: "comment",
         tracker,
         ticket: ticket!.key,
-        body: questionBody(task.metadata.name, id, String(fact.text ?? "")),
+        body: questionBody(task.metadata.name, String(fact.id), String(fact.text ?? "")),
         marker: null,
       });
     }

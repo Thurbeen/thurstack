@@ -80,7 +80,8 @@ flowchart TD
 - **Gates.** The worker declares a gate as a Question. The stage Tasks carry the Question route,
   so the Gateway posts it; with a ticket, the plugin also posts it on the ticket and appends the
   first reply written after it to the Task's inbox as the answer (`answers: [<id>]`); one
-  reply answers one Question, oldest Question first.
+  reply answers one Question, oldest Question first. A Question the worker closed
+  (`QuestionClosed`) is not posted, takes no reply and keeps no item waiting.
 - **Write-back.** On a ticket, the plugin keeps one comment up to date with the stage states,
   the change and every declared Decision and Ruling, edited in place. A declared Finding is
   filed as a new ticket when the source has a tracker; a Page goes to the paging adapter when
