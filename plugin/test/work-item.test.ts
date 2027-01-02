@@ -474,6 +474,48 @@ describe("WorkItem write-back", () => {
       expect(plan.status.phase).toBe("Asking");
     });
 
+    const ticketReply = (at: number) => ({
+      known: { comments: [{ ...reply, at }] },
+    });
+    const appended = (facts: J[], effects: J, at: number) => {
+      const task = declared(facts);
+      const observed = seen(source, [task], { comments: ticketReply(at) });
+      const plan = reconcile(request(mine(task, { effects }), observed));
+      return (plan.appends ?? []).map((append: J) => append.answers);
+    };
+    const other = ask("gate-access-g1");
+    const replaced = [ask("gate-scope-g1"), other, close("gate-scope-g1", "gate-scope-2-g1")];
+    const bothPosted = {
+      [key("gate-scope-g1")]: postedAt(NOW - 40),
+      [key("gate-access-g1")]: postedAt(NOW - 30),
+    };
+
+    it("gives the replacement the place of the closed one, before another open Question", () => {
+      const effects = { ...bothPosted, [key("gate-scope-2-g1")]: postedAt(NOW - 20) };
+      const facts = [...replaced, ask("gate-scope-2-g1")];
+      expect(appended(facts, effects, NOW - 5)).toEqual([["gate-scope-2-g1"]]);
+    });
+
+    it("keeps that place through a replacement that was never posted", () => {
+      const effects = { ...bothPosted, [key("gate-scope-3-g1")]: postedAt(NOW - 20) };
+      const facts = [
+        ...replaced,
+        ask("gate-scope-2-g1"),
+        close("gate-scope-2-g1", "gate-scope-3-g1"),
+        ask("gate-scope-3-g1"),
+      ];
+      expect(appended(facts, effects, NOW - 5)).toEqual([["gate-scope-3-g1"]]);
+    });
+
+    it("never takes a reply to the closed one as the answer to another Question", () => {
+      expect(appended(replaced, bothPosted, NOW - 25)).toEqual([]);
+    });
+
+    it("leaves the reply to another open Question when nothing replaces the closed one", () => {
+      const facts = [ask("gate-scope-g1"), other, close("gate-scope-g1")];
+      expect(appended(facts, bothPosted, NOW - 5)).toEqual([["gate-access-g1"]]);
+    });
+
     it("no longer waits on a person when nothing replaces it", () => {
       const task = declared([ask("gate-scope-g1"), close("gate-scope-g1")]);
       const effects = { [key("gate-scope-g1")]: postedAt(NOW - 20) };

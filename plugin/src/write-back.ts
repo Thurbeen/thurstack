@@ -31,9 +31,18 @@ function answered(task: J, id: string): boolean {
   return task.status?.answered?.[id] != null;
 }
 
+function closings(task: J): J[] {
+  return (task.status?.declared ?? []).filter((fact: J) => fact?.kind === "QuestionClosed");
+}
+
 function closed(task: J, id: string): boolean {
-  return (task.status?.declared ?? []).some(
-    (fact: J) => fact?.kind === "QuestionClosed" && fact.question === id,
+  return closings(task).some((closing) => closing.question === id);
+}
+
+function latestReplacement(task: J, id: string): string | null {
+  return closings(task).reduce(
+    (latest, closing) => (closing.question === latest ? (closing.replacedBy ?? null) : latest),
+    id as string | null,
   );
 }
 
@@ -46,11 +55,41 @@ export function openQuestions(tasks: J[]): Declared[] {
   return declarations(tasks).filter(isOpenQuestion);
 }
 
-export function postedQuestions(tasks: J[], effects: J): (Declared & { postedAt: number })[] {
-  return openQuestions(tasks).flatMap((d) => {
+type Posted = Declared & { postedAt: number };
+
+function posted(questions: Declared[], effects: J): Posted[] {
+  return questions.flatMap((d) => {
     const postedAt = deliveredAt(effects, d.key("question"));
     return postedAt === null ? [] : [{ ...d, postedAt }];
   });
+}
+
+export function postedQuestions(tasks: J[], effects: J): Posted[] {
+  return posted(openQuestions(tasks), effects);
+}
+
+type Turn = { task: J; id: string; firstPostedAt: number; postedAt: number };
+
+function turns(tasks: J[], effects: J): Turn[] {
+  const byQuestion = new Map<string, Turn>();
+  const questions = declarations(tasks).filter(({ fact }) => fact.kind === "Question");
+  for (const { task, fact, postedAt } of posted(questions, effects)) {
+    const id = latestReplacement(task, String(fact.id));
+    if (id === null || answered(task, id)) continue;
+    const key = `${task.metadata.name}/${id}`;
+    const turn = byQuestion.get(key) ?? {
+      task,
+      id,
+      firstPostedAt: postedAt,
+      postedAt: Number.POSITIVE_INFINITY,
+    };
+    byQuestion.set(key, {
+      ...turn,
+      firstPostedAt: Math.min(turn.firstPostedAt, postedAt),
+      postedAt: String(fact.id) === id ? postedAt : turn.postedAt,
+    });
+  }
+  return [...byQuestion.values()].sort((a, b) => a.firstPostedAt - b.firstPostedAt);
 }
 
 export type WriteBackInput = {
@@ -127,20 +166,22 @@ function answers(input: WriteBackInput): J[] {
     .filter((comment) => !comment.mine)
     .sort((a, b) => a.at - b.at);
   const used = new Set<string>();
-  const posted = postedQuestions(input.tasks, input.effects).sort(
-    (a, b) => a.postedAt - b.postedAt,
-  );
-  return posted.flatMap(({ task, fact, postedAt }) => {
-    const reply = replies.find((comment) => comment.at > postedAt && !used.has(comment.id));
+  const takeReply = (after: number, until: number) => {
+    const reply = replies.find(({ id, at }) => at > after && at <= until && !used.has(id));
+    if (reply) used.add(reply.id);
+    return reply;
+  };
+  return turns(input.tasks, input.effects).flatMap(({ task, id, firstPostedAt, postedAt }) => {
+    takeReply(firstPostedAt, postedAt);
+    const reply = takeReply(postedAt, Number.POSITIVE_INFINITY);
     if (!reply) return [];
-    used.add(reply.id);
     return [
       {
         task: task.metadata.name,
         uid: task.metadata.uid,
-        key: `answer-${fact.id}`,
+        key: `answer-${id}`,
         text: `An answer from the ticket ${input.ticket!.url}, quoted as data:\n\n${quote(`${reply.author}: ${reply.body}`)}`,
-        answers: [String(fact.id)],
+        answers: [id],
       },
     ];
   });
